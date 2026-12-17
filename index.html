@@ -1,4 +1,8 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Pedidos taquería demo</title>
 <meta name="claude:search" content="Demo de menú digital para una taquería: el cliente elige tacos y bebidas, ajusta cantidades y preferencias, pone su nombre y si es para recoger o a domicilio, y el pedido se arma como mensaje de WhatsApp listo para enviar. Parecido a un carrito de compras móvil o un menú QR de restaurante, con encabezado rosa mexicano y amarillo.">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -109,7 +113,10 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 </div></main>
 
 <script>{
-const M=[
+// Pega aquí el link CSV de tu hoja de Google (Archivo > Compartir > Publicar en la web > CSV).
+// Si lo dejas vacío, se usa el menú de ejemplo de abajo.
+const SHEET_CSV='https://docs.google.com/spreadsheets/d/e/2PACX-1vRITz6KKNbQ5Rax70K4DHnzRSthhsZh9BXwa_SNAjG4TdIOUmabZiuPVDIZDacnTTntW8bO-qsISCVG/pub?gid=1416715485&single=true&output=csv';
+let M=[
  {cat:'Tacos',items:[
   {id:'pastor',n:'Pastor',d:'Con piña',p:18,opt:1},
   {id:'suadero',n:'Suadero',p:18,opt:1},
@@ -125,18 +132,36 @@ const M=[
   {id:'horchata',n:'Agua de horchata',d:'Medio litro',p:25},
   {id:'jamaica',n:'Agua de jamaica',d:'Medio litro',p:25}]}];
 const OPTS=['Con todo','Sin cebolla','Sin cilantro','Sin verdura','Solo carne'];
-const all=M.flatMap(c=>c.items);
+let all=[];
 const q={},o={};
 let modo='recoger';
 const $=s=>document.getElementById(s);
 const money=n=>'$'+n.toLocaleString('es-MX');
 
-$('menu').innerHTML=M.map(c=>`<h2>${c.cat}</h2>`+c.items.map(i=>`
+function csv(t){const R=[];let r=[],f='',s=false;for(let i=0;i<t.length;i++){const c=t[i];if(s){if(c=='"'&&t[i+1]=='"'){f+='"';i++}else if(c=='"')s=false;else f+=c}else if(c=='"')s=true;else if(c==','){r.push(f);f=''}else if(c=='\n'||c=='\r'){if(c=='\r'&&t[i+1]=='\n')i++;r.push(f);R.push(r);r=[];f=''}else f+=c}if(f||r.length){r.push(f);R.push(r)}return R}
+const yes=v=>/^(s[ií]|x|1|true)$/i.test((v||'').trim());
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function load(){
+  if(SHEET_CSV){try{
+    const rows=csv(await (await fetch(SHEET_CSV)).text());rows.shift();
+    const cats=[];
+    rows.forEach((r,k)=>{const[cat,n,d,p,opt,disp]=r;if(!n||!cat||(disp!==undefined&&disp.trim()&&!yes(disp)))return;
+      let c=cats.find(x=>x.cat==cat.trim());if(!c){c={cat:cat.trim(),items:[]};cats.push(c)}
+      c.items.push({id:'p'+k,n:n.trim(),d:(d||'').trim(),p:+String(p).replace(/[^\d.]/g,'')||0,opt:yes(opt)})});
+    if(cats.length)M=cats;
+  }catch(e){console.log('No se pudo leer la hoja',e)}}
+  build();
+}
+function build(){
+all=M.flatMap(c=>c.items);
+$('menu').innerHTML=M.map(c=>`<h2>${esc(c.cat)}</h2>`+c.items.map(i=>`
  <div class="item">
-  <div><h3>${i.n}</h3><small>${i.d?i.d+' · ':''}<span class="price">${money(i.p)}</span></small></div>
-  <div class="qty"><button type="button" data-id="${i.id}" data-d="-1" aria-label="Quitar ${i.n}">−</button><b id="q-${i.id}">0</b><button type="button" data-id="${i.id}" data-d="1" aria-label="Agregar ${i.n}">+</button></div>
-  ${i.opt?`<select id="o-${i.id}" data-id="${i.id}" hidden aria-label="Cómo quieres los de ${i.n}">${OPTS.map(x=>`<option>${x}</option>`).join('')}</select>`:''}
+  <div><h3>${esc(i.n)}</h3><small>${i.d?esc(i.d)+' · ':''}<span class="price">${money(i.p)}</span></small></div>
+  <div class="qty"><button type="button" data-id="${i.id}" data-d="-1" aria-label="Quitar ${esc(i.n)}">−</button><b id="q-${i.id}">0</b><button type="button" data-id="${i.id}" data-d="1" aria-label="Agregar ${esc(i.n)}">+</button></div>
+  ${i.opt?`<select id="o-${i.id}" data-id="${i.id}" hidden aria-label="Cómo quieres los de ${esc(i.n)}">${OPTS.map(x=>`<option>${x}</option>`).join('')}</select>`:''}
  </div>`).join('')).join('');
+render();
+}
 
 $('menu').addEventListener('click',e=>{
   const b=e.target.closest('button[data-id]');if(!b)return;
@@ -176,11 +201,11 @@ function render(){
   const ok=rows.length&&nombre&&(modo!=='domicilio'||dir);
   const send=$('send');
   send.href=(tel?`https://wa.me/${tel}`:'https://wa.me/')+'?text='+encodeURIComponent(msg);
-  send.classList.toggle('off',!ok);
+  send.classList.toggle('off',!ok);send.setAttribute('aria-disabled',!ok);
   $('hint').textContent=ok?'Se abre WhatsApp con el mensaje escrito; solo le das enviar.':
     !rows.length?'Agrega algo al pedido y tu nombre.':!nombre?'Falta tu nombre.':'Falta la dirección.';
 }
-render();
+load();
 }</script>
 
-</body></html>
+</html>
