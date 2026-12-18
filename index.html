@@ -149,7 +149,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
       <b>Datos para transferir</b>
       <pre id="transDatos"></pre>
       <button type="button" id="copiar">Copiar datos</button>
-      <p class="hint" style="margin:6px 0 0">Cuando mandes el pedido, envía tu comprobante en el mismo chat de WhatsApp.</p>
+      <p class="hint" style="margin:6px 0 0">Cuando mandes el pedido, envía tu comprobante en el mismo chat de WhatsApp. Tu pedido se empieza a preparar cuando confirmemos el pago.</p>
     </div>
 
     <label for="nota">Algo más (opcional)</label>
@@ -312,7 +312,7 @@ function render(){
   const telc=$('telc').value.replace(/\D/g,''),telOk=telc.length>=10;
   const nombre=$('nombre').value.trim(),dir=$('dir').value.trim(),ref=$('ref').value.trim(),nota=$('nota').value.trim();
   const cambio=+$('cambio').value.replace(/[^\d.]/g,'')||0;
-  const pagoTxt=pago==='transferencia'?'Pago: transferencia (mando comprobante)':'Pago: efectivo'+(cambio?`, paga con ${money(cambio)}`:'');
+  const pagoTxt=pago==='transferencia'?'Pago: transferencia (mando comprobante). Entiendo que el pedido se prepara cuando confirmen mi pago.':'Pago: efectivo'+(cambio?`, paga con ${money(cambio)}`:'');
   const msg=['¡Hola! Quiero hacer un pedido 🌮',
     ...plates.flatMap((p,k)=>['',`*Plato ${k+1}*${p.nom?' — '+p.nom:''}${p.opt?' ('+p.opt.toLowerCase()+')':''}`,
       ...p.items.map(x=>`• ${x.n} ${x.i.n} — ${money(x.n*x.i.p)}`)]),
@@ -340,12 +340,12 @@ $('copiar').addEventListener('click',async()=>{try{await navigator.clipboard.wri
 $('send').addEventListener('click',()=>{
   if(!TAQ||$('send').classList.contains('off'))return;
   const total=plates.reduce((t,p)=>t+sum(p.items),0);
-  const body={taqueria_id:TAQ.id,origen:'whatsapp',estado:'nuevo',cliente:$('nombre').value.trim()||null,telefono:$('telc').value.replace(/\D/g,'')||null,tipo:modo,
+  const body={taqueria_id:TAQ.id,origen:'whatsapp',estado:pago==='transferencia'?'pago':'nuevo',cliente:$('nombre').value.trim()||null,telefono:$('telc').value.replace(/\D/g,'')||null,tipo:modo,
     direccion:modo==='domicilio'?$('dir').value.trim()||null:null,referencia:modo==='domicilio'?$('ref').value.trim()||null:null,
     pago,paga_con:pago==='efectivo'?(+$('cambio').value.replace(/[^\d.]/g,'')||null):null,nota:$('nota').value.trim()||null,
     platos:plates.map(p=>({nom:p.nom,opt:p.opt,items:p.items.map(x=>({n:x.n,nombre:x.i.n,precio:x.i.p,t:x.i.pl!==undefined?x.i.pl:!/bebida/i.test(x.i.cat||'')}))})),total};
   try{fetch(SB_URL+'/rest/v1/pedidos',{method:'POST',keepalive:true,headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify(body)})}catch(e){}
-  setTimeout(()=>{plates.length=0;render();$('hint').textContent='¡Pedido enviado! Ya le llegó a la taquería.'},800);
+  setTimeout(()=>{plates.length=0;render();$('hint').textContent=body.estado==='pago'?'¡Pedido enviado! Manda tu comprobante por WhatsApp para que lo empiecen a preparar.':'¡Pedido enviado! Ya le llegó a la taquería.'},800);
 });
 load();
 }</script>

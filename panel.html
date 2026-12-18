@@ -43,7 +43,7 @@ h2{font-size:24px;margin:8px 0 12px}
 /* En curso */
 .cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px;align-items:start}
 .ped{background:var(--card);border-radius:16px;border:1px solid var(--line);border-top:8px solid var(--c);padding:14px;display:flex;flex-direction:column;gap:8px}
-.ped.nuevo{--c:var(--pink)}.ped.plancha{--c:var(--orange)}.ped.listo{--c:var(--green)}
+.ped.pago{--c:var(--blue)}.ped.nuevo{--c:var(--pink)}.ped.plancha{--c:var(--orange)}.ped.listo{--c:var(--green)}
 .ped .hd{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
 .ped h3{font-size:26px}
 .ped .tag{font:800 13px Rubik,sans-serif;color:#fff;background:var(--c);padding:3px 9px;border-radius:99px;white-space:nowrap}
@@ -382,26 +382,26 @@ function beep(){try{const a=new (window.AudioContext||window.webkitAudioContext)
 let cobrando=null;
 async function poll(){
   try{
-    activos=await rest(`pedidos?select=*&taqueria_id=eq.${taq.id}&estado=in.(nuevo,plancha,listo)&order=creado`);
-    const nuevos=activos.filter(p=>p.estado==='nuevo').length;
+    activos=await rest(`pedidos?select=*&taqueria_id=eq.${taq.id}&estado=in.(pago,nuevo,plancha,listo)&order=creado`);
+    const nuevos=activos.filter(p=>p.estado==='nuevo'||p.estado==='pago').length;
     if(lastNew>=0&&nuevos>lastNew)beep();lastNew=nuevos;
     $('nCurso').textContent=activos.length;$('mCurso').textContent='';
-    const tacos=activos.filter(p=>p.estado!=='listo').reduce((t,p)=>t+(p.platos||[]).filter(pl=>!pl.hecho).reduce((a,pl)=>a+(pl.items||[]).filter(x=>x.t!==false).reduce((b,x)=>b+x.n,0),0),0);
+    const tacos=activos.filter(p=>p.estado==='nuevo'||p.estado==='plancha').reduce((t,p)=>t+(p.platos||[]).filter(pl=>!pl.hecho).reduce((a,pl)=>a+(pl.items||[]).filter(x=>x.t!==false).reduce((b,x)=>b+x.n,0),0),0);
     const min=Math.ceil(tacos/Math.max(+taq.tacos_por_min||3,.1))+(+taq.espera_base||0);
-    const pend=activos.filter(p=>p.estado!=='listo'),cnt={};
+    const pend=activos.filter(p=>p.estado==='nuevo'||p.estado==='plancha'),cnt={};
     pend.forEach(p=>(p.platos||[]).filter(pl=>!pl.hecho).forEach(pl=>(pl.items||[]).forEach(x=>{const k=x.nombre;cnt[k]=cnt[k]||{n:0,t:x.t!==false};cnt[k].n+=x.n})));
     const ls=Object.entries(cnt).sort((a,b)=>(b[1].t-a[1].t)||(b[1].n-a[1].n));
-    const nN=activos.filter(p=>p.estado==='nuevo').length,nP=activos.filter(p=>p.estado==='plancha').length,nL=activos.filter(p=>p.estado==='listo').length;
+    const nE=activos.filter(p=>p.estado==='pago').length,nN=activos.filter(p=>p.estado==='nuevo').length,nP=activos.filter(p=>p.estado==='plancha').length,nL=activos.filter(p=>p.estado==='listo').length;
     $('espera').innerHTML=`<div>Pendientes: <b>${tacos}</b> piezas de plancha · espera para un pedido nuevo: <b>${min} min</b></div>
-      <div class="sub2">${nN} nuevo${nN==1?'':'s'} · ${nP} en la plancha · ${nL} listo${nL==1?'':'s'} para entregar</div>
+      <div class="sub2">${nE?nE+' esperando pago · ':''}${nN} nuevo${nN==1?'':'s'} · ${nP} en la plancha · ${nL} listo${nL==1?'':'s'} para entregar</div>
       ${ls.length?`<div class="pend">${ls.map(([k,v])=>`<span class="${v.t?'':'nt'}">${v.n} ${esc(k)}</span>`).join('')}</div>`:''}`;
     if(!cobrando)drawCurso();
     if(tab==='orden')drawMesas();
   }catch(err){if(err.message!=='401')$('mCurso').textContent='No se pudo actualizar: '+err.message}
 }
-const NEXT={nuevo:['plancha','A la plancha'],plancha:['listo','Listo'],listo:['cobrar','Cobrar y cerrar']};
+const NEXT={pago:['pagado','Pago recibido'],nuevo:['plancha','A la plancha'],plancha:['listo','Listo'],listo:['cobrar','Cobrar y cerrar']};
 const PREV={plancha:'nuevo',listo:'plancha'};
-const ETQ={nuevo:'Nuevo',plancha:'En la plancha',listo:'Listo'};
+const ETQ={pago:'Esperando pago',nuevo:'Nuevo',plancha:'En la plancha',listo:'Listo'};
 function titulo(p){return p.origen==='mesa'?(isNaN(+p.mesa)?esc(p.mesa):'Mesa '+esc(p.mesa)):esc(p.cliente||'WhatsApp')}
 function subt(p){if(p.origen==='mesa')return 'Mesa';const s=['WhatsApp',p.tipo==='domicilio'?'A domicilio':'Para recoger'];if(p.pago)s.push(p.pago+(p.paga_con?' con '+money(p.paga_con):''));return esc(s.join(' · '))}
 function drawCurso(){
@@ -415,6 +415,7 @@ function drawCurso(){
     ${(p.platos||[]).map((pl,k,a)=>{const hay=a.some(x=>x.hecho);return `<div class="pl ${pl.hecho?'hecho':hay?'fresh':''}"><b>Plato ${k+1}${pl.nom?' · '+esc(pl.nom):''}${pl.opt?' · '+esc(pl.opt.toLowerCase()):''}</b>${!pl.hecho&&hay?'<span class="nv">NUEVO</span>':''}
       <ul>${(pl.items||[]).map(x=>`<li>${x.n} ${esc(x.nombre)}</li>`).join('')}</ul></div>`}).join('')}
     ${p.nota?`<div class="sub">Nota: ${esc(p.nota)}</div>`:''}
+    ${p.estado==='pago'?`<div class="sub" style="color:var(--blue);font-weight:600">Pidió pagar por transferencia. Revisa que te llegue el comprobante por WhatsApp antes de prepararlo.</div>`:''}
     <div class="tot"><span>Total</span><span>${money(p.total)}${p.tipo==='domicilio'?' + envío':''}</span></div>
     ${+p.pagado>0?`<div class="sub">Ya pagó ${money(p.pagado)} · <b class="${p.total-p.pagado>0?'err':'ok'}">${p.total-p.pagado>0?'falta '+money(p.total-p.pagado):'pagado completo'}</b></div>`:''}
     <div class="acts"><button class="btn" type="button" data-a="${NEXT[p.estado][0]}">${NEXT[p.estado][1]}</button>${PREV[p.estado]?`<button class="x" type="button" data-a="${PREV[p.estado]}" title="Regresar al estado anterior">↩ Regresar</button>`:''}<button class="x" type="button" data-a="cancelar" data-l="${(p.platos||[]).some(x=>x.hecho)||+p.pagado>0?'Cancelar lo nuevo':'Cancelar'}">${(p.platos||[]).some(x=>x.hecho)||+p.pagado>0?'Cancelar lo nuevo':'Cancelar'}</button></div>
@@ -424,6 +425,9 @@ $('curso').addEventListener('click',async e=>{
   const b=e.target.closest('button[data-a]');if(!b)return;
   const card=b.closest('[data-id]'),id=+card.dataset.id,p=activos.find(x=>x.id===id),a=b.dataset.a;
   if(a==='cobrar'){cobrando=id;openCobro(card,p);return}
+  if(a==='pagado'){const falta=Math.max(0,+p.total-(+p.pagado||0));const pagos=[...(p.pagos||[])];
+    if(falta>0)pagos.push({monto:falta,pago:'transferencia',recibio:null,hora:new Date().toISOString()});
+    await setEstado(id,{estado:'nuevo',pago:'transferencia',pagado:+p.total,pagos});await poll();return}
   if(a==='cancelar'){if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='¿Seguro? Toca otra vez';setTimeout(()=>{b.dataset.c='';b.textContent=b.dataset.l},4000);return}
     const pls=p.platos||[];
     if(pls.some(x=>x.hecho)||+p.pagado>0){
@@ -574,7 +578,7 @@ async function loadHist(){
     turno={desde:ini.toISOString(),cobrado:venta,efectivo:ef,transferencia:venta-ef,pedidos:cerr.length};
     $('stats').innerHTML=[['Cobrado en el turno',money(venta)],['Pedidos cerrados',cerr.length],['En efectivo',money(ef)],['Transferencia',money(venta-ef)],['Lo que más salió',top?`${esc(top[0])} (${top[1]})`:'—']].map(([a,b])=>`<div class="stat">${a}<b>${b}</b></div>`).join('');
     histRows=rows;
-    $('hist').innerHTML=rows.length?rows.map(r=>`<tr><td>${hora(r.creado)}</td><td>${titulo(r)}${r.origen==='whatsapp'?' · WhatsApp':''}</td><td>${esc(r.pago||'—')}</td><td>${money(r.total)}</td><td>${{nuevo:'Nuevo',plancha:'En la plancha',listo:'Listo',entregado:'Cerrado',cancelado:'Cancelado'}[r.estado]}</td><td><button type="button" class="ver" data-v="${r.id}">Ver pedido</button></td></tr>
+    $('hist').innerHTML=rows.length?rows.map(r=>`<tr><td>${hora(r.creado)}</td><td>${titulo(r)}${r.origen==='whatsapp'?' · WhatsApp':''}</td><td>${esc(r.pago||'—')}</td><td>${money(r.total)}</td><td>${{pago:'Esperando pago',nuevo:'Nuevo',plancha:'En la plancha',listo:'Listo',entregado:'Cerrado',cancelado:'Cancelado'}[r.estado]}</td><td><button type="button" class="ver" data-v="${r.id}">Ver pedido</button></td></tr>
       <tr class="det" id="det-${r.id}" hidden><td colspan="6">${detalle(r)}</td></tr>`).join(''):'<tr><td colspan="6" class="msg">Todavía no hay pedidos en este turno.</td></tr>';
     $('cortes').innerHTML=cortes.length?cortes.map(k=>`<tr><td>${fmt(k.desde)}</td><td>${fmt(k.hasta)}</td><td>${k.pedidos}</td><td>${money(k.efectivo)}</td><td>${money(k.transferencia)}</td><td><b>${money(k.cobrado)}</b></td></tr>`).join(''):'<tr><td colspan="6" class="msg">Todavía no has hecho cortes.</td></tr>';
     const ab=activos.length;$('mCorte').className='msg';$('mCorte').textContent=ab?`Tienes ${ab} pedido${ab==1?'':'s'} abierto${ab==1?'':'s'}; si haces el corte, lo que cobres de ellos cuenta para el siguiente turno.`:'';
