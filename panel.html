@@ -234,6 +234,16 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
     <p class="msg" style="margin-top:-6px">Cambia lo que quieras y dale "Guardar" en ese producto. Desmarca "Disponible" si se acabó.</p>
     <div id="lista"></div>
     <p><button class="btn alt" type="button" id="bNuevo">+ Agregar producto</button></p>
+
+    <h2 style="margin-top:28px">Tu cuenta</h2>
+    <form class="card" id="fPass" style="max-width:520px">
+      <p class="msg" style="margin:0">Entras como <b id="cEmail"></b></p>
+      <label for="pAct">Contraseña actual</label><input id="pAct" type="password" autocomplete="current-password" required>
+      <label for="pNew">Contraseña nueva (mínimo 8 caracteres)</label><input id="pNew" type="password" autocomplete="new-password" minlength="8" required>
+      <label for="pNew2">Repite la contraseña nueva</label><input id="pNew2" type="password" autocomplete="new-password" minlength="8" required>
+      <p><button class="btn alt" id="bPass">Cambiar contraseña</button></p>
+      <p class="msg" id="mPass"></p>
+    </form>
   </section>
 
 </div></main>
@@ -283,6 +293,7 @@ async function start(){
     const [t]=await rest('taquerias?select=*&owner=eq.'+ses.user?.id);
     if(!t){$('login').hidden=false;$('mLogin').className='msg err';$('mLogin').textContent='Tu usuario no tiene taquería asignada todavía.';return}
     taq=t;$('login').hidden=true;$('tabs').hidden=false;$('salir').hidden=false;$('bAbierto').hidden=false;drawAbierto();
+    $('cEmail').textContent=ses.user?.email||'';
     $('titulo').textContent=t.nombre;$('tNom').value=t.nombre||'';$('tWa').value=t.whatsapp||'';$('tTpm').value=t.tacos_por_min??3;$('tBase').value=t.espera_base??5;
     $('tCorte').innerHTML=Array.from({length:24},(_,h)=>`<option value="${h}">${h===0?'12 a.m. (medianoche)':h<12?h+' a.m.':h===12?'12 p.m.':(h-12)+' p.m.'}</option>`).join('');$('tCorte').value=t.hora_corte??6;$('tAbre').value=(t.abre||'').slice(0,5);drawDias(t.dias_descanso||[]);$('tEf').checked=t.acepta_efectivo!==false;$('tTr').checked=!!t.acepta_transferencia;$('tDatos').value=t.datos_transferencia||'';$('tDatosBox').hidden=!$('tTr').checked;$('tCierra').value=(t.cierra||'').slice(0,5);
     const url=new URL('./?t='+encodeURIComponent(t.slug),location.href).href;$('link').href=url;$('link').textContent=url;
@@ -536,6 +547,22 @@ $('bCorte').addEventListener('click',async()=>{
   try{await rest('cortes',{method:'POST',body:JSON.stringify({taqueria_id:taq.id,...turno,hasta:new Date().toISOString()})});
     await loadHist();$('mCorte').className='msg ok';$('mCorte').textContent='Corte hecho ✓ Empieza un turno nuevo.'}
   catch(err){$('mCorte').className='msg err';$('mCorte').textContent=err.message;b.disabled=false}
+});
+
+/* ---------- Cuenta ---------- */
+$('fPass').addEventListener('submit',async e=>{
+  e.preventDefault();const m=$('mPass'),a=$('pAct').value,n=$('pNew').value;m.className='msg';
+  if(n.length<8){m.className='msg err';m.textContent='La nueva debe tener al menos 8 caracteres.';return}
+  if(n!==$('pNew2').value){m.className='msg err';m.textContent='Las dos contraseñas nuevas no coinciden.';return}
+  if(n===a){m.className='msg err';m.textContent='La nueva tiene que ser distinta a la actual.';return}
+  $('bPass').disabled=true;m.textContent='Cambiando…';
+  try{
+    try{const s2=await api('/auth/v1/token?grant_type=password',{method:'POST',body:JSON.stringify({email:ses.user.email,password:a})},false);ses=s2;keep()}
+    catch(err){throw new Error('La contraseña actual no es correcta.')}
+    await api('/auth/v1/user',{method:'PUT',body:JSON.stringify({password:n})});
+    ['pAct','pNew','pNew2'].forEach(id=>$(id).value='');m.className='msg ok';m.textContent='Contraseña cambiada ✓ La próxima vez entra con la nueva.';
+  }catch(err){m.className='msg err';m.textContent=err.message}
+  $('bPass').disabled=false;
 });
 
 /* ---------- Menú ---------- */
