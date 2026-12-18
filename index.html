@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Pedidos taquería demo</title>
-<meta name="claude:search" content="Demo de menú digital para una taquería: el cliente arma sus tacos por platos (cada plato con su nombre y si va con todo o sin verdura), los agrega al pedido, pone su nombre y si es para recoger o a domicilio, y el pedido se arma como mensaje de WhatsApp listo para enviar. Parecido a un carrito de compras móvil o un menú QR de restaurante, con encabezado rosa mexicano y amarillo.">
+<meta name="claude:search" content="Demo de menú digital para una taquería: el cliente arma sus tacos por platos (cada plato con su nombre y si va con todo o sin verdura), los agrega al pedido, pone su nombre, si es para recoger o a domicilio y cómo paga, y el pedido se arma como mensaje de WhatsApp listo para enviar. Parecido a un carrito de compras móvil o un menú QR de restaurante, con encabezado rosa mexicano y amarillo.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@600;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
@@ -106,6 +106,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
     <h2>Tu pedido</h2>
     <div id="lines"></div>
     <div class="total"><span>Total</span><span id="total">$0</span></div>
+    <p class="hint" id="envioTxt" hidden>Más envío. El costo lo define el repartidor según tu zona.</p>
 
     <label for="nombre">Tu nombre</label>
     <input id="nombre" autocomplete="name" placeholder="Ej. Francisco">
@@ -118,10 +119,22 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
     <div id="dirBox" hidden>
       <label for="dir">Dirección</label>
       <input id="dir" autocomplete="street-address" placeholder="Calle, número, colonia">
+      <label for="ref">Referencia</label>
+      <input id="ref" placeholder="Ej. casa azul, junto a la tienda">
+    </div>
+
+    <label>¿Cómo pagas?</label>
+    <div class="seg">
+      <button type="button" id="efectivo" class="on">Efectivo</button>
+      <button type="button" id="transferencia">Transferencia</button>
+    </div>
+    <div id="cambioBox">
+      <label for="cambio">¿Con cuánto pagas? (para llevarte cambio)</label>
+      <input id="cambio" inputmode="numeric" placeholder="Ej. 500">
     </div>
 
     <label for="nota">Algo más (opcional)</label>
-    <textarea id="nota" placeholder="Ej. paga con billete de 500"></textarea>
+    <textarea id="nota" placeholder="Ej. salsas aparte, sin servilletas"></textarea>
 
     <a class="send off" id="send" href="#" target="_blank" rel="noopener">Enviar pedido por WhatsApp</a>
     <p class="hint" id="hint">Arma un plato y agrégalo al pedido.</p>
@@ -166,7 +179,7 @@ let M=[
   {id:'jamaica',n:'Agua de jamaica',d:'Medio litro',p:25}]}];
 const OPTS=['Con todo','Sin cebolla','Sin cilantro','Sin verdura','Solo carne'];
 let all=[];
-let cur={},plates=[],modo='recoger';
+let cur={},plates=[],modo='recoger',pago='efectivo';
 const $=s=>document.getElementById(s);
 const money=n=>'$'+n.toLocaleString('es-MX');
 function csv(t){const R=[];let r=[],f='',s=false;for(let i=0;i<t.length;i++){const c=t[i];if(s){if(c=='"'&&t[i+1]=='"'){f+='"';i++}else if(c=='"')s=false;else f+=c}else if(c=='"')s=true;else if(c==','){r.push(f);f=''}else if(c=='\n'||c=='\r'){if(c=='\r'&&t[i+1]=='\n')i++;r.push(f);R.push(r);r=[];f=''}else f+=c}if(f||r.length){r.push(f);R.push(r)}return R}
@@ -211,7 +224,8 @@ $('agregar').addEventListener('click',()=>{
 $('vaciar').addEventListener('click',()=>{cur={};render();});
 $('lines').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(b){plates.splice(+b.dataset.k,1);render();}});
 ['recoger','domicilio'].forEach(m=>$(m).addEventListener('click',()=>{modo=m;render();}));
-['nombre','dir','nota','tel'].forEach(id=>$(id).addEventListener('input',render));
+['efectivo','transferencia'].forEach(m=>$(m).addEventListener('click',()=>{pago=m;render();}));
+['nombre','dir','ref','cambio','nota','tel'].forEach(id=>$(id).addEventListener('input',render));
 
 function render(){
   for(const i of all){const n=cur[i.id]||0;$('q-'+i.id).textContent=n;
@@ -229,15 +243,21 @@ function render(){
   const total=plates.reduce((t,p)=>t+sum(p.items),0);
   $('total').textContent=money(total);
   $('recoger').classList.toggle('on',modo==='recoger');$('domicilio').classList.toggle('on',modo==='domicilio');
-  $('dirBox').hidden=modo!=='domicilio';
+  $('dirBox').hidden=modo!=='domicilio';$('envioTxt').hidden=modo!=='domicilio';
+  $('efectivo').classList.toggle('on',pago==='efectivo');$('transferencia').classList.toggle('on',pago==='transferencia');
+  $('cambioBox').hidden=pago!=='efectivo';
 
-  const nombre=$('nombre').value.trim(),dir=$('dir').value.trim(),nota=$('nota').value.trim();
+  const nombre=$('nombre').value.trim(),dir=$('dir').value.trim(),ref=$('ref').value.trim(),nota=$('nota').value.trim();
+  const cambio=+$('cambio').value.replace(/[^\d.]/g,'')||0;
+  const pagoTxt=pago==='transferencia'?'Pago: transferencia':'Pago: efectivo'+(cambio?`, paga con ${money(cambio)}`:'');
   const msg=['¡Hola! Quiero hacer un pedido 🌮',
     ...plates.flatMap((p,k)=>['',`*Plato ${k+1}*${p.nom?' — '+p.nom:''}${p.opt?' ('+p.opt.toLowerCase()+')':''}`,
       ...p.items.map(x=>`• ${x.n} ${x.i.n} — ${money(x.n*x.i.p)}`)]),
-    '',`*Total: ${money(total)}*`,'',
+    '',`*Total: ${money(total)}*`+(modo==='domicilio'?' + envío (lo define el repartidor)':''),'',
     `Nombre: ${nombre||'—'}`,
     modo==='domicilio'?`A domicilio: ${dir||'—'}`:'Para recoger',
+    ...(modo==='domicilio'&&ref?[`Referencia: ${ref}`]:[]),
+    pagoTxt,
     ...(nota?[`Nota: ${nota}`]:[])].join('\n');
   $('preview').textContent=msg;
 
