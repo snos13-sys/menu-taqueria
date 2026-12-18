@@ -49,7 +49,9 @@ h2{font-size:24px;margin:8px 0 12px}
 .ped .sub{font-size:14px;color:var(--mut)}
 .ped .pl{border-top:1px dashed var(--line);padding-top:6px}
 .ped .pl b{font-size:15px}
-.ped .pl.extra b::after{content:" · agregado";color:var(--pink)}
+.ped .pl.hecho{opacity:.45}.ped .pl.hecho b::after{content:" · ✓ ya se entregó";font-weight:600}
+.ped .pl .nv{display:inline-block;margin-left:6px;font:800 12px Rubik,sans-serif;color:#fff;background:var(--pink);padding:2px 8px;border-radius:99px;vertical-align:2px}
+.ped .pl.fresh{background:color-mix(in srgb,var(--pink) 10%,transparent);border-radius:10px;padding:6px 8px;border-top:0}
 .ped ul{list-style:none;margin:2px 0 0;padding:0;font-size:19px;font-weight:600}
 .ped .tot{display:flex;justify-content:space-between;font:800 20px Rubik,sans-serif;border-top:1px solid var(--line);padding-top:8px}
 .ped .acts{display:flex;gap:8px;flex-wrap:wrap}
@@ -97,7 +99,7 @@ th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertic
 th{color:var(--mut);font-weight:600}
 
 .ver{background:none;border:1px solid var(--line);color:var(--pink);font:600 14px Inter,sans-serif;border-radius:10px;padding:0 12px;min-height:40px;cursor:pointer;white-space:nowrap}
-.det td{background:var(--bg)}.detbox{display:grid;gap:6px;font-size:15px}.detbox ul{margin:2px 0 0;padding-left:18px}
+.det td{background:var(--bg)}.detbox{display:grid;gap:6px;font-size:15px}.detbox ul{margin:2px 0 0;padding-left:18px}.detbox .ver{justify-self:start}
 .mlist{display:flex;flex-wrap:wrap;gap:8px}
 .mlist span{display:inline-flex;align-items:center;gap:4px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:0 4px 0 14px;height:52px;font:800 18px Rubik,sans-serif}
 .mlist button{width:40px;height:40px;border:0;background:none;color:var(--red);font:800 20px Rubik,sans-serif;cursor:pointer;border-radius:8px}
@@ -293,10 +295,10 @@ async function poll(){
     const nuevos=activos.filter(p=>p.estado==='nuevo').length;
     if(lastNew>=0&&nuevos>lastNew)beep();lastNew=nuevos;
     $('nCurso').textContent=activos.length;$('mCurso').textContent='';
-    const tacos=activos.filter(p=>p.estado!=='listo').reduce((t,p)=>t+(p.platos||[]).reduce((a,pl)=>a+(pl.items||[]).filter(x=>x.t!==false).reduce((b,x)=>b+x.n,0),0),0);
+    const tacos=activos.filter(p=>p.estado!=='listo').reduce((t,p)=>t+(p.platos||[]).filter(pl=>!pl.hecho).reduce((a,pl)=>a+(pl.items||[]).filter(x=>x.t!==false).reduce((b,x)=>b+x.n,0),0),0);
     const min=Math.ceil(tacos/Math.max(+taq.tacos_por_min||3,.1))+(+taq.espera_base||0);
     const pend=activos.filter(p=>p.estado!=='listo'),cnt={};
-    pend.forEach(p=>(p.platos||[]).forEach(pl=>(pl.items||[]).forEach(x=>{const k=x.nombre;cnt[k]=cnt[k]||{n:0,t:x.t!==false};cnt[k].n+=x.n})));
+    pend.forEach(p=>(p.platos||[]).filter(pl=>!pl.hecho).forEach(pl=>(pl.items||[]).forEach(x=>{const k=x.nombre;cnt[k]=cnt[k]||{n:0,t:x.t!==false};cnt[k].n+=x.n})));
     const ls=Object.entries(cnt).sort((a,b)=>(b[1].t-a[1].t)||(b[1].n-a[1].n));
     const nN=activos.filter(p=>p.estado==='nuevo').length,nP=activos.filter(p=>p.estado==='plancha').length,nL=activos.filter(p=>p.estado==='listo').length;
     $('espera').innerHTML=`<div>Pendientes: <b>${tacos}</b> piezas de plancha · espera para un pedido nuevo: <b>${min} min</b></div>
@@ -318,10 +320,11 @@ function drawCurso(){
     <div class="hd"><h3>${titulo(p)}</h3><span class="tag">${ETQ[p.estado]}</span></div>
     <div class="sub">${subt(p)} · ${hora(p.creado)} (${hace(p.creado)})</div>
     ${p.direccion?`<div class="sub">📍 ${esc(p.direccion)}${p.referencia?' · '+esc(p.referencia):''}</div>`:''}
-    ${(p.platos||[]).map((pl,k)=>`<div class="pl ${pl.extra?'extra':''}"><b>Plato ${k+1}${pl.nom?' · '+esc(pl.nom):''}${pl.opt?' · '+esc(pl.opt.toLowerCase()):''}</b>
-      <ul>${(pl.items||[]).map(x=>`<li>${x.n} ${esc(x.nombre)}</li>`).join('')}</ul></div>`).join('')}
+    ${(p.platos||[]).map((pl,k,a)=>{const hay=a.some(x=>x.hecho);return `<div class="pl ${pl.hecho?'hecho':hay?'fresh':''}"><b>Plato ${k+1}${pl.nom?' · '+esc(pl.nom):''}${pl.opt?' · '+esc(pl.opt.toLowerCase()):''}</b>${!pl.hecho&&hay?'<span class="nv">NUEVO</span>':''}
+      <ul>${(pl.items||[]).map(x=>`<li>${x.n} ${esc(x.nombre)}</li>`).join('')}</ul></div>`}).join('')}
     ${p.nota?`<div class="sub">Nota: ${esc(p.nota)}</div>`:''}
     <div class="tot"><span>Total</span><span>${money(p.total)}${p.tipo==='domicilio'?' + envío':''}</span></div>
+    ${+p.pagado>0?`<div class="sub">Ya pagó ${money(p.pagado)} · <b class="${p.total-p.pagado>0?'err':'ok'}">${p.total-p.pagado>0?'falta '+money(p.total-p.pagado):'pagado completo'}</b></div>`:''}
     <div class="acts"><button class="btn" type="button" data-a="${NEXT[p.estado][0]}">${NEXT[p.estado][1]}</button>${PREV[p.estado]?`<button class="x" type="button" data-a="${PREV[p.estado]}" title="Regresar al estado anterior">↩ Regresar</button>`:''}<button class="x" type="button" data-a="cancelar">Cancelar</button></div>
   </article>`).join('');
 }
@@ -332,17 +335,25 @@ $('curso').addEventListener('click',async e=>{
   if(a==='cancelar'){if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='¿Seguro? Toca otra vez';setTimeout(()=>{b.dataset.c='';b.textContent='Cancelar'},4000);return}}
   if(a==='cerrarCobro'){cobrando=null;drawCurso();return}
   if(a==='confirmar'){const c=card.querySelector('.cobro');const pago=c.querySelector('.seg .on').dataset.p;const con=+c.querySelector('input').value.replace(/[^\d.]/g,'')||null;
-    await setEstado(id,{estado:'entregado',pago,paga_con:pago==='efectivo'?con:null});cobrando=null;await poll();return}
+    const falta=Math.max(0,+p.total-(+p.pagado||0));const pagos=[...(p.pagos||[])];
+    if(falta>0)pagos.push({monto:falta,pago,recibio:pago==='efectivo'?con:null,hora:new Date().toISOString()});
+    const metodos=[...new Set(pagos.map(x=>x.pago))];
+    await setEstado(id,{estado:'entregado',platos:(p.platos||[]).map(pl=>pl.hecho?pl:{...pl,hecho:true,hecho_en:new Date().toISOString()}),pago:metodos.length>1?'mixto':(metodos[0]||pago),paga_con:pago==='efectivo'?con:null,pagado:+p.total,pagos});cobrando=null;await poll();return}
+  const now=new Date().toISOString(),pls=p.platos||[];
+  if(a==='listo'){await setEstado(id,{estado:'listo',platos:pls.map(pl=>pl.hecho?pl:{...pl,hecho:true,hecho_en:now})});await poll();return}
+  if(a==='plancha'&&p.estado==='listo'){const last=pls.map(pl=>pl.hecho_en||'').sort().pop();
+    await setEstado(id,{estado:'plancha',platos:pls.map(pl=>last&&pl.hecho_en===last?{...pl,hecho:false,hecho_en:null}:pl)});await poll();return}
   await setEstado(id,{estado:a==='cancelar'?'cancelado':a});await poll();
 });
 async function setEstado(id,d){try{await rest('pedidos?id=eq.'+id,{method:'PATCH',body:JSON.stringify({...d,actualizado:new Date().toISOString()})})}catch(err){$('mCurso').textContent=err.message}}
 function openCobro(card,p){
-  const acts=card.querySelector('.acts');
+  const acts=card.querySelector('.acts');const ya=+p.pagado||0,falta=Math.max(0,+p.total-ya);
   acts.outerHTML=`<div class="cobro"><div class="seg"><button type="button" data-p="efectivo" class="${p.pago!=='transferencia'?'on':''}">Efectivo</button><button type="button" data-p="transferencia" class="${p.pago==='transferencia'?'on':''}">Transferencia</button></div>
-    <div class="ef"><label>Recibí</label><input inputmode="decimal" placeholder="Ej. 500" value="${p.paga_con||''}"><div class="cambio"></div></div>
-    <div class="acts"><button class="btn" type="button" data-a="confirmar">Cerrar cuenta ${money(p.total)}</button><button class="x" type="button" data-a="cerrarCobro">Volver</button></div></div>`;
+    ${ya?`<div class="sub">Total ${money(p.total)} · ya pagó ${money(ya)} · <b>por cobrar ${money(falta)}</b></div>`:''}
+    <div class="ef"><label>Recibí</label><input inputmode="decimal" placeholder="Ej. 500" value="${ya?'':(p.paga_con||'')}"><div class="cambio"></div></div>
+    <div class="acts"><button class="btn" type="button" data-a="confirmar">${falta?'Cobrar '+money(falta)+' y cerrar':'Cerrar (ya está pagado)'}</button><button class="x" type="button" data-a="cerrarCobro">Volver</button></div></div>`;
   const c=card.querySelector('.cobro'),inp=c.querySelector('input'),out=c.querySelector('.cambio');
-  const upd=()=>{const ef=c.querySelector('.seg .on').dataset.p==='efectivo';c.querySelector('.ef').hidden=!ef;const r=+inp.value.replace(/[^\d.]/g,'')||0;out.textContent=r?(r>=p.total?'Cambio: '+money(r-p.total):'Faltan '+money(p.total-r)):'';out.className='cambio '+(r&&r<p.total?'err':'')};
+  const upd=()=>{const ef=c.querySelector('.seg .on').dataset.p==='efectivo';c.querySelector('.ef').hidden=!ef;const r=+inp.value.replace(/[^\d.]/g,'')||0;out.textContent=r?(r>=falta?'Cambio: '+money(r-falta):'Faltan '+money(falta-r)):'';out.className='cambio '+(r&&r<falta?'err':'')};
   c.querySelector('.seg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;c.querySelectorAll('.seg button').forEach(x=>x.classList.toggle('on',x===b));upd()});
   inp.addEventListener('input',upd);upd();inp.focus();
 }
@@ -427,13 +438,15 @@ $('bEnviar').addEventListener('click',async()=>{
 /* ---------- Historial ---------- */
 let histRows=[];
 function detalle(r){
-  const cambio=r.pago==='efectivo'&&r.paga_con?` · recibió ${money(r.paga_con)}, cambio ${money(r.paga_con-r.total)}`:'';
+  const pg=(r.pagos||[]).map(x=>`<li>${hora(x.hora)} · ${money(x.monto)} en ${esc(x.pago)}${x.recibio?` (recibió ${money(x.recibio)}, cambio ${money(x.recibio-x.monto)})`:''}</li>`).join('');
+  const cambio=+r.pagado<+r.total&&r.estado!=='cancelado'?` · <b class="err">falta ${money(r.total-r.pagado)}</b>`:'';
   return `<div class="detbox">
-    ${(r.platos||[]).map((pl,k)=>`<div><b>Plato ${k+1}${pl.nom?' · '+esc(pl.nom):''}${pl.opt?' · '+esc(pl.opt.toLowerCase()):''}${pl.extra?' · agregado':''}</b>
+    ${(r.platos||[]).map((pl,k)=>`<div><b>Plato ${k+1}${pl.nom?' · '+esc(pl.nom):''}${pl.opt?' · '+esc(pl.opt.toLowerCase()):''}${pl.hecho_en?' · salió '+hora(pl.hecho_en):''}</b>
       <ul>${(pl.items||[]).map(x=>`<li>${x.n} ${esc(x.nombre)} — ${money(x.n*x.precio)}</li>`).join('')}</ul></div>`).join('')}
     ${r.direccion?`<div>A domicilio: ${esc(r.direccion)}${r.referencia?' · '+esc(r.referencia):''}</div>`:''}
     ${r.nota?`<div>Nota: ${esc(r.nota)}</div>`:''}
-    <div><b>Total ${money(r.total)}</b>${r.pago?' · '+esc(r.pago):''}${cambio}</div>
+    <div><b>Total ${money(r.total)}</b> · pagado ${money(r.pagado)}${cambio}</div>
+    ${pg?`<div>Pagos:<ul>${pg}</ul></div>`:''}
     <div class="msg" style="margin:0">Llegó ${hora(r.creado)}${r.estado==='entregado'||r.estado==='cancelado'?' · cerrado '+hora(r.actualizado):''}</div>
     ${r.estado==='entregado'||r.estado==='cancelado'?`<button type="button" class="ver" data-re="${r.id}">Reabrir pedido</button>`:''}
   </div>`;
@@ -450,10 +463,11 @@ async function loadHist(){
   try{
     const rows=await rest(`pedidos?select=*&taqueria_id=eq.${taq.id}&creado=gte.${encodeURIComponent(d.toISOString())}&order=creado.desc`);
     const cerr=rows.filter(r=>r.estado==='entregado');
-    const venta=cerr.reduce((t,r)=>t+ +r.total,0),ef=cerr.filter(r=>r.pago!=='transferencia').reduce((t,r)=>t+ +r.total,0);
+    const pagos=rows.filter(r=>r.estado!=='cancelado').flatMap(r=>r.pagos||[]);
+    const venta=pagos.reduce((t,x)=>t+ +x.monto,0),ef=pagos.filter(x=>x.pago!=='transferencia').reduce((t,x)=>t+ +x.monto,0);
     const tacos={};cerr.forEach(r=>(r.platos||[]).forEach(pl=>(pl.items||[]).forEach(x=>tacos[x.nombre]=(tacos[x.nombre]||0)+x.n)));
     const top=Object.entries(tacos).sort((a,b)=>b[1]-a[1])[0];
-    $('stats').innerHTML=[['Vendido hoy',money(venta)],['Pedidos cerrados',cerr.length],['En efectivo',money(ef)],['Transferencia',money(venta-ef)],['Lo que más salió',top?`${esc(top[0])} (${top[1]})`:'—']].map(([a,b])=>`<div class="stat">${a}<b>${b}</b></div>`).join('');
+    $('stats').innerHTML=[['Cobrado hoy',money(venta)],['Pedidos cerrados',cerr.length],['En efectivo',money(ef)],['Transferencia',money(venta-ef)],['Lo que más salió',top?`${esc(top[0])} (${top[1]})`:'—']].map(([a,b])=>`<div class="stat">${a}<b>${b}</b></div>`).join('');
     histRows=rows;
     $('hist').innerHTML=rows.length?rows.map(r=>`<tr><td>${hora(r.creado)}</td><td>${titulo(r)}${r.origen==='whatsapp'?' · WhatsApp':''}</td><td>${esc(r.pago||'—')}</td><td>${money(r.total)}</td><td>${{nuevo:'Nuevo',plancha:'En la plancha',listo:'Listo',entregado:'Cerrado',cancelado:'Cancelado'}[r.estado]}</td><td><button type="button" class="ver" data-v="${r.id}">Ver pedido</button></td></tr>
       <tr class="det" id="det-${r.id}" hidden><td colspan="6">${detalle(r)}</td></tr>`).join(''):'<tr><td colspan="6" class="msg">Todavía no hay pedidos hoy.</td></tr>';
