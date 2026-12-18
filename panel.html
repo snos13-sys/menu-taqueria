@@ -114,7 +114,8 @@ dialog::backdrop{background:rgba(20,10,20,.55)}
 dialog p:first-child{font:800 22px Rubik,sans-serif;margin:0 0 6px}
 .dlgb{display:flex;gap:10px;justify-content:flex-end;margin-top:16px}.dlgb .btn{min-width:120px}
 .estado{margin-inline:calc(-1*max(4vw,16px,env(safe-area-inset-left,0px)));padding:10px max(4vw,16px);text-align:center;font:800 18px Rubik,sans-serif;letter-spacing:.02em;color:#fff;background:var(--green)}
-.estado.cerrado{background:#1d1320}.estado.hoyno{background:var(--red)}
+.estado.cerrado{background:var(--orange);color:#1d1320}
+.estado.ok{padding-block:3px;font-size:13px}.estado.hoyno{background:var(--red)}
 .estado small{display:block;font:600 13px Inter,sans-serif;opacity:.85;letter-spacing:0}
 /* Menú */
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px}
@@ -343,7 +344,7 @@ function drawAbierto(){
   const h=turnoHoy(),b=$('bAbierto'),n=$('bHoyNo');b.dataset.c='';n.dataset.c='';
   const desc=(taq.dias_descanso||[]).includes(diaTurno()),e=$('estado');e.hidden=false;
   if(taq.no_abre_turno===h){e.className='estado hoyno';e.innerHTML='HOY NO ABRIMOS<small>Los clientes no pueden mandar pedidos en este turno</small>'}
-  else if(taq.abierto_turno===h){e.className='estado';e.innerHTML='● ABIERTO<small>Recibiendo pedidos del menú</small>'}
+  else if(taq.abierto_turno===h){e.className='estado ok';e.textContent='● Abierto · recibiendo pedidos'}
   else{e.className='estado cerrado';e.innerHTML=(desc?'CERRADO · DÍA DE DESCANSO':'CERRADO')+'<small>Los clientes ven el menú pero no pueden mandar pedidos. Toca "Abrir" cuando estés listo.</small>'}
   if(taq.no_abre_turno===h){b.className='abre no';b.textContent='Hoy no abrimos';n.hidden=false;n.textContent='Deshacer';return}
   if(taq.abierto_turno===h){b.className='abre';b.textContent='● Abierto · recibiendo pedidos';n.hidden=true;return}
