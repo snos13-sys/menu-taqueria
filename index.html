@@ -159,9 +159,12 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 </div>
 
 <script>{
-// Pega aquí el link CSV de tu hoja de Google (Archivo > Compartir > Publicar en la web > CSV).
-// Si lo dejas vacío, se usa el menú de ejemplo de abajo.
-const SHEET_CSV='https://docs.google.com/spreadsheets/d/e/2PACX-1vRITz6KKNbQ5Rax70K4DHnzRSthhsZh9BXwa_SNAjG4TdIOUmabZiuPVDIZDacnTTntW8bO-qsISCVG/pub?gid=1416715485&single=true&output=csv';
+// Supabase: URL del proyecto y llave pública (publishable). Nunca pongas aquí la llave secreta.
+const SB_URL='https://uubxakmpmiekwwfzmvga.supabase.co';
+const SB_KEY='sb_publishable_NNha64bwrEUW943iRsXlSg_gFYRNA6f';
+// Qué taquería mostrar: tu-sitio/?t=el-guero (si no viene, usa el-guero)
+const SLUG=new URLSearchParams(location.search).get('t')||'el-guero';
+// Si no se puede leer la base, se usa el menú de ejemplo de abajo.
 let M=[
  {cat:'Tacos',items:[
   {id:'pastor',n:'Pastor',d:'Con piña',p:18,opt:1},
@@ -185,15 +188,20 @@ const money=n=>'$'+n.toLocaleString('es-MX');
 function csv(t){const R=[];let r=[],f='',s=false;for(let i=0;i<t.length;i++){const c=t[i];if(s){if(c=='"'&&t[i+1]=='"'){f+='"';i++}else if(c=='"')s=false;else f+=c}else if(c=='"')s=true;else if(c==','){r.push(f);f=''}else if(c=='\n'||c=='\r'){if(c=='\r'&&t[i+1]=='\n')i++;r.push(f);R.push(r);r=[];f=''}else f+=c}if(f||r.length){r.push(f);R.push(r)}return R}
 const yes=v=>/^(s[ií]|x|1|true)$/i.test((v||'').trim());
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sb=async path=>{const r=await fetch(SB_URL+'/rest/v1/'+path,{headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY}});if(!r.ok)throw new Error(r.status+' '+await r.text());return r.json();};
 async function load(){
-  if(SHEET_CSV){try{
-    const rows=csv(await (await fetch(SHEET_CSV)).text());rows.shift();
+  try{
+    const [t]=await sb('taquerias?select=*&slug=eq.'+encodeURIComponent(SLUG));
+    if(!t)throw new Error('No existe la taquería '+SLUG);
+    document.querySelector('header h1').textContent=t.nombre;document.title=t.nombre;
+    document.querySelector('.demo').hidden=true;
+    if(t.whatsapp&&!$('tel').value)$('tel').value=t.whatsapp;
+    const rows=await sb('productos?select=*&disponible=eq.true&order=orden,id&taqueria_id=eq.'+t.id);
     const cats=[];
-    rows.forEach((r,k)=>{const[cat,n,d,p,opt,disp]=r;if(!n||!cat||(disp!==undefined&&disp.trim()&&!yes(disp)))return;
-      let c=cats.find(x=>x.cat==cat.trim());if(!c){c={cat:cat.trim(),items:[]};cats.push(c)}
-      c.items.push({id:'p'+k,n:n.trim(),d:(d||'').trim(),p:+String(p).replace(/[^\d.]/g,'')||0,opt:yes(opt)})});
+    rows.forEach(r=>{let c=cats.find(x=>x.cat==r.categoria);if(!c){c={cat:r.categoria,items:[]};cats.push(c)}
+      c.items.push({id:'p'+r.id,n:r.nombre,d:r.descripcion||'',p:+r.precio||0,opt:!!r.opciones})});
     if(cats.length)M=cats;
-  }catch(e){console.log('No se pudo leer la hoja',e)}}
+  }catch(e){console.log('No se pudo leer la base',e)}
   build();
 }
 function build(){
