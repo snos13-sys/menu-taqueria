@@ -113,6 +113,9 @@ dialog{border:0;border-radius:18px;padding:22px;max-width:min(420px,calc(100vw -
 dialog::backdrop{background:rgba(20,10,20,.55)}
 dialog p:first-child{font:800 22px Rubik,sans-serif;margin:0 0 6px}
 .dlgb{display:flex;gap:10px;justify-content:flex-end;margin-top:16px}.dlgb .btn{min-width:120px}
+.estado{margin-inline:calc(-1*max(4vw,16px,env(safe-area-inset-left,0px)));padding:10px max(4vw,16px);text-align:center;font:800 18px Rubik,sans-serif;letter-spacing:.02em;color:#fff;background:var(--green)}
+.estado.cerrado{background:#1d1320}.estado.hoyno{background:var(--red)}
+.estado small{display:block;font:600 13px Inter,sans-serif;opacity:.85;letter-spacing:0}
 /* Menú */
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px}
 .p{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1.3fr) 90px;gap:8px;align-items:end}
@@ -139,7 +142,9 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
     <button type="button" data-t="menu">Menú</button>
     <button type="button" data-t="cuenta">Mi cuenta</button>
   </nav>
-</div></header>
+</div>
+<div class="estado" id="estado" hidden role="status"></div>
+</header>
 
 <main class="pad"><div class="wrap">
 
@@ -312,7 +317,7 @@ $('fLogin').addEventListener('submit',async e=>{
   $('bLogin').disabled=false;
 });
 $('salir').addEventListener('click',()=>logout(''));
-function logout(m){ses=null;keep();clearInterval(timer);['tabs','salir','bAbierto','bHoyNo','t-curso','t-orden','t-hist','t-menu','t-cuenta'].forEach(id=>$(id).hidden=true);$('login').hidden=false;$('titulo').textContent='Panel de la taquería';$('mLogin').className='msg err';$('mLogin').textContent=m}
+function logout(m){ses=null;keep();clearInterval(timer);['tabs','salir','bAbierto','bHoyNo','estado','t-curso','t-orden','t-hist','t-menu','t-cuenta'].forEach(id=>$(id).hidden=true);$('login').hidden=false;$('titulo').textContent='Panel de la taquería';$('mLogin').className='msg err';$('mLogin').textContent=m}
 
 async function start(){
   if(!ses){logout('');return}
@@ -336,7 +341,10 @@ const turnoHoy=()=>{const d=new Date(Date.now()-(+taq.hora_corte||0)*3600000);re
 const diaTurno=()=>new Date(Date.now()-(+taq.hora_corte||0)*3600000).getDay();
 function drawAbierto(){
   const h=turnoHoy(),b=$('bAbierto'),n=$('bHoyNo');b.dataset.c='';n.dataset.c='';
-  const desc=(taq.dias_descanso||[]).includes(diaTurno());
+  const desc=(taq.dias_descanso||[]).includes(diaTurno()),e=$('estado');e.hidden=false;
+  if(taq.no_abre_turno===h){e.className='estado hoyno';e.innerHTML='HOY NO ABRIMOS<small>Los clientes no pueden mandar pedidos en este turno</small>'}
+  else if(taq.abierto_turno===h){e.className='estado';e.innerHTML='● ABIERTO<small>Recibiendo pedidos del menú</small>'}
+  else{e.className='estado cerrado';e.innerHTML=(desc?'CERRADO · DÍA DE DESCANSO':'CERRADO')+'<small>Los clientes ven el menú pero no pueden mandar pedidos. Toca "Abrir" cuando estés listo.</small>'}
   if(taq.no_abre_turno===h){b.className='abre no';b.textContent='Hoy no abrimos';n.hidden=false;n.textContent='Deshacer';return}
   if(taq.abierto_turno===h){b.className='abre';b.textContent='● Abierto · recibiendo pedidos';n.hidden=true;return}
   b.className='abre go';b.textContent=desc?'Hoy descansas · abrir de todos modos':'Abrir y recibir pedidos';n.hidden=desc;n.textContent='Hoy no trabajamos';
