@@ -12,6 +12,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#fffdf7,#16121a);--card:light-dark(#ffffff,#221c28);--ink:light-dark(#1d1320,#f6eef3);--mut:light-dark(#6b5d6e,#b9a9bb);--line:light-dark(#efe4ea,#3a2f3f);--pink:#e5197a;--yel:#ffd23f;--green:#1fa855}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;margin:0}
 h1,h2,h3{font-family:Rubik,system-ui,sans-serif;margin:0;line-height:1.05}
 .pad{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
@@ -66,6 +67,7 @@ textarea{min-height:60px;resize:vertical}
 .send{display:block;text-align:center;margin-top:16px;background:var(--green);color:#fff;text-decoration:none;font:800 18px Rubik,sans-serif;padding:14px;border-radius:14px}
 .send.off{opacity:.4;pointer-events:none}
 .espera{background:var(--yel);color:#1d1320;border-radius:10px;padding:8px 10px;font-weight:600;font-size:15px;margin:0 0 10px}
+.franja{background:#1d1320;color:#fff;font:800 18px Rubik,sans-serif;text-align:center;padding-block:14px;position:sticky;top:0;z-index:4}
 .hint{font-size:13px;color:var(--mut);margin:8px 0 0}
 details{margin-top:14px;font-size:14px}
 summary{cursor:pointer;font-weight:600;min-height:32px}
@@ -90,6 +92,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
     <path d="M20 125 A90 90 0 0 1 200 125" fill="none" stroke="#e0a63a" stroke-width="6"/>
   </svg>
 </div></header>
+
+<div class="franja pad" id="franja" hidden role="status"></div>
 
 <main class="pad"><div class="wrap">
   <section>
@@ -304,7 +308,7 @@ function render(){
   $('preview').textContent=msg;
 
   const tel=$('tel').value.replace(/\D/g,'');
-  const open=abierto();$('cerrado').hidden=open;if(!open)$('cerrado').textContent=motivo();$('espera').hidden=!open||ESPERA==null;
+  const open=abierto();$('cerrado').hidden=open;if(!open)$('cerrado').textContent=motivo();$('franja').hidden=open;if(!open)$('franja').textContent='🔒 '+motivo();$('espera').hidden=!open||ESPERA==null;
   const ok=open&&plates.length&&nombre&&(modo!=='domicilio'||dir);
   const send=$('send');
   send.href=(tel?`https://wa.me/${tel}`:'https://wa.me/')+'?text='+encodeURIComponent(msg);
