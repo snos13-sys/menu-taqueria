@@ -125,10 +125,11 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
     <input id="telc" type="tel" inputmode="tel" autocomplete="tel" placeholder="10 dígitos, ej. 312 123 4567">
 
     <label>¿Cómo lo quieres?</label>
-    <div class="seg">
+    <div class="seg" id="entregaSeg">
       <button type="button" id="recoger" class="on">Para recoger</button>
       <button type="button" id="domicilio">A domicilio</button>
     </div>
+    <p class="hint" id="soloRecoger" hidden>Por ahora no tenemos envío a domicilio, solo para recoger.</p>
     <div id="dirBox" hidden>
       <label for="dir">Dirección</label>
       <input id="dir" autocomplete="street-address" placeholder="Calle, número, colonia">
@@ -247,7 +248,7 @@ function motivo(){
   return 'Aún no estamos recibiendo pedidos. Vuelve en un ratito.';
 }
 async function loadEspera(){
-  try{const [t]=await sb('taquerias?select=acepta_efectivo,acepta_transferencia,datos_transferencia,abierto_turno,no_abre_turno,hora_corte,abre,cierra,dias_descanso&slug=eq.'+encodeURIComponent(SLUG));if(t){Object.assign(TAQ,t);render()}}catch(e){}
+  try{const [t]=await sb('taquerias?select=acepta_domicilio,acepta_efectivo,acepta_transferencia,datos_transferencia,abierto_turno,no_abre_turno,hora_corte,abre,cierra,dias_descanso&slug=eq.'+encodeURIComponent(SLUG));if(t){Object.assign(TAQ,t);render()}}catch(e){}
   try{const r=await fetch(SB_URL+'/rest/v1/rpc/espera_minutos',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({p_slug:SLUG})});
     if(!r.ok)return;const j=await r.json();if(!j)return;ESPERA=j.minutos;
     $('espera').hidden=false;$('espera').textContent=`Tiempo de espera aprox: ${j.minutos} min`;render();
@@ -299,6 +300,7 @@ function render(){
     <button type="button" data-k="${k}">Quitar plato</button></div>`).join('');
   const total=plates.reduce((t,p)=>t+sum(p.items),0);
   $('total').textContent=money(total);
+  const aD=!TAQ||TAQ.acepta_domicilio!==false;if(!aD)modo='recoger';$('domicilio').hidden=!aD;$('soloRecoger').hidden=aD;$('entregaSeg').style.gridTemplateColumns=aD?'':'1fr';
   $('recoger').classList.toggle('on',modo==='recoger');$('domicilio').classList.toggle('on',modo==='domicilio');
   $('dirBox').hidden=modo!=='domicilio';$('envioTxt').hidden=modo!=='domicilio';
   $('efectivo').classList.toggle('on',pago==='efectivo');$('transferencia').classList.toggle('on',pago==='transferencia');

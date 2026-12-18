@@ -218,6 +218,10 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
       </div>
       <p class="msg">El cliente ve tu horario en el menú. Para recibir pedidos, cada turno le das "Abrir" arriba.</p>
 
+      <h3>Entregas</h3>
+      <div style="display:flex;gap:18px;flex-wrap:wrap"><label class="chk"><input type="checkbox" checked disabled>Para recoger</label><label class="chk"><input type="checkbox" id="tDom">A domicilio</label></div>
+      <p class="msg">Si quitas "A domicilio", el cliente solo puede pedir para recoger.</p>
+
       <h3>Formas de pago</h3>
       <div style="display:flex;gap:18px;flex-wrap:wrap"><label class="chk"><input type="checkbox" id="tEf">Efectivo</label><label class="chk"><input type="checkbox" id="tTr">Transferencia</label></div>
       <div id="tDatosBox"><label for="tDatos">Datos para transferencia (los ve el cliente al escoger transferencia)</label>
@@ -328,7 +332,7 @@ async function start(){
     taq=t;$('login').hidden=true;$('tabs').hidden=false;$('salir').hidden=false;$('bAbierto').hidden=false;drawAbierto();
     $('cEmail').textContent=ses.user?.email||'';
     $('titulo').textContent=t.nombre;$('tNom').value=t.nombre||'';$('tWa').value=t.whatsapp||'';$('tTpm').value=t.tacos_por_min??3;$('tBase').value=t.espera_base??5;
-    $('tCorte').innerHTML=Array.from({length:24},(_,h)=>`<option value="${h}">${h===0?'12 a.m. (medianoche)':h<12?h+' a.m.':h===12?'12 p.m.':(h-12)+' p.m.'}</option>`).join('');$('tCorte').value=t.hora_corte??6;$('tAbre').value=(t.abre||'').slice(0,5);drawDias(t.dias_descanso||[]);$('tEf').checked=t.acepta_efectivo!==false;$('tTr').checked=!!t.acepta_transferencia;$('tDatos').value=t.datos_transferencia||'';$('tDatosBox').hidden=!$('tTr').checked;$('tCierra').value=(t.cierra||'').slice(0,5);
+    $('tCorte').innerHTML=Array.from({length:24},(_,h)=>`<option value="${h}">${h===0?'12 a.m. (medianoche)':h<12?h+' a.m.':h===12?'12 p.m.':(h-12)+' p.m.'}</option>`).join('');$('tCorte').value=t.hora_corte??6;$('tAbre').value=(t.abre||'').slice(0,5);drawDias(t.dias_descanso||[]);$('tDom').checked=t.acepta_domicilio!==false;$('tEf').checked=t.acepta_efectivo!==false;$('tTr').checked=!!t.acepta_transferencia;$('tDatos').value=t.datos_transferencia||'';$('tDatosBox').hidden=!$('tTr').checked;$('tCierra').value=(t.cierra||'').slice(0,5);
     const url=new URL('./?t='+encodeURIComponent(t.slug),location.href).href;$('link').href=url;$('link').textContent=url;
     prods=await rest('productos?select=*&order=orden,id&taqueria_id=eq.'+t.id);
     $('pOpt').innerHTML=OPTS.map(x=>`<option>${x}</option>`).join('');
@@ -654,7 +658,7 @@ $('lista').addEventListener('click',async e=>{
 $('bNuevo').addEventListener('click',()=>{prods.push({nombre:'',categoria:prods.at(-1)?.categoria||'Tacos',precio:'',descripcion:'',disponible:true,opciones:false,plancha:true});drawMenu();$('n'+(prods.length-1)).focus()});
 $('bTaq').addEventListener('click',async()=>{
   $('sTaq').className='saved';$('sTaq').textContent='Guardando…';
-  try{[taq]=await rest('taquerias?id=eq.'+taq.id,{method:'PATCH',headers:REP,body:JSON.stringify({nombre:$('tNom').value.trim(),whatsapp:$('tWa').value.replace(/\D/g,'')||null,tacos_por_min:+$('tTpm').value.replace(/[^\d.]/g,'')||3,espera_base:parseInt($('tBase').value)||0,hora_corte:+$('tCorte').value,acepta_efectivo:$('tEf').checked,acepta_transferencia:$('tTr').checked,datos_transferencia:$('tDatos').value.trim()||null,dias_descanso:[...document.querySelectorAll('#tDias button.on')].map(b=>+b.dataset.d),abre:$('tAbre').value||null,cierra:$('tCierra').value||null})});$('titulo').textContent=taq.nombre;$('sTaq').textContent='Guardado ✓'}
+  try{[taq]=await rest('taquerias?id=eq.'+taq.id,{method:'PATCH',headers:REP,body:JSON.stringify({nombre:$('tNom').value.trim(),whatsapp:$('tWa').value.replace(/\D/g,'')||null,tacos_por_min:+$('tTpm').value.replace(/[^\d.]/g,'')||3,espera_base:parseInt($('tBase').value)||0,hora_corte:+$('tCorte').value,acepta_domicilio:$('tDom').checked,acepta_efectivo:$('tEf').checked,acepta_transferencia:$('tTr').checked,datos_transferencia:$('tDatos').value.trim()||null,dias_descanso:[...document.querySelectorAll('#tDias button.on')].map(b=>+b.dataset.d),abre:$('tAbre').value||null,cierra:$('tCierra').value||null})});$('titulo').textContent=taq.nombre;$('sTaq').textContent='Guardado ✓'}
   catch(err){$('sTaq').className='saved err';$('sTaq').textContent=err.message}
 });
 
