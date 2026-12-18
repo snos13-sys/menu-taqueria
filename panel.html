@@ -325,14 +325,19 @@ function drawCurso(){
     ${p.nota?`<div class="sub">Nota: ${esc(p.nota)}</div>`:''}
     <div class="tot"><span>Total</span><span>${money(p.total)}${p.tipo==='domicilio'?' + envío':''}</span></div>
     ${+p.pagado>0?`<div class="sub">Ya pagó ${money(p.pagado)} · <b class="${p.total-p.pagado>0?'err':'ok'}">${p.total-p.pagado>0?'falta '+money(p.total-p.pagado):'pagado completo'}</b></div>`:''}
-    <div class="acts"><button class="btn" type="button" data-a="${NEXT[p.estado][0]}">${NEXT[p.estado][1]}</button>${PREV[p.estado]?`<button class="x" type="button" data-a="${PREV[p.estado]}" title="Regresar al estado anterior">↩ Regresar</button>`:''}<button class="x" type="button" data-a="cancelar">Cancelar</button></div>
+    <div class="acts"><button class="btn" type="button" data-a="${NEXT[p.estado][0]}">${NEXT[p.estado][1]}</button>${PREV[p.estado]?`<button class="x" type="button" data-a="${PREV[p.estado]}" title="Regresar al estado anterior">↩ Regresar</button>`:''}<button class="x" type="button" data-a="cancelar" data-l="${(p.platos||[]).some(x=>x.hecho)||+p.pagado>0?'Cancelar lo nuevo':'Cancelar'}">${(p.platos||[]).some(x=>x.hecho)||+p.pagado>0?'Cancelar lo nuevo':'Cancelar'}</button></div>
   </article>`).join('');
 }
 $('curso').addEventListener('click',async e=>{
   const b=e.target.closest('button[data-a]');if(!b)return;
   const card=b.closest('[data-id]'),id=+card.dataset.id,p=activos.find(x=>x.id===id),a=b.dataset.a;
   if(a==='cobrar'){cobrando=id;openCobro(card,p);return}
-  if(a==='cancelar'){if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='¿Seguro? Toca otra vez';setTimeout(()=>{b.dataset.c='';b.textContent='Cancelar'},4000);return}}
+  if(a==='cancelar'){if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='¿Seguro? Toca otra vez';setTimeout(()=>{b.dataset.c='';b.textContent=b.dataset.l},4000);return}
+    const pls=p.platos||[];
+    if(pls.some(x=>x.hecho)||+p.pagado>0){
+      const keep=pls.filter(x=>x.hecho),tot=keep.reduce((t,pl)=>t+sum(pl.items||[]),0);
+      const estado=!keep.length?'cancelado':(+p.pagado>=tot?'entregado':'listo');
+      await setEstado(id,{platos:keep,total:tot,estado});await poll();return}}
   if(a==='cerrarCobro'){cobrando=null;drawCurso();return}
   if(a==='confirmar'){const c=card.querySelector('.cobro');const pago=c.querySelector('.seg .on').dataset.p;const con=+c.querySelector('input').value.replace(/[^\d.]/g,'')||null;
     const falta=Math.max(0,+p.total-(+p.pagado||0));const pagos=[...(p.pagos||[])];
