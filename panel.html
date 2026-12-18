@@ -468,7 +468,7 @@ async function loadHist(){
   try{
     const rows=await rest(`pedidos?select=*&taqueria_id=eq.${taq.id}&creado=gte.${encodeURIComponent(d.toISOString())}&order=creado.desc`);
     const cerr=rows.filter(r=>r.estado==='entregado');
-    const pagos=rows.filter(r=>r.estado!=='cancelado').flatMap(r=>r.pagos||[]);
+    const pagos=rows.filter(r=>r.estado!=='cancelado').flatMap(r=>(r.pagos||[]).length?r.pagos:(r.estado==='entregado'?[{monto:+r.total,pago:r.pago||'efectivo'}]:[]));
     const venta=pagos.reduce((t,x)=>t+ +x.monto,0),ef=pagos.filter(x=>x.pago!=='transferencia').reduce((t,x)=>t+ +x.monto,0);
     const tacos={};cerr.forEach(r=>(r.platos||[]).forEach(pl=>(pl.items||[]).forEach(x=>tacos[x.nombre]=(tacos[x.nombre]||0)+x.n)));
     const top=Object.entries(tacos).sort((a,b)=>b[1]-a[1])[0];
