@@ -219,6 +219,10 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
         <div><label for="tBase">Minutos extra por pedido (empacar, cobrar)</label><input id="tBase" inputmode="numeric"></div>
         <div><label for="tAbre">Abre a las</label><input id="tAbre" type="time"></div>
         <div><label for="tCierra">Cierra a las</label><input id="tCierra" type="time"></div>
+        <div style="grid-column:1/-1"><label>Formas de pago que aceptas</label>
+          <div style="display:flex;gap:18px;flex-wrap:wrap"><label class="chk"><input type="checkbox" id="tEf">Efectivo</label><label class="chk"><input type="checkbox" id="tTr">Transferencia</label></div></div>
+        <div style="grid-column:1/-1" id="tDatosBox"><label for="tDatos">Datos para transferencia (los ve el cliente al escoger transferencia)</label>
+          <textarea id="tDatos" rows="3" placeholder="Banco: BBVA&#10;CLABE: 012 345 678901234567&#10;A nombre de: Juan Pérez" style="width:100%;font:16px Inter,sans-serif;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)"></textarea></div>
         <div style="grid-column:1/-1"><label>Días de descanso</label><div class="chips dias" id="tDias"></div></div>
         <div><label for="tCorte">Hora de corte del día (el Historial cuenta desde aquí)</label><select id="tCorte"></select></div>
       </div>
@@ -280,7 +284,7 @@ async function start(){
     if(!t){$('login').hidden=false;$('mLogin').className='msg err';$('mLogin').textContent='Tu usuario no tiene taquería asignada todavía.';return}
     taq=t;$('login').hidden=true;$('tabs').hidden=false;$('salir').hidden=false;$('bAbierto').hidden=false;drawAbierto();
     $('titulo').textContent=t.nombre;$('tNom').value=t.nombre||'';$('tWa').value=t.whatsapp||'';$('tTpm').value=t.tacos_por_min??3;$('tBase').value=t.espera_base??5;
-    $('tCorte').innerHTML=Array.from({length:24},(_,h)=>`<option value="${h}">${h===0?'12 a.m. (medianoche)':h<12?h+' a.m.':h===12?'12 p.m.':(h-12)+' p.m.'}</option>`).join('');$('tCorte').value=t.hora_corte??6;$('tAbre').value=(t.abre||'').slice(0,5);drawDias(t.dias_descanso||[]);$('tCierra').value=(t.cierra||'').slice(0,5);
+    $('tCorte').innerHTML=Array.from({length:24},(_,h)=>`<option value="${h}">${h===0?'12 a.m. (medianoche)':h<12?h+' a.m.':h===12?'12 p.m.':(h-12)+' p.m.'}</option>`).join('');$('tCorte').value=t.hora_corte??6;$('tAbre').value=(t.abre||'').slice(0,5);drawDias(t.dias_descanso||[]);$('tEf').checked=t.acepta_efectivo!==false;$('tTr').checked=!!t.acepta_transferencia;$('tDatos').value=t.datos_transferencia||'';$('tDatosBox').hidden=!$('tTr').checked;$('tCierra').value=(t.cierra||'').slice(0,5);
     const url=new URL('./?t='+encodeURIComponent(t.slug),location.href).href;$('link').href=url;$('link').textContent=url;
     prods=await rest('productos?select=*&order=orden,id&taqueria_id=eq.'+t.id);
     $('pOpt').innerHTML=OPTS.map(x=>`<option>${x}</option>`).join('');
@@ -354,6 +358,7 @@ function drawCurso(){
   <article class="ped ${p.estado}" data-id="${p.id}">
     <div class="hd"><h3>${titulo(p)}</h3><span class="tag">${ETQ[p.estado]}</span></div>
     <div class="sub">${subt(p)} · ${hora(p.creado)} (${hace(p.creado)})</div>
+    ${p.telefono?`<div class="sub">📞 <a href="tel:${esc(p.telefono)}">${esc(p.telefono)}</a></div>`:''}
     ${p.direccion?`<div class="sub">📍 ${esc(p.direccion)}${p.referencia?' · '+esc(p.referencia):''}</div>`:''}
     ${(p.platos||[]).map((pl,k,a)=>{const hay=a.some(x=>x.hecho);return `<div class="pl ${pl.hecho?'hecho':hay?'fresh':''}"><b>Plato ${k+1}${pl.nom?' · '+esc(pl.nom):''}${pl.opt?' · '+esc(pl.opt.toLowerCase()):''}</b>${!pl.hecho&&hay?'<span class="nv">NUEVO</span>':''}
       <ul>${(pl.items||[]).map(x=>`<li>${x.n} ${esc(x.nombre)}</li>`).join('')}</ul></div>`}).join('')}
@@ -483,6 +488,7 @@ function detalle(r){
   return `<div class="detbox">
     ${(r.platos||[]).map((pl,k)=>`<div><b>Plato ${k+1}${pl.nom?' · '+esc(pl.nom):''}${pl.opt?' · '+esc(pl.opt.toLowerCase()):''}${pl.hecho_en?' · salió '+hora(pl.hecho_en):''}</b>
       <ul>${(pl.items||[]).map(x=>`<li>${x.n} ${esc(x.nombre)} — ${money(x.n*x.precio)}</li>`).join('')}</ul></div>`).join('')}
+    ${r.telefono?`<div>Tel: ${esc(r.telefono)}</div>`:''}
     ${r.direccion?`<div>A domicilio: ${esc(r.direccion)}${r.referencia?' · '+esc(r.referencia):''}</div>`:''}
     ${r.nota?`<div>Nota: ${esc(r.nota)}</div>`:''}
     <div><b>Total ${money(r.total)}</b> · pagado ${money(r.pagado)}${cambio}</div>
@@ -535,6 +541,8 @@ $('bCorte').addEventListener('click',async()=>{
 /* ---------- Menú ---------- */
 const DIAS=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
 function drawDias(sel){$('tDias').innerHTML=[1,2,3,4,5,6,0].map(d=>`<button type="button" data-d="${d}" class="${sel.includes(d)?'on':''}" aria-pressed="${sel.includes(d)}">${DIAS[d].slice(0,3)}</button>`).join('')}
+$('tTr').addEventListener('change',()=>$('tDatosBox').hidden=!$('tTr').checked);
+$('bTaq').addEventListener('click',e=>{if(!$('tEf').checked&&!$('tTr').checked){e.stopImmediatePropagation();$('sTaq').className='saved err';$('sTaq').textContent='Escoge al menos una forma de pago'}},true);
 $('tDias').addEventListener('click',e=>{const b=e.target.closest('button[data-d]');if(!b)return;b.classList.toggle('on');b.setAttribute('aria-pressed',b.classList.contains('on'));$('sTaq').className='saved';$('sTaq').textContent='Dale "Guardar datos" para aplicar'});
 function drawMenu(){
   $('lista').innerHTML=prods.map((p,k)=>`
@@ -574,7 +582,7 @@ $('lista').addEventListener('click',async e=>{
 $('bNuevo').addEventListener('click',()=>{prods.push({nombre:'',categoria:prods.at(-1)?.categoria||'Tacos',precio:'',descripcion:'',disponible:true,opciones:false,plancha:true});drawMenu();$('n'+(prods.length-1)).focus()});
 $('bTaq').addEventListener('click',async()=>{
   $('sTaq').className='saved';$('sTaq').textContent='Guardando…';
-  try{[taq]=await rest('taquerias?id=eq.'+taq.id,{method:'PATCH',headers:REP,body:JSON.stringify({nombre:$('tNom').value.trim(),whatsapp:$('tWa').value.replace(/\D/g,'')||null,tacos_por_min:+$('tTpm').value.replace(/[^\d.]/g,'')||3,espera_base:parseInt($('tBase').value)||0,hora_corte:+$('tCorte').value,dias_descanso:[...document.querySelectorAll('#tDias button.on')].map(b=>+b.dataset.d),abre:$('tAbre').value||null,cierra:$('tCierra').value||null})});$('titulo').textContent=taq.nombre;$('sTaq').textContent='Guardado ✓'}
+  try{[taq]=await rest('taquerias?id=eq.'+taq.id,{method:'PATCH',headers:REP,body:JSON.stringify({nombre:$('tNom').value.trim(),whatsapp:$('tWa').value.replace(/\D/g,'')||null,tacos_por_min:+$('tTpm').value.replace(/[^\d.]/g,'')||3,espera_base:parseInt($('tBase').value)||0,hora_corte:+$('tCorte').value,acepta_efectivo:$('tEf').checked,acepta_transferencia:$('tTr').checked,datos_transferencia:$('tDatos').value.trim()||null,dias_descanso:[...document.querySelectorAll('#tDias button.on')].map(b=>+b.dataset.d),abre:$('tAbre').value||null,cierra:$('tCierra').value||null})});$('titulo').textContent=taq.nombre;$('sTaq').textContent='Guardado ✓'}
   catch(err){$('sTaq').className='saved err';$('sTaq').textContent=err.message}
 });
 

@@ -68,6 +68,7 @@ textarea{min-height:60px;resize:vertical}
 .send.off{opacity:.4;pointer-events:none}
 .espera{background:var(--yel);color:#1d1320;border-radius:10px;padding:8px 10px;font-weight:600;font-size:15px;margin:0 0 10px}
 .franja{background:#1d1320;color:#fff;font:800 18px Rubik,sans-serif;text-align:center;padding-block:14px;position:sticky;top:0;z-index:4}
+.trans{background:var(--card);border:2px dashed var(--line);border-radius:12px;padding:10px 12px;margin-top:10px}.trans pre{margin:6px 0;white-space:pre-wrap;font:600 15px Inter,sans-serif;background:none;border:0;padding:0}.trans button{height:40px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 14px Inter,sans-serif;padding:0 12px;cursor:pointer}
 .hint{font-size:13px;color:var(--mut);margin:8px 0 0}
 details{margin-top:14px;font-size:14px}
 summary{cursor:pointer;font-weight:600;min-height:32px}
@@ -118,6 +119,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
     <label for="nombre">Tu nombre</label>
     <input id="nombre" autocomplete="name" placeholder="Ej. Francisco">
 
+    <label for="telc" id="telcL">Tu teléfono</label>
+    <input id="telc" type="tel" inputmode="tel" autocomplete="tel" placeholder="10 dígitos, ej. 312 123 4567">
+
     <label>¿Cómo lo quieres?</label>
     <div class="seg">
       <button type="button" id="recoger" class="on">Para recoger</button>
@@ -131,13 +135,19 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
     </div>
 
     <label>¿Cómo pagas?</label>
-    <div class="seg">
+    <div class="seg" id="pagoSeg">
       <button type="button" id="efectivo" class="on">Efectivo</button>
       <button type="button" id="transferencia">Transferencia</button>
     </div>
     <div id="cambioBox">
       <label for="cambio">¿Con cuánto pagas? (para llevarte cambio)</label>
       <input id="cambio" inputmode="numeric" placeholder="Ej. 500">
+    </div>
+    <div id="transBox" class="trans" hidden>
+      <b>Datos para transferir</b>
+      <pre id="transDatos"></pre>
+      <button type="button" id="copiar">Copiar datos</button>
+      <p class="hint" style="margin:6px 0 0">Cuando mandes el pedido, envía tu comprobante en el mismo chat de WhatsApp.</p>
     </div>
 
     <label for="nota">Algo más (opcional)</label>
@@ -235,7 +245,7 @@ function motivo(){
   return 'Aún no estamos recibiendo pedidos. Vuelve en un ratito.';
 }
 async function loadEspera(){
-  try{const [t]=await sb('taquerias?select=abierto_turno,no_abre_turno,hora_corte,abre,cierra,dias_descanso&slug=eq.'+encodeURIComponent(SLUG));if(t){Object.assign(TAQ,t);render()}}catch(e){}
+  try{const [t]=await sb('taquerias?select=acepta_efectivo,acepta_transferencia,datos_transferencia,abierto_turno,no_abre_turno,hora_corte,abre,cierra,dias_descanso&slug=eq.'+encodeURIComponent(SLUG));if(t){Object.assign(TAQ,t);render()}}catch(e){}
   try{const r=await fetch(SB_URL+'/rest/v1/rpc/espera_minutos',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({p_slug:SLUG})});
     if(!r.ok)return;const j=await r.json();if(!j)return;ESPERA=j.minutos;
     $('espera').hidden=false;$('espera').textContent=`Tiempo de espera aprox: ${j.minutos} min`;render();
@@ -270,7 +280,7 @@ $('vaciar').addEventListener('click',()=>{cur={};render();});
 $('lines').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(b){plates.splice(+b.dataset.k,1);render();}});
 ['recoger','domicilio'].forEach(m=>$(m).addEventListener('click',()=>{modo=m;render();}));
 ['efectivo','transferencia'].forEach(m=>$(m).addEventListener('click',()=>{pago=m;render();}));
-['nombre','dir','ref','cambio','nota','tel'].forEach(id=>$(id).addEventListener('input',render));
+['nombre','telc','dir','ref','cambio','nota','tel'].forEach(id=>$(id).addEventListener('input',render));
 
 function render(){
   for(const i of all){const n=cur[i.id]||0;$('q-'+i.id).textContent=n;
@@ -290,17 +300,24 @@ function render(){
   $('recoger').classList.toggle('on',modo==='recoger');$('domicilio').classList.toggle('on',modo==='domicilio');
   $('dirBox').hidden=modo!=='domicilio';$('envioTxt').hidden=modo!=='domicilio';
   $('efectivo').classList.toggle('on',pago==='efectivo');$('transferencia').classList.toggle('on',pago==='transferencia');
+  const aE=!TAQ||TAQ.acepta_efectivo!==false,aT=!!TAQ&&!!TAQ.acepta_transferencia;
+  if(!aT&&pago==='transferencia')pago='efectivo';if(!aE&&aT)pago='transferencia';
+  $('efectivo').hidden=!aE;$('transferencia').hidden=!aT;$('pagoSeg').style.gridTemplateColumns=aE&&aT?'':'1fr';
+  $('efectivo').classList.toggle('on',pago==='efectivo');$('transferencia').classList.toggle('on',pago==='transferencia');
   $('cambioBox').hidden=pago!=='efectivo';
+  $('transBox').hidden=pago!=='transferencia'||!TAQ?.datos_transferencia;if(TAQ?.datos_transferencia)$('transDatos').textContent=TAQ.datos_transferencia;
 
+  const telc=$('telc').value.replace(/\D/g,''),telOk=telc.length>=10;
   const nombre=$('nombre').value.trim(),dir=$('dir').value.trim(),ref=$('ref').value.trim(),nota=$('nota').value.trim();
   const cambio=+$('cambio').value.replace(/[^\d.]/g,'')||0;
-  const pagoTxt=pago==='transferencia'?'Pago: transferencia':'Pago: efectivo'+(cambio?`, paga con ${money(cambio)}`:'');
+  const pagoTxt=pago==='transferencia'?'Pago: transferencia (mando comprobante)':'Pago: efectivo'+(cambio?`, paga con ${money(cambio)}`:'');
   const msg=['¡Hola! Quiero hacer un pedido 🌮',
     ...plates.flatMap((p,k)=>['',`*Plato ${k+1}*${p.nom?' — '+p.nom:''}${p.opt?' ('+p.opt.toLowerCase()+')':''}`,
       ...p.items.map(x=>`• ${x.n} ${x.i.n} — ${money(x.n*x.i.p)}`)]),
     ...(ESPERA!=null?['',`Espera aprox: ${ESPERA} min`]:[]),
     '',`*Total: ${money(total)}*`+(modo==='domicilio'?' + envío (lo define el repartidor)':''),'',
     `Nombre: ${nombre||'—'}`,
+    ...(telc?[`Tel: ${telc}`]:[]),
     modo==='domicilio'?`A domicilio: ${dir||'—'}`:'Para recoger',
     ...(modo==='domicilio'&&ref?[`Referencia: ${ref}`]:[]),
     pagoTxt,
@@ -309,18 +326,19 @@ function render(){
 
   const tel=$('tel').value.replace(/\D/g,'');
   const open=abierto();$('cerrado').hidden=open;if(!open)$('cerrado').textContent=motivo();$('franja').hidden=open;if(!open)$('franja').textContent='🔒 '+motivo();$('espera').hidden=!open||ESPERA==null;
-  const ok=open&&plates.length&&nombre&&(modo!=='domicilio'||dir);
+  const ok=open&&plates.length&&nombre&&telOk&&(modo!=='domicilio'||dir);
   const send=$('send');
   send.href=(tel?`https://wa.me/${tel}`:'https://wa.me/')+'?text='+encodeURIComponent(msg);
   send.classList.toggle('off',!ok);send.setAttribute('aria-disabled',!ok);
   $('hint').textContent=!open?'Puedes armar tu pedido, pero solo se puede mandar cuando estemos abiertos.':ci.length?'Tienes un plato sin agregar; dale "Agregar plato" abajo.':
     ok?'Se abre WhatsApp con el mensaje escrito; solo le das enviar.':
-    !plates.length?'Arma un plato y agrégalo al pedido.':!nombre?'Falta tu nombre.':'Falta la dirección.';
+    !plates.length?'Arma un plato y agrégalo al pedido.':!nombre?'Falta tu nombre.':!telOk?(telc?'El teléfono debe tener 10 dígitos.':'Falta tu teléfono.'):'Falta la dirección.';
 }
+$('copiar').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(TAQ.datos_transferencia);$('copiar').textContent='Copiado ✓'}catch(e){$('copiar').textContent='Cópialos a mano'}setTimeout(()=>$('copiar').textContent='Copiar datos',2500)});
 $('send').addEventListener('click',()=>{
   if(!TAQ||$('send').classList.contains('off'))return;
   const total=plates.reduce((t,p)=>t+sum(p.items),0);
-  const body={taqueria_id:TAQ.id,origen:'whatsapp',estado:'nuevo',cliente:$('nombre').value.trim()||null,tipo:modo,
+  const body={taqueria_id:TAQ.id,origen:'whatsapp',estado:'nuevo',cliente:$('nombre').value.trim()||null,telefono:$('telc').value.replace(/\D/g,'')||null,tipo:modo,
     direccion:modo==='domicilio'?$('dir').value.trim()||null:null,referencia:modo==='domicilio'?$('ref').value.trim()||null:null,
     pago,paga_con:pago==='efectivo'?(+$('cambio').value.replace(/[^\d.]/g,'')||null):null,nota:$('nota').value.trim()||null,
     platos:plates.map(p=>({nom:p.nom,opt:p.opt,items:p.items.map(x=>({n:x.n,nombre:x.i.n,precio:x.i.p,t:x.i.pl!==undefined?x.i.pl:!/bebida/i.test(x.i.cat||'')}))})),total};
