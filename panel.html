@@ -109,6 +109,10 @@ th{color:var(--mut);font-weight:600}
 .cfg h3{font-size:20px;margin:22px 0 4px;padding-top:18px;border-top:1px solid var(--line)}.cfg h3:first-child{margin-top:0;padding-top:0;border-top:0}
 .savebar{position:sticky;bottom:0;background:var(--card);padding:12px 0 4px;margin:16px 0 0;border-top:1px solid var(--line)}
 nav .sep{flex:none;width:1px;background:#fff6;margin:10px 6px}
+dialog{border:0;border-radius:18px;padding:22px;max-width:min(420px,calc(100vw - 32px));background:var(--card);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(20,10,20,.55)}
+dialog p:first-child{font:800 22px Rubik,sans-serif;margin:0 0 6px}
+.dlgb{display:flex;gap:10px;justify-content:flex-end;margin-top:16px}.dlgb .btn{min-width:120px}
 /* Menú */
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px}
 .p{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1.3fr) 90px;gap:8px;align-items:end}
@@ -133,7 +137,6 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
     <button type="button" data-t="hist">Historial</button>
     <span class="sep" aria-hidden="true"></span>
     <button type="button" data-t="menu">Menú</button>
-    <button type="button" data-t="mesas">Mesas</button>
     <button type="button" data-t="cuenta">Mi cuenta</button>
   </nav>
 </div></header>
@@ -234,19 +237,6 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
     </form>
   </section>
 
-  <!-- MESAS -->
-  <section id="t-mesas" hidden>
-    <h2>Tus mesas</h2>
-    <p class="msg" style="margin-top:-6px">Estas son las que salen en "Tomar orden". Puedes usar números o nombres, como Barra o Terraza 1.</p>
-    <div class="card">
-      <div class="mlist" id="mlist"></div>
-      <form id="fMesa" class="madd">
-        <div><label for="mNueva">Agregar mesa</label><input id="mNueva" placeholder="Ej. 13, Barra, Terraza 1"></div>
-        <button class="btn alt">Agregar</button>
-      </form>
-      <p class="msg" id="mMesas"></p>
-    </div>
-  </section>
 
   <!-- HISTORIAL -->
   <section id="t-hist" hidden>
@@ -260,13 +250,30 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 
   <!-- MENÚ -->
   <section id="t-menu" hidden>
-    <h2>Productos</h2>
+    <h2>Tus mesas</h2>
+    <p class="msg" style="margin-top:-6px">Estas son las que salen en "Tomar orden". Puedes usar números o nombres, como Barra o Terraza 1.</p>
+    <div class="card">
+      <div class="mlist" id="mlist"></div>
+      <form id="fMesa" class="madd">
+        <div><label for="mNueva">Agregar mesa</label><input id="mNueva" placeholder="Ej. 13, Barra, Terraza 1"></div>
+        <button class="btn alt">Agregar</button>
+      </form>
+      <p class="msg" id="mMesas"></p>
+    </div>
+
+    <h2 style="margin-top:28px">Productos</h2>
     <p class="msg" style="margin-top:-6px">Cambia lo que quieras y dale "Guardar" en ese producto. Desmarca "Disponible" si se acabó.</p>
     <div id="lista"></div>
     <p><button class="btn alt" type="button" id="bNuevo">+ Agregar producto</button></p>
   </section>
 
 </div></main>
+
+<dialog id="dlg">
+  <p id="dlgTxt"></p>
+  <p class="msg" id="dlgSub"></p>
+  <div class="dlgb"><button type="button" class="btn gh" id="dlgNo">Cancelar</button><button type="button" class="btn" id="dlgSi">Sí</button></div>
+</dialog>
 
 <script>{
 const SB_URL='https://uubxakmpmiekwwfzmvga.supabase.co';
@@ -305,7 +312,7 @@ $('fLogin').addEventListener('submit',async e=>{
   $('bLogin').disabled=false;
 });
 $('salir').addEventListener('click',()=>logout(''));
-function logout(m){ses=null;keep();clearInterval(timer);['tabs','salir','bAbierto','bHoyNo','t-curso','t-orden','t-hist','t-menu','t-mesas','t-cuenta'].forEach(id=>$(id).hidden=true);$('login').hidden=false;$('titulo').textContent='Panel de la taquería';$('mLogin').className='msg err';$('mLogin').textContent=m}
+function logout(m){ses=null;keep();clearInterval(timer);['tabs','salir','bAbierto','bHoyNo','t-curso','t-orden','t-hist','t-menu','t-cuenta'].forEach(id=>$(id).hidden=true);$('login').hidden=false;$('titulo').textContent='Panel de la taquería';$('mLogin').className='msg err';$('mLogin').textContent=m}
 
 async function start(){
   if(!ses){logout('');return}
@@ -335,25 +342,30 @@ function drawAbierto(){
   b.className='abre go';b.textContent=desc?'Hoy descansas · abrir de todos modos':'Abrir y recibir pedidos';n.hidden=desc;n.textContent='Hoy no trabajamos';
 }
 async function setTaq(d){try{[taq]=await rest('taquerias?id=eq.'+taq.id,{method:'PATCH',headers:REP,body:JSON.stringify(d)});drawAbierto()}catch(err){$('bAbierto').textContent=err.message}}
-const twice=(b,txt)=>{if(b.dataset.c==='1')return true;b.dataset.c='1';b.textContent=txt;setTimeout(()=>{if(b.dataset.c==='1')drawAbierto()},4000);return false};
-$('bAbierto').addEventListener('click',()=>{
-  const h=turnoHoy(),b=$('bAbierto');
-  if(taq.no_abre_turno===h)return;
-  if(taq.abierto_turno===h){if(twice(b,'¿Dejar de recibir pedidos? Toca otra vez'))setTaq({abierto_turno:null});return}
-  setTaq({abierto_turno:h,no_abre_turno:null});
+const confirmar=(t,sub,ok,peligro)=>new Promise(res=>{
+  const d=$('dlg');$('dlgTxt').textContent=t;$('dlgSub').textContent=sub||'';$('dlgSi').textContent=ok;$('dlgSi').style.background=peligro?'var(--red)':'';
+  const fin=v=>{d.close();$('dlgSi').onclick=$('dlgNo').onclick=null;d.oncancel=null;res(v)};
+  $('dlgSi').onclick=()=>fin(true);$('dlgNo').onclick=()=>fin(false);d.oncancel=e=>{e.preventDefault();fin(false)};d.showModal();
 });
-$('bHoyNo').addEventListener('click',()=>{
-  const h=turnoHoy(),n=$('bHoyNo');
-  if(taq.no_abre_turno===h){setTaq({no_abre_turno:null});return}
-  if(twice(n,'¿Seguro? Toca otra vez'))setTaq({no_abre_turno:h,abierto_turno:null});
+$('bAbierto').addEventListener('click',async()=>{
+  const h=turnoHoy();
+  if(taq.no_abre_turno===h)return;
+  if(taq.abierto_turno===h){if(await confirmar('¿Dejar de recibir pedidos?','Los clientes verán que no estás recibiendo pedidos. Los que ya tienes siguen en "En curso".','Sí, dejar de recibir',true))setTaq({abierto_turno:null});return}
+  const desc=(taq.dias_descanso||[]).includes(diaTurno());
+  if(await confirmar(desc?'Hoy es tu día de descanso. ¿Abrir de todos modos?':'¿Abrir y empezar a recibir pedidos?','Los clientes ya podrán mandar pedidos por el menú.','Sí, abrir'))setTaq({abierto_turno:h,no_abre_turno:null});
+});
+$('bHoyNo').addEventListener('click',async()=>{
+  const h=turnoHoy();
+  if(taq.no_abre_turno===h){if(await confirmar('¿Quitar "Hoy no trabajamos"?','Podrás abrir y recibir pedidos hoy.','Sí, quitar'))setTaq({no_abre_turno:null});return}
+  if(await confirmar('¿Hoy no trabajas?','Los clientes verán "Hoy no abrimos" y no podrán mandar pedidos en todo el turno.','Sí, hoy no abro',true))setTaq({no_abre_turno:h,abierto_turno:null});
 });
 setInterval(()=>{if(taq)drawAbierto()},60000);
 
 /* ---------- Pestañas ---------- */
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(b)show(b.dataset.t)});
 function show(t){tab=t;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
-  ['curso','orden','hist','menu','mesas','cuenta'].forEach(x=>$('t-'+x).hidden=x!==t);
-  if(t==='mesas')drawMesasCfg();
+  ['curso','orden','hist','menu','cuenta'].forEach(x=>$('t-'+x).hidden=x!==t);
+  if(t==='menu')drawMesasCfg();
   if(t==='hist')loadHist();if(t==='orden')drawMesas();}
 
 /* ---------- Pedidos en curso ---------- */
@@ -445,7 +457,7 @@ function drawMesas(){
   const nums=[...new Set([...(taq.mesas||[]),...abiertas])];
   $('mesas').innerHTML=nums.map(m=>`<button type="button" data-m="${esc(m)}" class="${m===mesa?'on':''} ${abiertas.includes(m)?'abierta':''}">${esc(m)}</button>`).join('');
   const ab=mesa&&mesaAbierta(mesa);
-  $('mesaInfo').innerHTML=!nums.length?'No tienes mesas. Dalas de alta en la pestaña "Mesas".':!mesa?'Las mesas con borde naranja ya tienen cuenta abierta; si escoges una, lo que pidas se le agrega.':
+  $('mesaInfo').innerHTML=!nums.length?'No tienes mesas. Dalas de alta en la pestaña "Menú".':!mesa?'Las mesas con borde naranja ya tienen cuenta abierta; si escoges una, lo que pidas se le agrega.':
     ab?`<b>${isNaN(+mesa)?esc(mesa):'Mesa '+esc(mesa)}</b> ya tiene cuenta abierta de ${money(ab.total)}. Lo que agregues se suma a esa cuenta.`:`<b>${isNaN(+mesa)?esc(mesa):'Mesa '+esc(mesa)}</b>: cuenta nueva.`;
   $('rondaT').textContent=mesa?(ab?'Agregar a ':'Orden · ')+(isNaN(+mesa)?mesa:'Mesa '+mesa):'Orden';
   drawRonda();
