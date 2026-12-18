@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Pedidos taquería demo</title>
-<meta name="claude:search" content="Demo de menú digital para una taquería: el cliente elige tacos y bebidas, ajusta cantidades y preferencias, pone su nombre y si es para recoger o a domicilio, y el pedido se arma como mensaje de WhatsApp listo para enviar. Parecido a un carrito de compras móvil o un menú QR de restaurante, con encabezado rosa mexicano y amarillo.">
+<meta name="claude:search" content="Demo de menú digital para una taquería: el cliente arma sus tacos por platos (cada plato con su nombre y si va con todo o sin verdura), los agrega al pedido, pone su nombre y si es para recoger o a domicilio, y el pedido se arma como mensaje de WhatsApp listo para enviar. Parecido a un carrito de compras móvil o un menú QR de restaurante, con encabezado rosa mexicano y amarillo.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@600;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
@@ -33,7 +33,24 @@ h2{font-size:24px;margin:22px 0 10px}h2:first-child{margin-top:0}
 .qty button{width:44px;height:44px;border-radius:12px;border:0;background:var(--yel);color:#1d1320;font:800 22px Rubik,sans-serif;cursor:pointer}
 .qty button:disabled{opacity:.35;cursor:default}
 .qty b{min-width:26px;text-align:center;font-size:18px}
-.item select{grid-column:1/-1;font:15px Inter,sans-serif;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);height:44px}
+select{width:100%;font:16px Inter,sans-serif;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);height:44px}
+.plato{background:var(--yel);color:#1d1320;border-radius:18px;padding:16px;margin-bottom:22px}
+.plato h2{margin:0 0 4px}
+.plato p{margin:0;font-size:15px}
+.plato .row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:6px}
+.plato label{color:#1d1320}
+.plato input,.plato select{background:#fff;color:#1d1320;border-color:#e8bd2a}
+@media(max-width:480px){.plato .row{grid-template-columns:1fr}}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--ink);color:var(--bg);display:flex;align-items:center;gap:12px;padding:10px max(5vw,16px);padding-bottom:calc(10px + env(safe-area-inset-bottom,0px));box-shadow:0 -6px 20px rgba(0,0,0,.2)}
+.bar span{flex:1;font-weight:600;font-size:15px}
+.bar button{height:48px;padding:0 18px;border:0;border-radius:12px;background:var(--pink);color:#fff;font:800 16px Rubik,sans-serif;cursor:pointer}
+.bar .x{background:transparent;color:var(--bg);border:1px solid currentColor;font-weight:600;padding:0 12px}
+body.conbar main{padding-bottom:90px}
+.pl{border-bottom:1px dashed var(--line);padding:8px 0}
+.pl header{all:unset;display:flex;justify-content:space-between;gap:8px;font-weight:600}
+.pl ul{list-style:none;margin:4px 0 0;padding:0;font-size:15px;color:var(--mut)}
+.pl li{display:flex;justify-content:space-between;gap:8px}
+.pl button{background:none;border:0;color:var(--pink);font:600 14px Inter,sans-serif;cursor:pointer;padding:6px 0;min-height:32px}
 aside{position:sticky;top:16px;align-self:start;background:var(--card);border:2px solid var(--pink);border-radius:18px;padding:18px}
 aside h2{margin-top:0}
 .lines{list-style:none;padding:0;margin:0 0 10px}
@@ -74,10 +91,20 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 </div></header>
 
 <main class="pad"><div class="wrap">
-  <section id="menu"></section>
+  <section>
+    <div class="plato">
+      <h2 id="platoT">Plato 1</h2>
+      <p>Escoge los tacos de este plato y agrégalo al pedido. Luego armas el siguiente.</p>
+      <div class="row">
+        <div><label for="pNom">¿Para quién? (opcional)</label><input id="pNom" placeholder="Ej. Juan"></div>
+        <div><label for="pOpt">¿Cómo los quieres?</label><select id="pOpt"></select></div>
+      </div>
+    </div>
+    <div id="menu"></div>
+  </section>
   <aside>
     <h2>Tu pedido</h2>
-    <ul class="lines" id="lines"></ul>
+    <div id="lines"></div>
     <div class="total"><span>Total</span><span id="total">$0</span></div>
 
     <label for="nombre">Tu nombre</label>
@@ -97,7 +124,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
     <textarea id="nota" placeholder="Ej. paga con billete de 500"></textarea>
 
     <a class="send off" id="send" href="#" target="_blank" rel="noopener">Enviar pedido por WhatsApp</a>
-    <p class="hint" id="hint">Agrega algo al pedido y tu nombre.</p>
+    <p class="hint" id="hint">Arma un plato y agrégalo al pedido.</p>
 
     <details>
       <summary>Número de la taquería (para la prueba)</summary>
@@ -111,6 +138,12 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
     </details>
   </aside>
 </div></main>
+
+<div class="bar" id="bar" hidden>
+  <span id="barTxt"></span>
+  <button type="button" class="x" id="vaciar">Vaciar</button>
+  <button type="button" id="agregar">Agregar plato</button>
+</div>
 
 <script>{
 // Pega aquí el link CSV de tu hoja de Google (Archivo > Compartir > Publicar en la web > CSV).
@@ -133,11 +166,9 @@ let M=[
   {id:'jamaica',n:'Agua de jamaica',d:'Medio litro',p:25}]}];
 const OPTS=['Con todo','Sin cebolla','Sin cilantro','Sin verdura','Solo carne'];
 let all=[];
-const q={},o={};
-let modo='recoger';
+let cur={},plates=[],modo='recoger';
 const $=s=>document.getElementById(s);
 const money=n=>'$'+n.toLocaleString('es-MX');
-
 function csv(t){const R=[];let r=[],f='',s=false;for(let i=0;i<t.length;i++){const c=t[i];if(s){if(c=='"'&&t[i+1]=='"'){f+='"';i++}else if(c=='"')s=false;else f+=c}else if(c=='"')s=true;else if(c==','){r.push(f);f=''}else if(c=='\n'||c=='\r'){if(c=='\r'&&t[i+1]=='\n')i++;r.push(f);R.push(r);r=[];f=''}else f+=c}if(f||r.length){r.push(f);R.push(r)}return R}
 const yes=v=>/^(s[ií]|x|1|true)$/i.test((v||'').trim());
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -154,43 +185,56 @@ async function load(){
 }
 function build(){
 all=M.flatMap(c=>c.items);
+$('pOpt').innerHTML=OPTS.map(x=>`<option>${x}</option>`).join('');
 $('menu').innerHTML=M.map(c=>`<h2>${esc(c.cat)}</h2>`+c.items.map(i=>`
  <div class="item">
   <div><h3>${esc(i.n)}</h3><small>${i.d?esc(i.d)+' · ':''}<span class="price">${money(i.p)}</span></small></div>
   <div class="qty"><button type="button" data-id="${i.id}" data-d="-1" aria-label="Quitar ${esc(i.n)}">−</button><b id="q-${i.id}">0</b><button type="button" data-id="${i.id}" data-d="1" aria-label="Agregar ${esc(i.n)}">+</button></div>
-  ${i.opt?`<select id="o-${i.id}" data-id="${i.id}" hidden aria-label="Cómo quieres los de ${esc(i.n)}">${OPTS.map(x=>`<option>${x}</option>`).join('')}</select>`:''}
  </div>`).join('')).join('');
 render();
 }
+const byId=id=>all.find(i=>i.id==id);
+const curItems=()=>Object.entries(cur).filter(([,n])=>n).map(([id,n])=>({i:byId(id),n}));
+const sum=items=>items.reduce((t,x)=>t+x.n*x.i.p,0);
+const pieces=items=>items.reduce((t,x)=>t+x.n,0);
 
 $('menu').addEventListener('click',e=>{
   const b=e.target.closest('button[data-id]');if(!b)return;
-  const id=b.dataset.id;q[id]=Math.max(0,(q[id]||0)+ +b.dataset.d);render();
+  const id=b.dataset.id;cur[id]=Math.max(0,(cur[id]||0)+ +b.dataset.d);render();
 });
-$('menu').addEventListener('change',e=>{if(e.target.dataset.id){o[e.target.dataset.id]=e.target.value;render();}});
+$('agregar').addEventListener('click',()=>{
+  const items=curItems();if(!items.length)return;
+  const hasOpt=items.some(x=>x.i.opt);
+  plates.push({nom:$('pNom').value.trim(),opt:hasOpt?$('pOpt').value:'',items});
+  cur={};$('pNom').value='';$('pOpt').selectedIndex=0;render();
+});
+$('vaciar').addEventListener('click',()=>{cur={};render();});
+$('lines').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(b){plates.splice(+b.dataset.k,1);render();}});
 ['recoger','domicilio'].forEach(m=>$(m).addEventListener('click',()=>{modo=m;render();}));
 ['nombre','dir','nota','tel'].forEach(id=>$(id).addEventListener('input',render));
 
 function render(){
-  let total=0;const rows=[];
-  for(const i of all){
-    const n=q[i.id]||0;
-    $('q-'+i.id).textContent=n;
-    document.querySelector(`button[data-id="${i.id}"][data-d="-1"]`).disabled=!n;
-    const sel=$('o-'+i.id);if(sel)sel.hidden=!n;
-    if(n){const sub=n*i.p;total+=sub;rows.push({n,i,sub,opt:i.opt?(o[i.id]||OPTS[0]):''});}
-  }
-  const L=$('lines');L.textContent='';
-  if(!rows.length){const li=document.createElement('li');li.className='empty';li.textContent='Todavía no agregas nada.';L.append(li);}
-  rows.forEach(r=>{const li=document.createElement('li');const a=document.createElement('span');const b=document.createElement('span');
-    a.textContent=`${r.n} ${r.i.n}${r.opt?' · '+r.opt.toLowerCase():''}`;b.textContent=money(r.sub);li.append(a,b);L.append(li);});
+  for(const i of all){const n=cur[i.id]||0;$('q-'+i.id).textContent=n;
+    document.querySelector(`button[data-id="${i.id}"][data-d="-1"]`).disabled=!n;}
+  const ci=curItems();
+  $('platoT').textContent='Plato '+(plates.length+1);
+  $('bar').hidden=!ci.length;document.body.classList.toggle('conbar',!!ci.length);
+  $('barTxt').textContent=`Plato ${plates.length+1}: ${pieces(ci)} pza${pieces(ci)==1?'':'s'} · ${money(sum(ci))}`;
+
+  const L=$('lines');
+  if(!plates.length)L.innerHTML='<p class="empty">Todavía no agregas ningún plato.</p>';
+  else L.innerHTML=plates.map((p,k)=>`<div class="pl"><header><span>Plato ${k+1}${p.nom?' · '+esc(p.nom):''}${p.opt?' · '+esc(p.opt.toLowerCase()):''}</span><span>${money(sum(p.items))}</span></header>
+    <ul>${p.items.map(x=>`<li><span>${x.n} ${esc(x.i.n)}</span><span>${money(x.n*x.i.p)}</span></li>`).join('')}</ul>
+    <button type="button" data-k="${k}">Quitar plato</button></div>`).join('');
+  const total=plates.reduce((t,p)=>t+sum(p.items),0);
   $('total').textContent=money(total);
   $('recoger').classList.toggle('on',modo==='recoger');$('domicilio').classList.toggle('on',modo==='domicilio');
   $('dirBox').hidden=modo!=='domicilio';
 
   const nombre=$('nombre').value.trim(),dir=$('dir').value.trim(),nota=$('nota').value.trim();
-  const msg=['¡Hola! Quiero hacer un pedido 🌮','',
-    ...rows.map(r=>`• ${r.n} ${r.i.n}${r.opt?' ('+r.opt.toLowerCase()+')':''} — ${money(r.sub)}`),
+  const msg=['¡Hola! Quiero hacer un pedido 🌮',
+    ...plates.flatMap((p,k)=>['',`*Plato ${k+1}*${p.nom?' — '+p.nom:''}${p.opt?' ('+p.opt.toLowerCase()+')':''}`,
+      ...p.items.map(x=>`• ${x.n} ${x.i.n} — ${money(x.n*x.i.p)}`)]),
     '',`*Total: ${money(total)}*`,'',
     `Nombre: ${nombre||'—'}`,
     modo==='domicilio'?`A domicilio: ${dir||'—'}`:'Para recoger',
@@ -198,12 +242,13 @@ function render(){
   $('preview').textContent=msg;
 
   const tel=$('tel').value.replace(/\D/g,'');
-  const ok=rows.length&&nombre&&(modo!=='domicilio'||dir);
+  const ok=plates.length&&nombre&&(modo!=='domicilio'||dir);
   const send=$('send');
   send.href=(tel?`https://wa.me/${tel}`:'https://wa.me/')+'?text='+encodeURIComponent(msg);
   send.classList.toggle('off',!ok);send.setAttribute('aria-disabled',!ok);
-  $('hint').textContent=ok?'Se abre WhatsApp con el mensaje escrito; solo le das enviar.':
-    !rows.length?'Agrega algo al pedido y tu nombre.':!nombre?'Falta tu nombre.':'Falta la dirección.';
+  $('hint').textContent=ci.length?'Tienes un plato sin agregar; dale "Agregar plato" abajo.':
+    ok?'Se abre WhatsApp con el mensaje escrito; solo le das enviar.':
+    !plates.length?'Arma un plato y agrégalo al pedido.':!nombre?'Falta tu nombre.':'Falta la dirección.';
 }
 load();
 }</script>
