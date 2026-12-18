@@ -65,6 +65,7 @@ textarea{min-height:60px;resize:vertical}
 .seg button.on{background:var(--pink);border-color:var(--pink);color:#fff}
 .send{display:block;text-align:center;margin-top:16px;background:var(--green);color:#fff;text-decoration:none;font:800 18px Rubik,sans-serif;padding:14px;border-radius:14px}
 .send.off{opacity:.4;pointer-events:none}
+.espera{background:var(--yel);color:#1d1320;border-radius:10px;padding:8px 10px;font-weight:600;font-size:15px;margin:0 0 10px}
 .hint{font-size:13px;color:var(--mut);margin:8px 0 0}
 details{margin-top:14px;font-size:14px}
 summary{cursor:pointer;font-weight:600;min-height:32px}
@@ -106,6 +107,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
     <h2>Tu pedido</h2>
     <div id="lines"></div>
     <div class="total"><span>Total</span><span id="total">$0</span></div>
+    <p class="espera" id="espera" hidden></p>
     <p class="hint" id="envioTxt" hidden>Más envío. El costo lo define el repartidor según tu zona.</p>
 
     <label for="nombre">Tu nombre</label>
@@ -181,7 +183,7 @@ let M=[
   {id:'horchata',n:'Agua de horchata',d:'Medio litro',p:25},
   {id:'jamaica',n:'Agua de jamaica',d:'Medio litro',p:25}]}];
 const OPTS=['Con todo','Sin cebolla','Sin cilantro','Sin verdura','Solo carne'];
-let all=[];
+let all=[],TAQ=null,ESPERA=null;
 let cur={},plates=[],modo='recoger',pago='efectivo';
 const $=s=>document.getElementById(s);
 const money=n=>'$'+n.toLocaleString('es-MX');
@@ -193,6 +195,7 @@ async function load(){
   try{
     const [t]=await sb('taquerias?select=*&slug=eq.'+encodeURIComponent(SLUG));
     if(!t)throw new Error('No existe la taquería '+SLUG);
+    TAQ=t;loadEspera();setInterval(loadEspera,60000);
     document.querySelector('header h1').textContent=t.nombre;document.title=t.nombre;
     document.querySelector('.demo').hidden=true;
     if(t.whatsapp&&!$('tel').value)$('tel').value=t.whatsapp;
@@ -203,6 +206,12 @@ async function load(){
     if(cats.length)M=cats;
   }catch(e){console.log('No se pudo leer la base',e)}
   build();
+}
+async function loadEspera(){
+  try{const r=await fetch(SB_URL+'/rest/v1/rpc/espera_minutos',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({p_slug:SLUG})});
+    if(!r.ok)return;const j=await r.json();if(!j)return;ESPERA=j.minutos;
+    $('espera').hidden=false;$('espera').textContent=`Tiempo de espera aprox: ${j.minutos} min`+(j.tacos?` · hay ${j.tacos} tacos en la plancha`:'');render();
+  }catch(e){}
 }
 function build(){
 all=M.flatMap(c=>c.items);
@@ -261,6 +270,7 @@ function render(){
   const msg=['¡Hola! Quiero hacer un pedido 🌮',
     ...plates.flatMap((p,k)=>['',`*Plato ${k+1}*${p.nom?' — '+p.nom:''}${p.opt?' ('+p.opt.toLowerCase()+')':''}`,
       ...p.items.map(x=>`• ${x.n} ${x.i.n} — ${money(x.n*x.i.p)}`)]),
+    ...(ESPERA!=null?['',`Espera aprox: ${ESPERA} min`]:[]),
     '',`*Total: ${money(total)}*`+(modo==='domicilio'?' + envío (lo define el repartidor)':''),'',
     `Nombre: ${nombre||'—'}`,
     modo==='domicilio'?`A domicilio: ${dir||'—'}`:'Para recoger',
@@ -278,6 +288,16 @@ function render(){
     ok?'Se abre WhatsApp con el mensaje escrito; solo le das enviar.':
     !plates.length?'Arma un plato y agrégalo al pedido.':!nombre?'Falta tu nombre.':'Falta la dirección.';
 }
+$('send').addEventListener('click',()=>{
+  if(!TAQ||$('send').classList.contains('off'))return;
+  const total=plates.reduce((t,p)=>t+sum(p.items),0);
+  const body={taqueria_id:TAQ.id,origen:'whatsapp',estado:'nuevo',cliente:$('nombre').value.trim()||null,tipo:modo,
+    direccion:modo==='domicilio'?$('dir').value.trim()||null:null,referencia:modo==='domicilio'?$('ref').value.trim()||null:null,
+    pago,paga_con:pago==='efectivo'?(+$('cambio').value.replace(/[^\d.]/g,'')||null):null,nota:$('nota').value.trim()||null,
+    platos:plates.map(p=>({nom:p.nom,opt:p.opt,items:p.items.map(x=>({n:x.n,nombre:x.i.n,precio:x.i.p,t:!!x.i.opt}))})),total};
+  try{fetch(SB_URL+'/rest/v1/pedidos',{method:'POST',keepalive:true,headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify(body)})}catch(e){}
+  setTimeout(()=>{plates.length=0;render();$('hint').textContent='¡Pedido enviado! Ya le llegó a la taquería.'},800);
+});
 load();
 }</script>
 
