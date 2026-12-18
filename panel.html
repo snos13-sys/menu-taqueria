@@ -61,6 +61,7 @@ h2{font-size:24px;margin:8px 0 12px}
 .seg button.on{background:var(--pink);border-color:var(--pink);color:#fff}
 .cambio{font:800 20px Rubik,sans-serif}
 .espera{background:var(--ink);color:var(--bg);border-radius:14px;padding:12px 16px;margin-bottom:14px;font:600 17px Inter,sans-serif}.espera b{font:800 22px Rubik,sans-serif}
+.espera .sub2{font-size:14px;opacity:.8;margin-top:2px}.pend{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.pend span{background:var(--yel);color:#1d1320;border-radius:99px;padding:4px 12px;font:800 16px Rubik,sans-serif}.pend span.nt{background:transparent;color:var(--bg);border:1px solid currentColor;font-weight:600}
 .vacio{color:var(--mut);font-size:17px;padding:30px 0}
 
 /* Tomar orden */
@@ -95,6 +96,12 @@ table{width:100%;border-collapse:collapse;font-size:15px}
 th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
 th{color:var(--mut);font-weight:600}
 
+.ver{background:none;border:1px solid var(--line);color:var(--pink);font:600 14px Inter,sans-serif;border-radius:10px;padding:0 12px;min-height:40px;cursor:pointer;white-space:nowrap}
+.det td{background:var(--bg)}.detbox{display:grid;gap:6px;font-size:15px}.detbox ul{margin:2px 0 0;padding-left:18px}
+.mlist{display:flex;flex-wrap:wrap;gap:8px}
+.mlist span{display:inline-flex;align-items:center;gap:4px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:0 4px 0 14px;height:52px;font:800 18px Rubik,sans-serif}
+.mlist button{width:40px;height:40px;border:0;background:none;color:var(--red);font:800 20px Rubik,sans-serif;cursor:pointer;border-radius:8px}
+.madd{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end;margin-top:14px}
 /* Menú */
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px}
 .p{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1.3fr) 90px;gap:8px;align-items:end}
@@ -118,6 +125,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
     <button type="button" data-t="orden">Tomar orden</button>
     <button type="button" data-t="hist">Historial</button>
     <button type="button" data-t="menu">Menú</button>
+    <button type="button" data-t="mesas">Mesas</button>
   </nav>
 </div></header>
 
@@ -148,8 +156,6 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
       <div>
         <h2>¿Qué mesa?</h2>
         <div class="chips" id="mesas"></div>
-        <label for="mesaOtra">Otra mesa o nombre</label>
-        <input id="mesaOtra" placeholder="Ej. 13, Barra, Para llevar">
         <p class="msg" id="mesaInfo"></p>
 
         <div class="plato">
@@ -175,11 +181,25 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
     </div>
   </section>
 
+  <!-- MESAS -->
+  <section id="t-mesas" hidden>
+    <h2>Tus mesas</h2>
+    <p class="msg" style="margin-top:-6px">Estas son las que salen en "Tomar orden". Puedes usar números o nombres, como Barra o Terraza 1.</p>
+    <div class="card">
+      <div class="mlist" id="mlist"></div>
+      <form id="fMesa" class="madd">
+        <div><label for="mNueva">Agregar mesa</label><input id="mNueva" placeholder="Ej. 13, Barra, Terraza 1"></div>
+        <button class="btn alt">Agregar</button>
+      </form>
+      <p class="msg" id="mMesas"></p>
+    </div>
+  </section>
+
   <!-- HISTORIAL -->
   <section id="t-hist" hidden>
     <h2>Hoy</h2>
     <div class="stats" id="stats"></div>
-    <div class="card tbl"><table><thead><tr><th>Hora</th><th>Pedido</th><th>Pago</th><th>Total</th><th>Estado</th></tr></thead><tbody id="hist"></tbody></table></div>
+    <div class="card tbl"><table><thead><tr><th>Hora</th><th>Pedido</th><th>Pago</th><th>Total</th><th>Estado</th><th></th></tr></thead><tbody id="hist"></tbody></table></div>
   </section>
 
   <!-- MENÚ -->
@@ -191,7 +211,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
         <div><label for="tTpm">Tacos que sale la plancha por minuto</label><input id="tTpm" inputmode="decimal"></div>
         <div><label for="tBase">Minutos extra por pedido (empacar, cobrar)</label><input id="tBase" inputmode="numeric"></div>
       </div>
-      <p class="msg">Con esto se calcula el tiempo de espera que ve el cliente. Ej. 50 tacos a 3 por minuto + 5 min = 22 min.</p>
+      <p class="msg">Con esto se calcula el tiempo de espera que ve el cliente. Cuenta todo lo que tenga marcado "Va a la plancha" (tacos, gringas, quesadillas…). Ej. 50 piezas a 3 por minuto + 5 min = 22 min.</p>
       <p><button class="btn alt" type="button" id="bTaq">Guardar datos</button> <span class="saved" id="sTaq"></span></p>
       <p class="msg">Link de tu menú: <a id="link" href="#" target="_blank" rel="noopener"></a></p>
     </div>
@@ -240,7 +260,7 @@ $('fLogin').addEventListener('submit',async e=>{
   $('bLogin').disabled=false;
 });
 $('salir').addEventListener('click',()=>logout(''));
-function logout(m){ses=null;keep();clearInterval(timer);['tabs','salir','t-curso','t-orden','t-hist','t-menu'].forEach(id=>$(id).hidden=true);$('login').hidden=false;$('titulo').textContent='Panel de la taquería';$('mLogin').className='msg err';$('mLogin').textContent=m}
+function logout(m){ses=null;keep();clearInterval(timer);['tabs','salir','t-curso','t-orden','t-hist','t-menu','t-mesas'].forEach(id=>$(id).hidden=true);$('login').hidden=false;$('titulo').textContent='Panel de la taquería';$('mLogin').className='msg err';$('mLogin').textContent=m}
 
 async function start(){
   if(!ses){logout('');return}
@@ -260,7 +280,8 @@ async function start(){
 /* ---------- Pestañas ---------- */
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(b)show(b.dataset.t)});
 function show(t){tab=t;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
-  ['curso','orden','hist','menu'].forEach(x=>$('t-'+x).hidden=x!==t);
+  ['curso','orden','hist','menu','mesas'].forEach(x=>$('t-'+x).hidden=x!==t);
+  if(t==='mesas')drawMesasCfg();
   if(t==='hist')loadHist();if(t==='orden')drawMesas();}
 
 /* ---------- Pedidos en curso ---------- */
@@ -274,7 +295,13 @@ async function poll(){
     $('nCurso').textContent=activos.length;$('mCurso').textContent='';
     const tacos=activos.filter(p=>p.estado!=='listo').reduce((t,p)=>t+(p.platos||[]).reduce((a,pl)=>a+(pl.items||[]).filter(x=>x.t!==false).reduce((b,x)=>b+x.n,0),0),0);
     const min=Math.ceil(tacos/Math.max(+taq.tacos_por_min||3,.1))+(+taq.espera_base||0);
-    $('espera').innerHTML=`En la plancha: <b>${tacos}</b> tacos · espera para un pedido nuevo: <b>${min} min</b>`;
+    const pend=activos.filter(p=>p.estado!=='listo'),cnt={};
+    pend.forEach(p=>(p.platos||[]).forEach(pl=>(pl.items||[]).forEach(x=>{const k=x.nombre;cnt[k]=cnt[k]||{n:0,t:x.t!==false};cnt[k].n+=x.n})));
+    const ls=Object.entries(cnt).sort((a,b)=>(b[1].t-a[1].t)||(b[1].n-a[1].n));
+    const nN=activos.filter(p=>p.estado==='nuevo').length,nP=activos.filter(p=>p.estado==='plancha').length,nL=activos.filter(p=>p.estado==='listo').length;
+    $('espera').innerHTML=`<div>Pendientes: <b>${tacos}</b> piezas de plancha · espera para un pedido nuevo: <b>${min} min</b></div>
+      <div class="sub2">${nN} nuevo${nN==1?'':'s'} · ${nP} en la plancha · ${nL} listo${nL==1?'':'s'} para entregar</div>
+      ${ls.length?`<div class="pend">${ls.map(([k,v])=>`<span class="${v.t?'':'nt'}">${v.n} ${esc(k)}</span>`).join('')}</div>`:''}`;
     if(!cobrando)drawCurso();
     if(tab==='orden')drawMesas();
   }catch(err){if(err.message!=='401')$('mCurso').textContent='No se pudo actualizar: '+err.message}
@@ -328,16 +355,36 @@ const sum=its=>its.reduce((t,x)=>t+x.n*(+x.precio||+x.p?.precio||0),0);
 const mesaAbierta=m=>activos.find(p=>p.origen==='mesa'&&String(p.mesa).toLowerCase()===String(m).toLowerCase());
 function drawMesas(){
   const abiertas=activos.filter(p=>p.origen==='mesa').map(p=>String(p.mesa));
-  const nums=[...new Set([...Array.from({length:12},(_,i)=>String(i+1)),...abiertas])];
+  const nums=[...new Set([...(taq.mesas||[]),...abiertas])];
   $('mesas').innerHTML=nums.map(m=>`<button type="button" data-m="${esc(m)}" class="${m===mesa?'on':''} ${abiertas.includes(m)?'abierta':''}">${esc(m)}</button>`).join('');
   const ab=mesa&&mesaAbierta(mesa);
-  $('mesaInfo').innerHTML=!mesa?'Las mesas con borde naranja ya tienen cuenta abierta; si escoges una, lo que pidas se le agrega.':
+  $('mesaInfo').innerHTML=!nums.length?'No tienes mesas. Dalas de alta en la pestaña "Mesas".':!mesa?'Las mesas con borde naranja ya tienen cuenta abierta; si escoges una, lo que pidas se le agrega.':
     ab?`<b>${isNaN(+mesa)?esc(mesa):'Mesa '+esc(mesa)}</b> ya tiene cuenta abierta de ${money(ab.total)}. Lo que agregues se suma a esa cuenta.`:`<b>${isNaN(+mesa)?esc(mesa):'Mesa '+esc(mesa)}</b>: cuenta nueva.`;
   $('rondaT').textContent=mesa?(ab?'Agregar a ':'Orden · ')+(isNaN(+mesa)?mesa:'Mesa '+mesa):'Orden';
   drawRonda();
 }
-$('mesas').addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(!b)return;mesa=b.dataset.m;$('mesaOtra').value='';drawMesas()});
-$('mesaOtra').addEventListener('input',()=>{mesa=$('mesaOtra').value.trim();drawMesas()});
+$('mesas').addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(!b)return;mesa=b.dataset.m;drawMesas()});
+
+/* ---------- Mesas (configuración) ---------- */
+function drawMesasCfg(){
+  const ms=taq.mesas||[];
+  $('mlist').innerHTML=ms.length?ms.map((m,k)=>`<span>${esc(m)}<button type="button" data-k="${k}" aria-label="Quitar mesa ${esc(m)}">✕</button></span>`).join(''):'<p class="msg" style="margin:0">Todavía no tienes mesas.</p>';
+}
+async function saveMesas(ms,okTxt){
+  $('mMesas').className='msg';$('mMesas').textContent='Guardando…';
+  try{[taq]=await rest('taquerias?id=eq.'+taq.id,{method:'PATCH',headers:REP,body:JSON.stringify({mesas:ms})});drawMesasCfg();drawMesas();$('mMesas').className='msg ok';$('mMesas').textContent=okTxt}
+  catch(err){$('mMesas').className='msg err';$('mMesas').textContent=err.message}
+}
+$('fMesa').addEventListener('submit',e=>{
+  e.preventDefault();const m=$('mNueva').value.trim();if(!m)return;
+  const ms=taq.mesas||[];if(ms.some(x=>x.toLowerCase()===m.toLowerCase())){$('mMesas').className='msg err';$('mMesas').textContent='Esa mesa ya existe.';return}
+  $('mNueva').value='';saveMesas([...ms,m],'Mesa '+m+' agregada ✓');
+});
+$('mlist').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-k]');if(!b)return;const ms=[...(taq.mesas||[])],m=ms[+b.dataset.k];
+  if(mesaAbierta(m)){$('mMesas').className='msg err';$('mMesas').textContent='La mesa '+m+' tiene cuenta abierta; ciérrala antes de quitarla.';return}
+  ms.splice(+b.dataset.k,1);saveMesas(ms,'Mesa '+m+' quitada ✓');
+});
 function drawCarta(){
   const disp=prods.filter(p=>p.disponible),cats=[...new Set(disp.map(p=>p.categoria))];
   $('carta').innerHTML=cats.map(c=>`<h3 class="cat">${esc(c)}</h3><div class="items">${disp.filter(p=>p.categoria===c).map(p=>`
@@ -348,7 +395,7 @@ function drawCarta(){
 $('carta').addEventListener('click',e=>{const b=e.target.closest('button[data-id]');if(!b)return;cur[b.dataset.id]=Math.max(0,(cur[b.dataset.id]||0)+ +b.dataset.d);drawRonda()});
 $('bPlato').addEventListener('click',()=>{
   const its=curItems();if(!its.length)return;
-  ronda.push({nom:$('pNom').value.trim(),opt:its.some(x=>x.p.opciones)?$('pOpt').value:'',items:its.map(x=>({n:x.n,nombre:x.p.nombre,precio:+x.p.precio,t:!!x.p.opciones}))});
+  ronda.push({nom:$('pNom').value.trim(),opt:its.some(x=>x.p.opciones)?$('pOpt').value:'',items:its.map(x=>({n:x.n,nombre:x.p.nombre,precio:+x.p.precio,t:x.p.plancha!==false}))});
   cur={};$('pNom').value='';$('pOpt').selectedIndex=0;drawRonda();
 });
 $('platos').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(b){ronda.splice(+b.dataset.k,1);drawRonda()}});
@@ -372,12 +419,32 @@ $('bEnviar').addEventListener('click',async()=>{
     const [ab]=await rest(`pedidos?select=*&taqueria_id=eq.${taq.id}&origen=eq.mesa&mesa=ilike.${encodeURIComponent(mesa)}&estado=in.(nuevo,plancha,listo)&order=creado.desc&limit=1`);
     if(ab){await rest('pedidos?id=eq.'+ab.id,{method:'PATCH',body:JSON.stringify({platos:[...(ab.platos||[]),...ronda.map(p=>({...p,extra:true}))],total:+ab.total+tot,estado:'nuevo',nota:[ab.nota,$('oNota').value.trim()].filter(Boolean).join(' · ')||null,actualizado:new Date().toISOString()})})}
     else{await rest('pedidos',{method:'POST',body:JSON.stringify({taqueria_id:taq.id,origen:'mesa',tipo:'mesa',mesa,platos:ronda,total:tot,nota:$('oNota').value.trim()||null})})}
-    const m=mesa;ronda=[];cur={};mesa='';$('mesaOtra').value='';$('oNota').value='';
+    const m=mesa;ronda=[];cur={};mesa='';$('oNota').value='';
     await poll();drawMesas();$('mOrden').className='msg ok';$('mOrden').textContent=(ab?'Se agregó a la cuenta de ':'Orden mandada: ')+(isNaN(+m)?m:'mesa '+m)+' ✓';
   }catch(err){$('mOrden').className='msg err';$('mOrden').textContent=err.message;$('bEnviar').disabled=false}
 });
 
 /* ---------- Historial ---------- */
+let histRows=[];
+function detalle(r){
+  const cambio=r.pago==='efectivo'&&r.paga_con?` · recibió ${money(r.paga_con)}, cambio ${money(r.paga_con-r.total)}`:'';
+  return `<div class="detbox">
+    ${(r.platos||[]).map((pl,k)=>`<div><b>Plato ${k+1}${pl.nom?' · '+esc(pl.nom):''}${pl.opt?' · '+esc(pl.opt.toLowerCase()):''}${pl.extra?' · agregado':''}</b>
+      <ul>${(pl.items||[]).map(x=>`<li>${x.n} ${esc(x.nombre)} — ${money(x.n*x.precio)}</li>`).join('')}</ul></div>`).join('')}
+    ${r.direccion?`<div>A domicilio: ${esc(r.direccion)}${r.referencia?' · '+esc(r.referencia):''}</div>`:''}
+    ${r.nota?`<div>Nota: ${esc(r.nota)}</div>`:''}
+    <div><b>Total ${money(r.total)}</b>${r.pago?' · '+esc(r.pago):''}${cambio}</div>
+    <div class="msg" style="margin:0">Llegó ${hora(r.creado)}${r.estado==='entregado'||r.estado==='cancelado'?' · cerrado '+hora(r.actualizado):''}</div>
+    ${r.estado==='entregado'||r.estado==='cancelado'?`<button type="button" class="ver" data-re="${r.id}">Reabrir pedido</button>`:''}
+  </div>`;
+}
+$('hist').addEventListener('click',async e=>{
+  const v=e.target.closest('button[data-v]');
+  if(v){const d=$('det-'+v.dataset.v);d.hidden=!d.hidden;v.textContent=d.hidden?'Ver pedido':'Ocultar';return}
+  const re=e.target.closest('button[data-re]');
+  if(re){if(re.dataset.c!=='1'){re.dataset.c='1';re.textContent='¿Seguro? Vuelve a "En curso" como listo';return}
+    await setEstado(+re.dataset.re,{estado:'listo'});await poll();loadHist()}
+});
 async function loadHist(){
   const d=new Date();d.setHours(0,0,0,0);
   try{
@@ -387,7 +454,9 @@ async function loadHist(){
     const tacos={};cerr.forEach(r=>(r.platos||[]).forEach(pl=>(pl.items||[]).forEach(x=>tacos[x.nombre]=(tacos[x.nombre]||0)+x.n)));
     const top=Object.entries(tacos).sort((a,b)=>b[1]-a[1])[0];
     $('stats').innerHTML=[['Vendido hoy',money(venta)],['Pedidos cerrados',cerr.length],['En efectivo',money(ef)],['Transferencia',money(venta-ef)],['Lo que más salió',top?`${esc(top[0])} (${top[1]})`:'—']].map(([a,b])=>`<div class="stat">${a}<b>${b}</b></div>`).join('');
-    $('hist').innerHTML=rows.length?rows.map(r=>`<tr><td>${hora(r.creado)}</td><td>${titulo(r)}${r.origen==='whatsapp'?' · WhatsApp':''}</td><td>${esc(r.pago||'—')}</td><td>${money(r.total)}</td><td>${{nuevo:'Nuevo',plancha:'En la plancha',listo:'Listo',entregado:'Cerrado',cancelado:'Cancelado'}[r.estado]}</td></tr>`).join(''):'<tr><td colspan="5" class="msg">Todavía no hay pedidos hoy.</td></tr>';
+    histRows=rows;
+    $('hist').innerHTML=rows.length?rows.map(r=>`<tr><td>${hora(r.creado)}</td><td>${titulo(r)}${r.origen==='whatsapp'?' · WhatsApp':''}</td><td>${esc(r.pago||'—')}</td><td>${money(r.total)}</td><td>${{nuevo:'Nuevo',plancha:'En la plancha',listo:'Listo',entregado:'Cerrado',cancelado:'Cancelado'}[r.estado]}</td><td><button type="button" class="ver" data-v="${r.id}">Ver pedido</button></td></tr>
+      <tr class="det" id="det-${r.id}" hidden><td colspan="6">${detalle(r)}</td></tr>`).join(''):'<tr><td colspan="6" class="msg">Todavía no hay pedidos hoy.</td></tr>';
   }catch(err){if(err.message!=='401')$('hist').innerHTML=`<tr><td colspan="5" class="err">${esc(err.message)}</td></tr>`}
 }
 
@@ -402,6 +471,7 @@ function drawMenu(){
     <div class="row">
       <label class="chk"><input type="checkbox" data-f="disponible" ${p.disponible?'checked':''}>Disponible</label>
       <label class="chk"><input type="checkbox" data-f="opciones" ${p.opciones?'checked':''}>Con todo / sin verdura</label>
+      <label class="chk"><input type="checkbox" data-f="plancha" ${p.plancha!==false?'checked':''}>Va a la plancha</label>
       <button class="btn" type="button" data-a="guardar">Guardar</button><span class="saved"></span>
       <button class="del" type="button" data-a="borrar">Borrar</button>
     </div>
@@ -426,7 +496,7 @@ $('lista').addEventListener('click',async e=>{
     catch(err){ok.className='saved err';ok.textContent=err.message}
   }
 });
-$('bNuevo').addEventListener('click',()=>{prods.push({nombre:'',categoria:prods.at(-1)?.categoria||'Tacos',precio:'',descripcion:'',disponible:true,opciones:false});drawMenu();$('n'+(prods.length-1)).focus()});
+$('bNuevo').addEventListener('click',()=>{prods.push({nombre:'',categoria:prods.at(-1)?.categoria||'Tacos',precio:'',descripcion:'',disponible:true,opciones:false,plancha:true});drawMenu();$('n'+(prods.length-1)).focus()});
 $('bTaq').addEventListener('click',async()=>{
   $('sTaq').className='saved';$('sTaq').textContent='Guardando…';
   try{[taq]=await rest('taquerias?id=eq.'+taq.id,{method:'PATCH',headers:REP,body:JSON.stringify({nombre:$('tNom').value.trim(),whatsapp:$('tWa').value.replace(/\D/g,'')||null,tacos_por_min:+$('tTpm').value.replace(/[^\d.]/g,'')||3,espera_base:parseInt($('tBase').value)||0})});$('titulo').textContent=taq.nombre;$('sTaq').textContent='Guardado ✓'}

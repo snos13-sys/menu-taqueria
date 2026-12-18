@@ -202,7 +202,7 @@ async function load(){
     const rows=await sb('productos?select=*&disponible=eq.true&order=orden,id&taqueria_id=eq.'+t.id);
     const cats=[];
     rows.forEach(r=>{let c=cats.find(x=>x.cat==r.categoria);if(!c){c={cat:r.categoria,items:[]};cats.push(c)}
-      c.items.push({id:'p'+r.id,n:r.nombre,d:r.descripcion||'',p:+r.precio||0,opt:!!r.opciones})});
+      c.items.push({id:'p'+r.id,n:r.nombre,d:r.descripcion||'',p:+r.precio||0,opt:!!r.opciones,pl:r.plancha!==false})});
     if(cats.length)M=cats;
   }catch(e){console.log('No se pudo leer la base',e)}
   build();
@@ -210,7 +210,7 @@ async function load(){
 async function loadEspera(){
   try{const r=await fetch(SB_URL+'/rest/v1/rpc/espera_minutos',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({p_slug:SLUG})});
     if(!r.ok)return;const j=await r.json();if(!j)return;ESPERA=j.minutos;
-    $('espera').hidden=false;$('espera').textContent=`Tiempo de espera aprox: ${j.minutos} min`+(j.tacos?` · hay ${j.tacos} tacos en la plancha`:'');render();
+    $('espera').hidden=false;$('espera').textContent=`Tiempo de espera aprox: ${j.minutos} min`;render();
   }catch(e){}
 }
 function build(){
@@ -294,7 +294,7 @@ $('send').addEventListener('click',()=>{
   const body={taqueria_id:TAQ.id,origen:'whatsapp',estado:'nuevo',cliente:$('nombre').value.trim()||null,tipo:modo,
     direccion:modo==='domicilio'?$('dir').value.trim()||null:null,referencia:modo==='domicilio'?$('ref').value.trim()||null:null,
     pago,paga_con:pago==='efectivo'?(+$('cambio').value.replace(/[^\d.]/g,'')||null):null,nota:$('nota').value.trim()||null,
-    platos:plates.map(p=>({nom:p.nom,opt:p.opt,items:p.items.map(x=>({n:x.n,nombre:x.i.n,precio:x.i.p,t:!!x.i.opt}))})),total};
+    platos:plates.map(p=>({nom:p.nom,opt:p.opt,items:p.items.map(x=>({n:x.n,nombre:x.i.n,precio:x.i.p,t:x.i.pl!==undefined?x.i.pl:!/bebida/i.test(x.i.cat||'')}))})),total};
   try{fetch(SB_URL+'/rest/v1/pedidos',{method:'POST',keepalive:true,headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify(body)})}catch(e){}
   setTimeout(()=>{plates.length=0;render();$('hint').textContent='¡Pedido enviado! Ya le llegó a la taquería.'},800);
 });
