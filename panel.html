@@ -106,6 +106,9 @@ th{color:var(--mut);font-weight:600}
 .mlist button{width:40px;height:40px;border:0;background:none;color:var(--red);font:800 20px Rubik,sans-serif;cursor:pointer;border-radius:8px}
 .madd{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end;margin-top:14px}
 .htop{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}.htop h2{margin:0}
+.cfg h3{font-size:20px;margin:22px 0 4px;padding-top:18px;border-top:1px solid var(--line)}.cfg h3:first-child{margin-top:0;padding-top:0;border-top:0}
+.savebar{position:sticky;bottom:0;background:var(--card);padding:12px 0 4px;margin:16px 0 0;border-top:1px solid var(--line)}
+nav .sep{flex:none;width:1px;background:#fff6;margin:10px 6px}
 /* Menú */
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px}
 .p{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1.3fr) 90px;gap:8px;align-items:end}
@@ -128,8 +131,10 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
     <button type="button" data-t="curso" class="on">En curso<span class="n" id="nCurso">0</span></button>
     <button type="button" data-t="orden">Tomar orden</button>
     <button type="button" data-t="hist">Historial</button>
+    <span class="sep" aria-hidden="true"></span>
     <button type="button" data-t="menu">Menú</button>
     <button type="button" data-t="mesas">Mesas</button>
+    <button type="button" data-t="cuenta">Mi cuenta</button>
   </nav>
 </div></header>
 
@@ -185,6 +190,50 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
     </div>
   </section>
 
+  <!-- MI CUENTA -->
+  <section id="t-cuenta" hidden>
+    <div class="card cfg">
+      <h3>Tu negocio</h3>
+      <div class="grid2">
+        <div><label for="tNom">Nombre de la taquería</label><input id="tNom"></div>
+        <div><label for="tWa">WhatsApp para pedidos (52 + 10 dígitos)</label><input id="tWa" inputmode="numeric"></div>
+      </div>
+      <p class="msg">Link de tu menú para compartir: <a id="link" href="#" target="_blank" rel="noopener"></a></p>
+
+      <h3>Horario</h3>
+      <div class="grid2">
+        <div><label for="tAbre">Abre a las</label><input id="tAbre" type="time"></div>
+        <div><label for="tCierra">Cierra a las</label><input id="tCierra" type="time"></div>
+        <div style="grid-column:1/-1"><label>Días de descanso</label><div class="chips dias" id="tDias"></div></div>
+        <div><label for="tCorte">Hora de corte del día (el Historial cuenta desde aquí)</label><select id="tCorte"></select></div>
+      </div>
+      <p class="msg">El cliente ve tu horario en el menú. Para recibir pedidos, cada turno le das "Abrir" arriba.</p>
+
+      <h3>Formas de pago</h3>
+      <div style="display:flex;gap:18px;flex-wrap:wrap"><label class="chk"><input type="checkbox" id="tEf">Efectivo</label><label class="chk"><input type="checkbox" id="tTr">Transferencia</label></div>
+      <div id="tDatosBox"><label for="tDatos">Datos para transferencia (los ve el cliente al escoger transferencia)</label>
+        <textarea id="tDatos" rows="3" placeholder="Banco: BBVA&#10;CLABE: 012 345 678901234567&#10;A nombre de: Juan Pérez" style="width:100%;font:16px Inter,sans-serif;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)"></textarea></div>
+
+      <h3>Tiempo de espera</h3>
+      <div class="grid2">
+        <div><label for="tTpm">Piezas que saca la plancha por minuto</label><input id="tTpm" inputmode="decimal"></div>
+        <div><label for="tBase">Minutos extra por pedido (empacar, cobrar)</label><input id="tBase" inputmode="numeric"></div>
+      </div>
+      <p class="msg">Cuenta todo lo marcado "Va a la plancha" en tu Menú. Ej. 50 piezas a 3 por minuto + 5 min = 22 min.</p>
+
+      <p class="savebar"><button class="btn" type="button" id="bTaq">Guardar cambios</button> <span class="saved" id="sTaq"></span></p>
+    </div>
+    <form class="card cfg" id="fPass" style="max-width:520px">
+      <h3>Contraseña</h3>
+      <p class="msg" style="margin:0">Entras como <b id="cEmail"></b></p>
+      <label for="pAct">Contraseña actual</label><input id="pAct" type="password" autocomplete="current-password" required>
+      <label for="pNew">Contraseña nueva (mínimo 8 caracteres)</label><input id="pNew" type="password" autocomplete="new-password" minlength="8" required>
+      <label for="pNew2">Repite la contraseña nueva</label><input id="pNew2" type="password" autocomplete="new-password" minlength="8" required>
+      <p><button class="btn alt" id="bPass">Cambiar contraseña</button></p>
+      <p class="msg" id="mPass"></p>
+    </form>
+  </section>
+
   <!-- MESAS -->
   <section id="t-mesas" hidden>
     <h2>Tus mesas</h2>
@@ -211,39 +260,10 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 
   <!-- MENÚ -->
   <section id="t-menu" hidden>
-    <div class="card">
-      <div class="grid2">
-        <div><label for="tNom">Nombre de la taquería</label><input id="tNom"></div>
-        <div><label for="tWa">WhatsApp para pedidos (52 + 10 dígitos)</label><input id="tWa" inputmode="numeric"></div>
-        <div><label for="tTpm">Tacos que sale la plancha por minuto</label><input id="tTpm" inputmode="decimal"></div>
-        <div><label for="tBase">Minutos extra por pedido (empacar, cobrar)</label><input id="tBase" inputmode="numeric"></div>
-        <div><label for="tAbre">Abre a las</label><input id="tAbre" type="time"></div>
-        <div><label for="tCierra">Cierra a las</label><input id="tCierra" type="time"></div>
-        <div style="grid-column:1/-1"><label>Formas de pago que aceptas</label>
-          <div style="display:flex;gap:18px;flex-wrap:wrap"><label class="chk"><input type="checkbox" id="tEf">Efectivo</label><label class="chk"><input type="checkbox" id="tTr">Transferencia</label></div></div>
-        <div style="grid-column:1/-1" id="tDatosBox"><label for="tDatos">Datos para transferencia (los ve el cliente al escoger transferencia)</label>
-          <textarea id="tDatos" rows="3" placeholder="Banco: BBVA&#10;CLABE: 012 345 678901234567&#10;A nombre de: Juan Pérez" style="width:100%;font:16px Inter,sans-serif;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)"></textarea></div>
-        <div style="grid-column:1/-1"><label>Días de descanso</label><div class="chips dias" id="tDias"></div></div>
-        <div><label for="tCorte">Hora de corte del día (el Historial cuenta desde aquí)</label><select id="tCorte"></select></div>
-      </div>
-      <p class="msg">Con esto se calcula el tiempo de espera que ve el cliente. Fuera del horario, el menú del cliente dice que está cerrado y no deja mandar pedidos. Si lo dejas vacío, recibe a cualquier hora. Para la espera, cuenta todo lo que tenga marcado "Va a la plancha" (tacos, gringas, quesadillas…). Ej. 50 piezas a 3 por minuto + 5 min = 22 min.</p>
-      <p><button class="btn alt" type="button" id="bTaq">Guardar datos</button> <span class="saved" id="sTaq"></span></p>
-      <p class="msg">Link de tu menú: <a id="link" href="#" target="_blank" rel="noopener"></a></p>
-    </div>
     <h2>Productos</h2>
     <p class="msg" style="margin-top:-6px">Cambia lo que quieras y dale "Guardar" en ese producto. Desmarca "Disponible" si se acabó.</p>
     <div id="lista"></div>
     <p><button class="btn alt" type="button" id="bNuevo">+ Agregar producto</button></p>
-
-    <h2 style="margin-top:28px">Tu cuenta</h2>
-    <form class="card" id="fPass" style="max-width:520px">
-      <p class="msg" style="margin:0">Entras como <b id="cEmail"></b></p>
-      <label for="pAct">Contraseña actual</label><input id="pAct" type="password" autocomplete="current-password" required>
-      <label for="pNew">Contraseña nueva (mínimo 8 caracteres)</label><input id="pNew" type="password" autocomplete="new-password" minlength="8" required>
-      <label for="pNew2">Repite la contraseña nueva</label><input id="pNew2" type="password" autocomplete="new-password" minlength="8" required>
-      <p><button class="btn alt" id="bPass">Cambiar contraseña</button></p>
-      <p class="msg" id="mPass"></p>
-    </form>
   </section>
 
 </div></main>
@@ -285,7 +305,7 @@ $('fLogin').addEventListener('submit',async e=>{
   $('bLogin').disabled=false;
 });
 $('salir').addEventListener('click',()=>logout(''));
-function logout(m){ses=null;keep();clearInterval(timer);['tabs','salir','bAbierto','bHoyNo','t-curso','t-orden','t-hist','t-menu','t-mesas'].forEach(id=>$(id).hidden=true);$('login').hidden=false;$('titulo').textContent='Panel de la taquería';$('mLogin').className='msg err';$('mLogin').textContent=m}
+function logout(m){ses=null;keep();clearInterval(timer);['tabs','salir','bAbierto','bHoyNo','t-curso','t-orden','t-hist','t-menu','t-mesas','t-cuenta'].forEach(id=>$(id).hidden=true);$('login').hidden=false;$('titulo').textContent='Panel de la taquería';$('mLogin').className='msg err';$('mLogin').textContent=m}
 
 async function start(){
   if(!ses){logout('');return}
@@ -332,7 +352,7 @@ setInterval(()=>{if(taq)drawAbierto()},60000);
 /* ---------- Pestañas ---------- */
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(b)show(b.dataset.t)});
 function show(t){tab=t;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
-  ['curso','orden','hist','menu','mesas'].forEach(x=>$('t-'+x).hidden=x!==t);
+  ['curso','orden','hist','menu','mesas','cuenta'].forEach(x=>$('t-'+x).hidden=x!==t);
   if(t==='mesas')drawMesasCfg();
   if(t==='hist')loadHist();if(t==='orden')drawMesas();}
 
@@ -570,7 +590,7 @@ const DIAS=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'
 function drawDias(sel){$('tDias').innerHTML=[1,2,3,4,5,6,0].map(d=>`<button type="button" data-d="${d}" class="${sel.includes(d)?'on':''}" aria-pressed="${sel.includes(d)}">${DIAS[d].slice(0,3)}</button>`).join('')}
 $('tTr').addEventListener('change',()=>$('tDatosBox').hidden=!$('tTr').checked);
 $('bTaq').addEventListener('click',e=>{if(!$('tEf').checked&&!$('tTr').checked){e.stopImmediatePropagation();$('sTaq').className='saved err';$('sTaq').textContent='Escoge al menos una forma de pago'}},true);
-$('tDias').addEventListener('click',e=>{const b=e.target.closest('button[data-d]');if(!b)return;b.classList.toggle('on');b.setAttribute('aria-pressed',b.classList.contains('on'));$('sTaq').className='saved';$('sTaq').textContent='Dale "Guardar datos" para aplicar'});
+$('tDias').addEventListener('click',e=>{const b=e.target.closest('button[data-d]');if(!b)return;b.classList.toggle('on');b.setAttribute('aria-pressed',b.classList.contains('on'));$('sTaq').className='saved';$('sTaq').textContent='Dale "Guardar cambios" para aplicar'});
 function drawMenu(){
   $('lista').innerHTML=prods.map((p,k)=>`
   <div class="card p ${p.disponible?'':'off'}" data-k="${k}">
