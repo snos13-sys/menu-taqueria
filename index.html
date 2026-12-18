@@ -67,7 +67,9 @@ textarea{min-height:60px;resize:vertical}
 .send{display:block;text-align:center;margin-top:16px;background:var(--green);color:#fff;text-decoration:none;font:800 18px Rubik,sans-serif;padding:14px;border-radius:14px}
 .send.off{opacity:.4;pointer-events:none}
 .espera{background:var(--yel);color:#1d1320;border-radius:10px;padding:8px 10px;font-weight:600;font-size:15px;margin:0 0 10px}
-.franja{background:#1d1320;color:#fff;font:800 18px Rubik,sans-serif;text-align:center;padding-block:14px;position:sticky;top:0;z-index:4}
+.franja{background:#f57c00;color:#1d1320;font:800 21px/1.25 Rubik,sans-serif;text-align:center;padding-block:16px;position:sticky;top:0;z-index:4;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.franja.rojo{background:#c62828;color:#fff}
+.franja small{display:block;font:600 14px Inter,sans-serif;margin-top:4px;opacity:.9}
 .trans{background:var(--card);border:2px dashed var(--line);border-radius:12px;padding:10px 12px;margin-top:10px}.trans pre{margin:6px 0;white-space:pre-wrap;font:600 15px Inter,sans-serif;background:none;border:0;padding:0}.trans button{height:40px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 14px Inter,sans-serif;padding:0 12px;cursor:pointer}
 .hint{font-size:13px;color:var(--mut);margin:8px 0 0}
 details{margin-top:14px;font-size:14px}
@@ -325,7 +327,7 @@ function render(){
   $('preview').textContent=msg;
 
   const tel=$('tel').value.replace(/\D/g,'');
-  const open=abierto();$('cerrado').hidden=open;if(!open)$('cerrado').textContent=motivo();$('franja').hidden=open;if(!open)$('franja').textContent='🔒 '+motivo();$('espera').hidden=!open||ESPERA==null;
+  const open=abierto();$('cerrado').hidden=open;if(!open)$('cerrado').textContent=motivo();$('franja').hidden=open;if(!open){const h=turnoHoy(),rojo=TAQ.no_abre_turno===h||(TAQ.dias_descanso||[]).includes(diaTurno());$('franja').className='franja pad'+(rojo?' rojo':'');$('franja').innerHTML='';const t=document.createElement('div');t.textContent='🔒 '+motivo();const sm=document.createElement('small');sm.textContent='Puedes ver el menú, pero ahorita no se pueden mandar pedidos.';$('franja').append(t,sm)}$('espera').hidden=!open||ESPERA==null;
   const ok=open&&plates.length&&nombre&&telOk&&(modo!=='domicilio'||dir);
   const send=$('send');
   send.href=(tel?`https://wa.me/${tel}`:'https://wa.me/')+'?text='+encodeURIComponent(msg);
