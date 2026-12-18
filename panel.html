@@ -20,6 +20,7 @@ h1,h2,h3{font-family:Rubik,system-ui,sans-serif;margin:0;line-height:1.1}
 header.top{background:var(--pink);color:#fff;padding-top:calc(env(safe-area-inset-top,0px) + 14px);position:sticky;top:0;z-index:10}
 header.top .wrap{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 header.top h1{font-size:clamp(22px,4vw,32px)}
+header.top .abre{height:44px;border:0;border-radius:99px;padding:0 16px;font:800 15px Rubik,sans-serif;cursor:pointer;background:#fff;color:var(--green)}header.top .abre.no{background:#1d1320;color:#fff}header.top .abre.go{background:var(--yel);color:#1d1320;box-shadow:0 0 0 3px #fff8}
 header.top .out{background:transparent;color:#fff;border:1px solid #fff8;border-radius:10px;height:40px;padding:0 12px;font:600 14px Inter,sans-serif;cursor:pointer}
 nav{display:flex;gap:4px;overflow-x:auto;margin-top:10px}
 nav button{flex:none;background:transparent;border:0;color:#fff;font:800 17px Rubik,sans-serif;padding:12px 16px;border-radius:12px 12px 0 0;cursor:pointer;min-height:48px}
@@ -104,6 +105,7 @@ th{color:var(--mut);font-weight:600}
 .mlist span{display:inline-flex;align-items:center;gap:4px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:0 4px 0 14px;height:52px;font:800 18px Rubik,sans-serif}
 .mlist button{width:40px;height:40px;border:0;background:none;color:var(--red);font:800 20px Rubik,sans-serif;cursor:pointer;border-radius:8px}
 .madd{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end;margin-top:14px}
+.htop{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}.htop h2{margin:0}
 /* Menú */
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px}
 .p{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1.3fr) 90px;gap:8px;align-items:end}
@@ -121,7 +123,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 <body>
 <header class="top pad"><div class="wrap">
   <h1 id="titulo">Panel de la taquería</h1>
-  <button type="button" class="out" id="salir" hidden>Cerrar sesión</button>
+  <div style="display:flex;gap:8px;align-items:center"><button type="button" class="abre" id="bAbierto" hidden></button><button type="button" class="out" id="bHoyNo" hidden></button><button type="button" class="out" id="salir" hidden>Cerrar sesión</button></div>
   <nav id="tabs" hidden style="width:100%">
     <button type="button" data-t="curso" class="on">En curso<span class="n" id="nCurso">0</span></button>
     <button type="button" data-t="orden">Tomar orden</button>
@@ -199,9 +201,12 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 
   <!-- HISTORIAL -->
   <section id="t-hist" hidden>
-    <h2>Hoy</h2>
+    <div class="htop"><h2 id="hTit">Hoy</h2><button class="btn alt" type="button" id="bCorte">Hacer corte de caja</button></div>
+    <p class="msg" id="mCorte" style="margin:-6px 0 12px"></p>
     <div class="stats" id="stats"></div>
     <div class="card tbl"><table><thead><tr><th>Hora</th><th>Pedido</th><th>Pago</th><th>Total</th><th>Estado</th><th></th></tr></thead><tbody id="hist"></tbody></table></div>
+    <h2 style="margin-top:24px">Cortes anteriores</h2>
+    <div class="card tbl"><table class="stack"><thead><tr><th>Desde</th><th>Hasta</th><th>Pedidos</th><th>Efectivo</th><th>Transferencia</th><th>Cobrado</th></tr></thead><tbody id="cortes"></tbody></table></div>
   </section>
 
   <!-- MENÚ -->
@@ -212,8 +217,12 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
         <div><label for="tWa">WhatsApp para pedidos (52 + 10 dígitos)</label><input id="tWa" inputmode="numeric"></div>
         <div><label for="tTpm">Tacos que sale la plancha por minuto</label><input id="tTpm" inputmode="decimal"></div>
         <div><label for="tBase">Minutos extra por pedido (empacar, cobrar)</label><input id="tBase" inputmode="numeric"></div>
+        <div><label for="tAbre">Abre a las</label><input id="tAbre" type="time"></div>
+        <div><label for="tCierra">Cierra a las</label><input id="tCierra" type="time"></div>
+        <div style="grid-column:1/-1"><label>Días de descanso</label><div class="chips dias" id="tDias"></div></div>
+        <div><label for="tCorte">Hora de corte del día (el Historial cuenta desde aquí)</label><select id="tCorte"></select></div>
       </div>
-      <p class="msg">Con esto se calcula el tiempo de espera que ve el cliente. Cuenta todo lo que tenga marcado "Va a la plancha" (tacos, gringas, quesadillas…). Ej. 50 piezas a 3 por minuto + 5 min = 22 min.</p>
+      <p class="msg">Con esto se calcula el tiempo de espera que ve el cliente. Fuera del horario, el menú del cliente dice que está cerrado y no deja mandar pedidos. Si lo dejas vacío, recibe a cualquier hora. Para la espera, cuenta todo lo que tenga marcado "Va a la plancha" (tacos, gringas, quesadillas…). Ej. 50 piezas a 3 por minuto + 5 min = 22 min.</p>
       <p><button class="btn alt" type="button" id="bTaq">Guardar datos</button> <span class="saved" id="sTaq"></span></p>
       <p class="msg">Link de tu menú: <a id="link" href="#" target="_blank" rel="noopener"></a></p>
     </div>
@@ -262,15 +271,16 @@ $('fLogin').addEventListener('submit',async e=>{
   $('bLogin').disabled=false;
 });
 $('salir').addEventListener('click',()=>logout(''));
-function logout(m){ses=null;keep();clearInterval(timer);['tabs','salir','t-curso','t-orden','t-hist','t-menu','t-mesas'].forEach(id=>$(id).hidden=true);$('login').hidden=false;$('titulo').textContent='Panel de la taquería';$('mLogin').className='msg err';$('mLogin').textContent=m}
+function logout(m){ses=null;keep();clearInterval(timer);['tabs','salir','bAbierto','bHoyNo','t-curso','t-orden','t-hist','t-menu','t-mesas'].forEach(id=>$(id).hidden=true);$('login').hidden=false;$('titulo').textContent='Panel de la taquería';$('mLogin').className='msg err';$('mLogin').textContent=m}
 
 async function start(){
   if(!ses){logout('');return}
   try{
     const [t]=await rest('taquerias?select=*&owner=eq.'+ses.user?.id);
     if(!t){$('login').hidden=false;$('mLogin').className='msg err';$('mLogin').textContent='Tu usuario no tiene taquería asignada todavía.';return}
-    taq=t;$('login').hidden=true;$('tabs').hidden=false;$('salir').hidden=false;
+    taq=t;$('login').hidden=true;$('tabs').hidden=false;$('salir').hidden=false;$('bAbierto').hidden=false;drawAbierto();
     $('titulo').textContent=t.nombre;$('tNom').value=t.nombre||'';$('tWa').value=t.whatsapp||'';$('tTpm').value=t.tacos_por_min??3;$('tBase').value=t.espera_base??5;
+    $('tCorte').innerHTML=Array.from({length:24},(_,h)=>`<option value="${h}">${h===0?'12 a.m. (medianoche)':h<12?h+' a.m.':h===12?'12 p.m.':(h-12)+' p.m.'}</option>`).join('');$('tCorte').value=t.hora_corte??6;$('tAbre').value=(t.abre||'').slice(0,5);drawDias(t.dias_descanso||[]);$('tCierra').value=(t.cierra||'').slice(0,5);
     const url=new URL('./?t='+encodeURIComponent(t.slug),location.href).href;$('link').href=url;$('link').textContent=url;
     prods=await rest('productos?select=*&order=orden,id&taqueria_id=eq.'+t.id);
     $('pOpt').innerHTML=OPTS.map(x=>`<option>${x}</option>`).join('');
@@ -278,6 +288,31 @@ async function start(){
     await poll();clearInterval(timer);timer=setInterval(poll,POLL);
   }catch(err){if(err.message!=='401'){$('login').hidden=false;$('mLogin').textContent=err.message}}
 }
+
+/* ---------- Abierto / cerrado ---------- */
+const turnoHoy=()=>{const d=new Date(Date.now()-(+taq.hora_corte||0)*3600000);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const diaTurno=()=>new Date(Date.now()-(+taq.hora_corte||0)*3600000).getDay();
+function drawAbierto(){
+  const h=turnoHoy(),b=$('bAbierto'),n=$('bHoyNo');b.dataset.c='';n.dataset.c='';
+  const desc=(taq.dias_descanso||[]).includes(diaTurno());
+  if(taq.no_abre_turno===h){b.className='abre no';b.textContent='Hoy no abrimos';n.hidden=false;n.textContent='Deshacer';return}
+  if(taq.abierto_turno===h){b.className='abre';b.textContent='● Abierto · recibiendo pedidos';n.hidden=true;return}
+  b.className='abre go';b.textContent=desc?'Hoy descansas · abrir de todos modos':'Abrir y recibir pedidos';n.hidden=desc;n.textContent='Hoy no trabajamos';
+}
+async function setTaq(d){try{[taq]=await rest('taquerias?id=eq.'+taq.id,{method:'PATCH',headers:REP,body:JSON.stringify(d)});drawAbierto()}catch(err){$('bAbierto').textContent=err.message}}
+const twice=(b,txt)=>{if(b.dataset.c==='1')return true;b.dataset.c='1';b.textContent=txt;setTimeout(()=>{if(b.dataset.c==='1')drawAbierto()},4000);return false};
+$('bAbierto').addEventListener('click',()=>{
+  const h=turnoHoy(),b=$('bAbierto');
+  if(taq.no_abre_turno===h)return;
+  if(taq.abierto_turno===h){if(twice(b,'¿Dejar de recibir pedidos? Toca otra vez'))setTaq({abierto_turno:null});return}
+  setTaq({abierto_turno:h,no_abre_turno:null});
+});
+$('bHoyNo').addEventListener('click',()=>{
+  const h=turnoHoy(),n=$('bHoyNo');
+  if(taq.no_abre_turno===h){setTaq({no_abre_turno:null});return}
+  if(twice(n,'¿Seguro? Toca otra vez'))setTaq({no_abre_turno:h,abierto_turno:null});
+});
+setInterval(()=>{if(taq)drawAbierto()},60000);
 
 /* ---------- Pestañas ---------- */
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(b)show(b.dataset.t)});
@@ -463,23 +498,44 @@ $('hist').addEventListener('click',async e=>{
   if(re){if(re.dataset.c!=='1'){re.dataset.c='1';re.textContent='¿Seguro? Vuelve a "En curso" como listo';return}
     await setEstado(+re.dataset.re,{estado:'listo'});await poll();loadHist()}
 });
+let turno=null;
 async function loadHist(){
-  const d=new Date();d.setHours(0,0,0,0);
+  const c=+taq.hora_corte||0,d=new Date();if(d.getHours()<c)d.setDate(d.getDate()-1);d.setHours(c,0,0,0);
   try{
-    const rows=await rest(`pedidos?select=*&taqueria_id=eq.${taq.id}&creado=gte.${encodeURIComponent(d.toISOString())}&order=creado.desc`);
-    const cerr=rows.filter(r=>r.estado==='entregado');
-    const pagos=rows.filter(r=>r.estado!=='cancelado').flatMap(r=>(r.pagos||[]).length?r.pagos:(r.estado==='entregado'?[{monto:+r.total,pago:r.pago||'efectivo'}]:[]));
+    const cortes=await rest(`cortes?select=*&taqueria_id=eq.${taq.id}&order=hasta.desc&limit=10`);
+    const ini=cortes[0]&&new Date(cortes[0].hasta)>d?new Date(cortes[0].hasta):d;
+    const fmt=x=>new Date(x).toLocaleString('es-MX',{weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
+    $('hTit').textContent='Turno desde '+ini.toLocaleString('es-MX',{weekday:'long',hour:'numeric',minute:'2-digit'})+(ini>d?' (último corte)':'');
+    const iso=encodeURIComponent(ini.toISOString());
+    const rows=await rest(`pedidos?select=*&taqueria_id=eq.${taq.id}&or=(creado.gte.${iso},actualizado.gte.${iso})&order=creado.desc`);
+    const cerr=rows.filter(r=>r.estado==='entregado'&&new Date(r.actualizado)>=ini);
+    const pagos=rows.filter(r=>r.estado!=='cancelado').flatMap(r=>((r.pagos||[]).length?r.pagos:(r.estado==='entregado'?[{monto:+r.total,pago:r.pago||'efectivo'}]:[])).map(x=>({...x,hora:x.hora||r.actualizado}))).filter(x=>new Date(x.hora)>=ini);
     const venta=pagos.reduce((t,x)=>t+ +x.monto,0),ef=pagos.filter(x=>x.pago!=='transferencia').reduce((t,x)=>t+ +x.monto,0);
     const tacos={};cerr.forEach(r=>(r.platos||[]).forEach(pl=>(pl.items||[]).forEach(x=>tacos[x.nombre]=(tacos[x.nombre]||0)+x.n)));
     const top=Object.entries(tacos).sort((a,b)=>b[1]-a[1])[0];
-    $('stats').innerHTML=[['Cobrado hoy',money(venta)],['Pedidos cerrados',cerr.length],['En efectivo',money(ef)],['Transferencia',money(venta-ef)],['Lo que más salió',top?`${esc(top[0])} (${top[1]})`:'—']].map(([a,b])=>`<div class="stat">${a}<b>${b}</b></div>`).join('');
+    turno={desde:ini.toISOString(),cobrado:venta,efectivo:ef,transferencia:venta-ef,pedidos:cerr.length};
+    $('stats').innerHTML=[['Cobrado en el turno',money(venta)],['Pedidos cerrados',cerr.length],['En efectivo',money(ef)],['Transferencia',money(venta-ef)],['Lo que más salió',top?`${esc(top[0])} (${top[1]})`:'—']].map(([a,b])=>`<div class="stat">${a}<b>${b}</b></div>`).join('');
     histRows=rows;
     $('hist').innerHTML=rows.length?rows.map(r=>`<tr><td>${hora(r.creado)}</td><td>${titulo(r)}${r.origen==='whatsapp'?' · WhatsApp':''}</td><td>${esc(r.pago||'—')}</td><td>${money(r.total)}</td><td>${{nuevo:'Nuevo',plancha:'En la plancha',listo:'Listo',entregado:'Cerrado',cancelado:'Cancelado'}[r.estado]}</td><td><button type="button" class="ver" data-v="${r.id}">Ver pedido</button></td></tr>
-      <tr class="det" id="det-${r.id}" hidden><td colspan="6">${detalle(r)}</td></tr>`).join(''):'<tr><td colspan="6" class="msg">Todavía no hay pedidos hoy.</td></tr>';
-  }catch(err){if(err.message!=='401')$('hist').innerHTML=`<tr><td colspan="5" class="err">${esc(err.message)}</td></tr>`}
+      <tr class="det" id="det-${r.id}" hidden><td colspan="6">${detalle(r)}</td></tr>`).join(''):'<tr><td colspan="6" class="msg">Todavía no hay pedidos en este turno.</td></tr>';
+    $('cortes').innerHTML=cortes.length?cortes.map(k=>`<tr><td>${fmt(k.desde)}</td><td>${fmt(k.hasta)}</td><td>${k.pedidos}</td><td>${money(k.efectivo)}</td><td>${money(k.transferencia)}</td><td><b>${money(k.cobrado)}</b></td></tr>`).join(''):'<tr><td colspan="6" class="msg">Todavía no has hecho cortes.</td></tr>';
+    const ab=activos.length;$('mCorte').className='msg';$('mCorte').textContent=ab?`Tienes ${ab} pedido${ab==1?'':'s'} abierto${ab==1?'':'s'}; si haces el corte, lo que cobres de ellos cuenta para el siguiente turno.`:'';
+    $('bCorte').disabled=false;$('bCorte').dataset.c='';$('bCorte').textContent='Hacer corte de caja';
+  }catch(err){if(err.message!=='401')$('hist').innerHTML=`<tr><td colspan="6" class="err">${esc(err.message)}</td></tr>`}
 }
+$('bCorte').addEventListener('click',async()=>{
+  const b=$('bCorte');if(!turno)return;
+  if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent=`¿Cerrar turno con ${money(turno.cobrado)}? Toca otra vez`;setTimeout(()=>{if(b.dataset.c==='1'){b.dataset.c='';b.textContent='Hacer corte de caja'}},5000);return}
+  b.disabled=true;
+  try{await rest('cortes',{method:'POST',body:JSON.stringify({taqueria_id:taq.id,...turno,hasta:new Date().toISOString()})});
+    await loadHist();$('mCorte').className='msg ok';$('mCorte').textContent='Corte hecho ✓ Empieza un turno nuevo.'}
+  catch(err){$('mCorte').className='msg err';$('mCorte').textContent=err.message;b.disabled=false}
+});
 
 /* ---------- Menú ---------- */
+const DIAS=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+function drawDias(sel){$('tDias').innerHTML=[1,2,3,4,5,6,0].map(d=>`<button type="button" data-d="${d}" class="${sel.includes(d)?'on':''}" aria-pressed="${sel.includes(d)}">${DIAS[d].slice(0,3)}</button>`).join('')}
+$('tDias').addEventListener('click',e=>{const b=e.target.closest('button[data-d]');if(!b)return;b.classList.toggle('on');b.setAttribute('aria-pressed',b.classList.contains('on'));$('sTaq').className='saved';$('sTaq').textContent='Dale "Guardar datos" para aplicar'});
 function drawMenu(){
   $('lista').innerHTML=prods.map((p,k)=>`
   <div class="card p ${p.disponible?'':'off'}" data-k="${k}">
@@ -518,7 +574,7 @@ $('lista').addEventListener('click',async e=>{
 $('bNuevo').addEventListener('click',()=>{prods.push({nombre:'',categoria:prods.at(-1)?.categoria||'Tacos',precio:'',descripcion:'',disponible:true,opciones:false,plancha:true});drawMenu();$('n'+(prods.length-1)).focus()});
 $('bTaq').addEventListener('click',async()=>{
   $('sTaq').className='saved';$('sTaq').textContent='Guardando…';
-  try{[taq]=await rest('taquerias?id=eq.'+taq.id,{method:'PATCH',headers:REP,body:JSON.stringify({nombre:$('tNom').value.trim(),whatsapp:$('tWa').value.replace(/\D/g,'')||null,tacos_por_min:+$('tTpm').value.replace(/[^\d.]/g,'')||3,espera_base:parseInt($('tBase').value)||0})});$('titulo').textContent=taq.nombre;$('sTaq').textContent='Guardado ✓'}
+  try{[taq]=await rest('taquerias?id=eq.'+taq.id,{method:'PATCH',headers:REP,body:JSON.stringify({nombre:$('tNom').value.trim(),whatsapp:$('tWa').value.replace(/\D/g,'')||null,tacos_por_min:+$('tTpm').value.replace(/[^\d.]/g,'')||3,espera_base:parseInt($('tBase').value)||0,hora_corte:+$('tCorte').value,dias_descanso:[...document.querySelectorAll('#tDias button.on')].map(b=>+b.dataset.d),abre:$('tAbre').value||null,cierra:$('tCierra').value||null})});$('titulo').textContent=taq.nombre;$('sTaq').textContent='Guardado ✓'}
   catch(err){$('sTaq').className='saved err';$('sTaq').textContent=err.message}
 });
 

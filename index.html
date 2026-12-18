@@ -108,6 +108,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
     <div id="lines"></div>
     <div class="total"><span>Total</span><span id="total">$0</span></div>
     <p class="espera" id="espera" hidden></p>
+    <p class="espera" id="cerrado" hidden style="background:var(--pink);color:#fff"></p>
     <p class="hint" id="envioTxt" hidden>Más envío. El costo lo define el repartidor según tu zona.</p>
 
     <label for="nombre">Tu nombre</label>
@@ -195,7 +196,8 @@ async function load(){
   try{
     const [t]=await sb('taquerias?select=*&slug=eq.'+encodeURIComponent(SLUG));
     if(!t)throw new Error('No existe la taquería '+SLUG);
-    TAQ=t;loadEspera();setInterval(loadEspera,60000);
+    TAQ=t;loadEspera();setInterval(loadEspera,60000);setInterval(render,60000);
+    if(t.abre&&t.cierra)document.querySelector('header p').textContent='Horario: '+h12(t.abre)+' a '+h12(t.cierra)+((t.dias_descanso||[]).length?' · descansamos '+t.dias_descanso.map(x=>DIAS[x]).join(' y '):'')+' · Arma tu pedido y mándalo por WhatsApp';
     document.querySelector('header h1').textContent=t.nombre;document.title=t.nombre;
     document.querySelector('.demo').hidden=true;
     if(t.whatsapp&&!$('tel').value)$('tel').value=t.whatsapp;
@@ -207,7 +209,29 @@ async function load(){
   }catch(e){console.log('No se pudo leer la base',e)}
   build();
 }
+const h12=t=>{const[h,m]=t.split(':').map(Number);return new Date(2000,0,1,h,m).toLocaleTimeString('es-MX',{hour:'numeric',minute:'2-digit'})};
+const mins=t=>{const[h,m]=t.split(':').map(Number);return h*60+m};
+const DIAS=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+const corte=()=>(+TAQ.hora_corte||0)*3600000;
+const turnoHoy=()=>{const d=new Date(Date.now()-corte());return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const diaTurno=()=>new Date(Date.now()-corte()).getDay();
+function abierto(){if(!TAQ)return true;return TAQ.abierto_turno===turnoHoy()}
+function proxima(){
+  const desc=TAQ.dias_descanso||[],hoy=diaTurno();
+  for(let k=1;k<8;k++){const dia=(hoy+k)%7;if(desc.includes(dia))continue;
+    return `Abrimos ${k===1?'mañana':'el '+DIAS[dia]}`+(TAQ.abre?` a las ${h12(TAQ.abre)}`:'');}
+  return '';
+}
+function motivo(){
+  const h=turnoHoy(),desc=(TAQ.dias_descanso||[]).includes(diaTurno());
+  if(TAQ.no_abre_turno===h)return 'Hoy no abrimos. '+proxima();
+  if(desc)return 'Hoy descansamos. '+proxima();
+  const d=new Date(),n=d.getHours()*60+d.getMinutes();
+  if(TAQ.abre&&n<mins(TAQ.abre)&&d.getHours()>=(+TAQ.hora_corte||0))return `Aún no abrimos. Abrimos hoy a las ${h12(TAQ.abre)}`;
+  return 'Aún no estamos recibiendo pedidos. Vuelve en un ratito.';
+}
 async function loadEspera(){
+  try{const [t]=await sb('taquerias?select=abierto_turno,no_abre_turno,hora_corte,abre,cierra,dias_descanso&slug=eq.'+encodeURIComponent(SLUG));if(t){Object.assign(TAQ,t);render()}}catch(e){}
   try{const r=await fetch(SB_URL+'/rest/v1/rpc/espera_minutos',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({p_slug:SLUG})});
     if(!r.ok)return;const j=await r.json();if(!j)return;ESPERA=j.minutos;
     $('espera').hidden=false;$('espera').textContent=`Tiempo de espera aprox: ${j.minutos} min`;render();
@@ -280,11 +304,12 @@ function render(){
   $('preview').textContent=msg;
 
   const tel=$('tel').value.replace(/\D/g,'');
-  const ok=plates.length&&nombre&&(modo!=='domicilio'||dir);
+  const open=abierto();$('cerrado').hidden=open;if(!open)$('cerrado').textContent=motivo();$('espera').hidden=!open||ESPERA==null;
+  const ok=open&&plates.length&&nombre&&(modo!=='domicilio'||dir);
   const send=$('send');
   send.href=(tel?`https://wa.me/${tel}`:'https://wa.me/')+'?text='+encodeURIComponent(msg);
   send.classList.toggle('off',!ok);send.setAttribute('aria-disabled',!ok);
-  $('hint').textContent=ci.length?'Tienes un plato sin agregar; dale "Agregar plato" abajo.':
+  $('hint').textContent=!open?'Puedes armar tu pedido, pero solo se puede mandar cuando estemos abiertos.':ci.length?'Tienes un plato sin agregar; dale "Agregar plato" abajo.':
     ok?'Se abre WhatsApp con el mensaje escrito; solo le das enviar.':
     !plates.length?'Arma un plato y agrégalo al pedido.':!nombre?'Falta tu nombre.':'Falta la dirección.';
 }
