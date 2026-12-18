@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Panel de la taquería</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@600;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fffdf7,#16121a);--card:light-dark(#fff,#221c28);--ink:light-dark(#1d1320,#f6eef3);--mut:light-dark(#6b5d6e,#b9a9bb);--line:light-dark(#efe4ea,#3a2f3f);--pink:#e5197a;--yel:#ffd23f;--green:#1fa855;--red:#c62828}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;margin:0;overflow-x:clip}
+h1,h2{font-family:Rubik,system-ui,sans-serif;margin:0;line-height:1.1}
+.pad{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:860px;margin:0 auto}
+header{background:var(--pink);color:#fff;padding-top:calc(env(safe-area-inset-top,0px) + 1.4rem);padding-bottom:1.4rem}
+header .wrap{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header h1{font-size:clamp(26px,5vw,38px)}
+header button{background:#fff;color:var(--pink);border:0;border-radius:10px;height:40px;padding:0 14px;font:600 15px Inter,sans-serif;cursor:pointer}
+main{padding-block:24px 60px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:16px}
+label{display:block;font-size:14px;font-weight:600;margin:10px 0 4px}
+input,select{width:100%;font:16px Inter,sans-serif;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);height:44px}
+.btn{height:44px;border:0;border-radius:12px;padding:0 18px;font:800 16px Rubik,sans-serif;cursor:pointer;background:var(--green);color:#fff}
+.btn.alt{background:var(--yel);color:#1d1320}
+.btn:disabled{opacity:.5;cursor:default}
+.msg{font-size:14px;margin:10px 0 0;color:var(--mut)}
+.msg.err{color:var(--red)}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px}
+h2{font-size:22px;margin:24px 0 10px}
+.p{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1.3fr) 90px;gap:8px;align-items:end}
+.p .d{grid-column:1/3}
+.p .row{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:16px;align-items:center;margin-top:6px}
+.chk{display:flex;align-items:center;gap:8px;margin:0;font-weight:600;font-size:15px;min-height:44px;cursor:pointer}
+.chk input{width:22px;height:22px}
+.del{margin-left:auto;background:none;border:0;color:var(--red);font:600 14px Inter,sans-serif;cursor:pointer;min-height:44px}
+.saved{font-size:13px;color:var(--green)}
+.off{opacity:.55}
+@media(max-width:560px){.p{grid-template-columns:minmax(0,1fr) 90px}.p .cat{grid-column:1/-1}.p .d{grid-column:1/-1}.grid2{grid-template-columns:1fr}}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+</style>
+</head>
+<body>
+<header class="pad"><div class="wrap">
+  <h1 id="titulo">Panel de la taquería</h1>
+  <button type="button" id="salir" hidden>Cerrar sesión</button>
+</div></header>
+
+<main class="pad"><div class="wrap">
+
+  <section id="login" class="card" hidden>
+    <h2 style="margin-top:0">Entrar</h2>
+    <form id="fLogin">
+      <label for="email">Correo</label>
+      <input id="email" type="email" autocomplete="username" required>
+      <label for="pass">Contraseña</label>
+      <input id="pass" type="password" autocomplete="current-password" required>
+      <p><button class="btn" id="bLogin">Entrar</button></p>
+      <p class="msg" id="mLogin"></p>
+    </form>
+  </section>
+
+  <section id="app" hidden>
+    <div class="card">
+      <div class="grid2">
+        <div><label for="tNom">Nombre de la taquería</label><input id="tNom"></div>
+        <div><label for="tWa">WhatsApp para pedidos (52 + 10 dígitos)</label><input id="tWa" inputmode="numeric"></div>
+      </div>
+      <p><button class="btn alt" type="button" id="bTaq">Guardar datos</button> <span class="saved" id="sTaq"></span></p>
+      <p class="msg">Link de tu menú: <a id="link" href="#" target="_blank" rel="noopener"></a></p>
+    </div>
+
+    <h2>Productos</h2>
+    <p class="msg" style="margin-top:-4px">Cambia lo que quieras y dale "Guardar" en ese producto. Desmarca "Disponible" si se acabó.</p>
+    <div id="lista"></div>
+    <p><button class="btn alt" type="button" id="bNuevo">+ Agregar producto</button></p>
+    <p class="msg" id="mApp"></p>
+  </section>
+
+</div></main>
+
+<script>{
+const SB_URL='https://uubxakmpmiekwwfzmvga.supabase.co';
+const SB_KEY='sb_publishable_NNha64bwrEUW943iRsXlSg_gFYRNA6f';
+const $=s=>document.getElementById(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let ses=null,taq=null,prods=[];
+try{ses=JSON.parse(localStorage.getItem('panelSes')||'null')}catch(e){}
+const keep=()=>{try{ses?localStorage.setItem('panelSes',JSON.stringify(ses)):localStorage.removeItem('panelSes')}catch(e){}};
+
+async function api(path,opt={}){
+  const r=await fetch(SB_URL+path,{...opt,headers:{apikey:SB_KEY,Authorization:'Bearer '+(ses?.access_token||SB_KEY),'Content-Type':'application/json',...(opt.headers||{})}});
+  if(r.status===401){logout('Tu sesión expiró, vuelve a entrar.');throw new Error('401')}
+  const t=await r.text();const j=t?JSON.parse(t):null;
+  if(!r.ok)throw new Error(j?.msg||j?.message||j?.error_description||('Error '+r.status));
+  return j;
+}
+const rest=(p,o)=>api('/rest/v1/'+p,o);
+
+$('fLogin').addEventListener('submit',async e=>{
+  e.preventDefault();$('bLogin').disabled=true;$('mLogin').className='msg';$('mLogin').textContent='Entrando…';
+  try{
+    ses=await api('/auth/v1/token?grant_type=password',{method:'POST',body:JSON.stringify({email:$('email').value.trim(),password:$('pass').value})});
+    keep();$('pass').value='';await start();
+  }catch(err){ses=null;$('mLogin').className='msg err';$('mLogin').textContent='No se pudo entrar: revisa tu correo y contraseña.'}
+  $('bLogin').disabled=false;
+});
+$('salir').addEventListener('click',()=>logout(''));
+function logout(m){ses=null;keep();$('app').hidden=true;$('salir').hidden=true;$('login').hidden=false;$('titulo').textContent='Panel de la taquería';$('mLogin').className='msg err';$('mLogin').textContent=m}
+
+async function start(){
+  if(!ses){logout('');return}
+  try{
+    const uid=ses.user?.id;
+    const [t]=await rest('taquerias?select=*&owner=eq.'+uid);
+    if(!t){$('login').hidden=false;$('mLogin').className='msg err';$('mLogin').textContent='Tu usuario no tiene taquería asignada todavía.';return}
+    taq=t;
+    $('login').hidden=true;$('app').hidden=false;$('salir').hidden=false;
+    $('titulo').textContent=t.nombre;$('tNom').value=t.nombre||'';$('tWa').value=t.whatsapp||'';
+    const url=new URL('./?t='+encodeURIComponent(t.slug),location.href).href;
+    $('link').href=url;$('link').textContent=url;
+    prods=await rest('productos?select=*&order=orden,id&taqueria_id=eq.'+t.id);
+    draw();
+  }catch(err){if(err.message!=='401'){$('mLogin').textContent=err.message}}
+}
+
+function draw(){
+  $('lista').innerHTML=prods.map((p,k)=>`
+  <div class="card p ${p.disponible?'':'off'}" data-k="${k}">
+    <div><label for="n${k}">Producto</label><input id="n${k}" data-f="nombre" value="${esc(p.nombre)}"></div>
+    <div class="cat"><label for="c${k}">Categoría</label><input id="c${k}" data-f="categoria" value="${esc(p.categoria)}" list="cats"></div>
+    <div><label for="p${k}">Precio</label><input id="p${k}" data-f="precio" inputmode="decimal" value="${esc(p.precio)}"></div>
+    <div class="d"><label for="d${k}">Descripción</label><input id="d${k}" data-f="descripcion" value="${esc(p.descripcion)}"></div>
+    <div class="row">
+      <label class="chk"><input type="checkbox" data-f="disponible" ${p.disponible?'checked':''}>Disponible</label>
+      <label class="chk"><input type="checkbox" data-f="opciones" ${p.opciones?'checked':''}>Con todo / sin verdura</label>
+      <button class="btn" type="button" data-a="guardar">Guardar</button>
+      <span class="saved"></span>
+      <button class="del" type="button" data-a="borrar">Borrar</button>
+    </div>
+  </div>`).join('')+`<datalist id="cats">${[...new Set(prods.map(p=>p.categoria))].map(c=>`<option value="${esc(c)}">`).join('')}</datalist>`;
+}
+
+const read=el=>{const o={};el.querySelectorAll('[data-f]').forEach(i=>{o[i.dataset.f]=i.type==='checkbox'?i.checked:i.value.trim()});o.precio=+String(o.precio).replace(/[^\d.]/g,'')||0;o.descripcion=o.descripcion||null;return o};
+
+$('lista').addEventListener('click',async e=>{
+  const b=e.target.closest('button[data-a]');if(!b)return;
+  const card=b.closest('[data-k]'),k=+card.dataset.k,p=prods[k],ok=card.querySelector('.saved');
+  if(b.dataset.a==='guardar'){
+    const d=read(card);if(!d.nombre||!d.categoria){ok.style.color='var(--red)';ok.textContent='Falta nombre o categoría';return}
+    b.disabled=true;ok.style.color='';ok.textContent='Guardando…';
+    try{
+      if(p.id){[prods[k]]=await rest('productos?id=eq.'+p.id,{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify(d)})}
+      else{[prods[k]]=await rest('productos',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify({...d,taqueria_id:taq.id,orden:prods.length})})}
+      card.classList.toggle('off',!d.disponible);ok.textContent='Guardado ✓';
+    }catch(err){ok.style.color='var(--red)';ok.textContent=err.message}
+    b.disabled=false;
+  }else{
+    if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='¿Seguro? Toca otra vez';setTimeout(()=>{b.dataset.c='';b.textContent='Borrar'},4000);return}
+    try{if(p.id)await rest('productos?id=eq.'+p.id,{method:'DELETE'});prods.splice(k,1);draw()}
+    catch(err){ok.style.color='var(--red)';ok.textContent=err.message}
+  }
+});
+$('bNuevo').addEventListener('click',()=>{
+  prods.push({nombre:'',categoria:prods.at(-1)?.categoria||'Tacos',precio:'',descripcion:'',disponible:true,opciones:false});
+  draw();$('n'+(prods.length-1)).focus();
+});
+$('bTaq').addEventListener('click',async()=>{
+  $('sTaq').textContent='Guardando…';$('sTaq').style.color='';
+  try{[taq]=await rest('taquerias?id=eq.'+taq.id,{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify({nombre:$('tNom').value.trim(),whatsapp:$('tWa').value.replace(/\D/g,'')||null})});
+    $('titulo').textContent=taq.nombre;$('sTaq').textContent='Guardado ✓'}
+  catch(err){$('sTaq').style.color='var(--red)';$('sTaq').textContent=err.message}
+});
+
+start();
+}</script>
+</body>
+</html>
