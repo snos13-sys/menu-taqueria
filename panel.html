@@ -329,9 +329,10 @@ body.emp [data-t=hist],body.emp [data-t=menu],body.emp [data-t=cuenta],body.emp 
         <div><label for="tAbre">Abre a las</label><input id="tAbre" type="time"></div>
         <div><label for="tCierra">Cierra a las</label><input id="tCierra" type="time"></div>
         <div style="grid-column:1/-1"><label>Días de descanso</label><div class="chips dias" id="tDias"></div></div>
+        <div style="grid-column:1/-1"><label class="chk"><input type="checkbox" id="tAuto">Abrir y cerrar solo con este horario</label></div>
         <div><label for="tCorte">Hora de corte del día (el Historial cuenta desde aquí)</label><select id="tCorte"></select></div>
       </div>
-      <p class="msg">El cliente ve tu horario en el menú. Para recibir pedidos, cada turno le das "Abrir" arriba.</p>
+      <p class="msg">Con la casilla prendida, el menú se abre y se cierra solo a esas horas. Aun así puedes abrir antes o cerrar antes con el botón de arriba. Si la dejas apagada, cada turno le das "Abrir" a mano.</p>
 
       <h3>Entregas</h3>
       <div style="display:flex;gap:18px;flex-wrap:wrap"><label class="chk"><input type="checkbox" checked disabled>Para recoger</label><label class="chk"><input type="checkbox" id="tDom">A domicilio</label></div>
@@ -474,7 +475,7 @@ async function start(){
 function llenarCuenta(t){
   $('tNom').value=t.nombre||'';$('tWa').value=t.whatsapp||'';$('tTpm').value=t.tacos_por_min??3;$('tBase').value=t.espera_base??5;
   $('tCorte').innerHTML=Array.from({length:24},(_,h)=>`<option value="${h}">${h===0?'12 a.m. (medianoche)':h<12?h+' a.m.':h===12?'12 p.m.':(h-12)+' p.m.'}</option>`).join('');$('tCorte').value=t.hora_corte??6;
-  $('tAbre').value=(t.abre||'').slice(0,5);$('tCierra').value=(t.cierra||'').slice(0,5);drawDias(t.dias_descanso||[]);
+  $('tAuto').checked=!!t.abre_auto;$('tAbre').value=(t.abre||'').slice(0,5);$('tCierra').value=(t.cierra||'').slice(0,5);drawDias(t.dias_descanso||[]);
   $('tDom').checked=t.acepta_domicilio!==false;$('tEnvio').value=t.costo_envio??'';
   $('tEf').checked=t.acepta_efectivo!==false;$('tTr').checked=!!t.acepta_transferencia;$('tDatos').value=t.datos_transferencia||'';$('tDatosBox').hidden=!$('tTr').checked;
   $('tTicket').value=String(t.ticket_mm||58);
@@ -490,14 +491,35 @@ const inicioTurno=str=>{const[y,m,d]=str.split('-').map(Number);return new Date(
 const pTurno=p=>p.turno||turnoDe(p.creado);
 
 /* ---------- Abierto / cerrado ---------- */
+function estaAbierto(t){
+  const hc=+t.hora_corte||0,hoy=turnoHoy(),rel=d=>((d.getHours()*60+d.getMinutes())-hc*60+1440)%1440;
+  if(t.no_abre_turno===hoy)return false;
+  const mm=x=>{const[h,m]=String(x).split(':').map(Number);return((h*60+m)-hc*60+1440)%1440};
+  const tiene=!!(t.abre&&t.cierra),mA=tiene?mm(t.abre):0,mC=tiene?mm(t.cierra):0,mAhora=rel(new Date());
+  if(t.abierto_turno===hoy){
+    if(!t.abre_auto||!tiene||mAhora<mC)return true;          // abierto a mano
+    return rel(t.abierto_desde?new Date(t.abierto_desde):new Date())>=mC; // abrió después de la hora: hasta el corte
+  }
+  if(!t.abre_auto||!tiene||t.cerrado_turno===hoy)return false;
+  if((t.dias_descanso||[]).includes(diaTurno()))return false;
+  return mAhora>=mA&&mAhora<mC;
+}
+function fasesHorario(t){const hc=+t.hora_corte||0,rel=d=>((d.getHours()*60+d.getMinutes())-hc*60+1440)%1440,mm=x=>{const[h,m]=String(x).split(':').map(Number);return((h*60+m)-hc*60+1440)%1440};
+  if(!t.abre||!t.cierra)return '';const a=rel(new Date());return a<mm(t.abre)?'antes':a>=mm(t.cierra)?'despues':'dentro'}
 function drawAbierto(){
   const h=turnoHoy(),b=$('bAbierto'),n=$('bHoyNo');
   const desc=(taq.dias_descanso||[]).includes(diaTurno()),e=$('estado');e.hidden=false;
   if(taq.no_abre_turno===h){e.className='estado hoyno';e.innerHTML='HOY NO ABRIMOS<small>Los clientes no pueden mandar pedidos en este turno</small>'}
-  else if(taq.abierto_turno===h){e.className='estado ok';e.textContent='● Abierto · recibiendo pedidos'}
-  else{e.className='estado cerrado';e.innerHTML=(desc?'CERRADO · DÍA DE DESCANSO':'CERRADO')+'<small>Los clientes ven el menú pero no pueden mandar pedidos.'+(esDueno()?' Toca "Abrir" cuando estés listo.':'')+'</small>'}
+  const abierto=estaAbierto(taq),auto=taq.abre_auto&&taq.abre&&taq.cierra,fase=fasesHorario(taq),hh=x=>{const[a,m]=String(x).split(':').map(Number);return new Date(2000,0,1,a,m).toLocaleTimeString('es-MX',{hour:'numeric',minute:'2-digit'})};
+  if(taq.no_abre_turno===h){}
+  else if(abierto){e.className='estado ok';e.textContent='● Abierto · recibiendo pedidos'+(auto&&taq.abierto_turno!==h?' · cierra solo a las '+hh(taq.cierra):'')}
+  else{let sub='Los clientes ven el menú pero no pueden mandar pedidos.';
+    if(auto&&!desc&&taq.cerrado_turno!==h&&fase==='antes')sub=`Abre solo a las ${hh(taq.abre)}`+(esDueno()?' · si quieres abrir antes, toca "Abrir".':'');
+    else if(taq.cerrado_turno===h)sub='Lo cerraste a mano en este turno.'+(esDueno()?' Toca "Abrir" para volver a recibir pedidos.':'');
+    else if(esDueno())sub+=' Toca "Abrir" cuando estés listo.';
+    e.className='estado cerrado';e.innerHTML=(desc?'CERRADO · DÍA DE DESCANSO':'CERRADO')+'<small>'+esc(sub)+'</small>'}
   if(taq.no_abre_turno===h){b.className='abre no';b.textContent='Hoy no abrimos';n.hidden=false;n.textContent='Deshacer';return}
-  if(taq.abierto_turno===h){b.className='abre';b.textContent='● Abierto · recibiendo pedidos';n.hidden=true;return}
+  if(abierto){b.className='abre';b.textContent='● Abierto · recibiendo pedidos';n.hidden=true;return}
   b.className='abre go';b.textContent=desc?'Hoy descansas · abrir de todos modos':'Abrir y recibir pedidos';n.hidden=desc;n.textContent='Hoy no trabajamos';
 }
 async function setTaq(d){try{[taq]=await rest('taquerias?id=eq.'+taq.id,{method:'PATCH',headers:REP,body:JSON.stringify(d)});drawAbierto()}catch(err){$('bAbierto').textContent=err.message}}
@@ -511,14 +533,14 @@ const avisar=(t,sub)=>new Promise(res=>{const d=$('dlg');$('dlgTxt').textContent
 $('bAbierto').addEventListener('click',async()=>{
   if(!esDueno())return;const h=turnoHoy();
   if(taq.no_abre_turno===h)return;
-  if(taq.abierto_turno===h){if(await confirmar('¿Dejar de recibir pedidos?','Los clientes verán que no estás recibiendo pedidos. Los que ya tienes siguen en "En curso".','Sí, dejar de recibir',true))setTaq({abierto_turno:null});return}
+  if(estaAbierto(taq)){if(await confirmar('¿Dejar de recibir pedidos?','Los clientes verán que no estás recibiendo pedidos. Los que ya tienes siguen en "En curso".'+(taq.abre_auto?' No se vuelve a abrir solo en este turno.':''),'Sí, dejar de recibir',true))setTaq({abierto_turno:null,abierto_desde:null,cerrado_turno:h});return}
   const desc=(taq.dias_descanso||[]).includes(diaTurno());
-  if(await confirmar(desc?'Hoy es tu día de descanso. ¿Abrir de todos modos?':'¿Abrir y empezar a recibir pedidos?','Los clientes ya podrán mandar pedidos por el menú.','Sí, abrir'))setTaq({abierto_turno:h,no_abre_turno:null});
+  if(await confirmar(desc?'Hoy es tu día de descanso. ¿Abrir de todos modos?':'¿Abrir y empezar a recibir pedidos?','Los clientes ya podrán mandar pedidos por el menú.','Sí, abrir'))setTaq({abierto_turno:h,abierto_desde:new Date().toISOString(),no_abre_turno:null,cerrado_turno:null});
 });
 $('bHoyNo').addEventListener('click',async()=>{
   if(!esDueno())return;const h=turnoHoy();
   if(taq.no_abre_turno===h){if(await confirmar('¿Quitar "Hoy no trabajamos"?','Podrás abrir y recibir pedidos hoy.','Sí, quitar'))setTaq({no_abre_turno:null});return}
-  if(await confirmar('¿Hoy no trabajas?','Los clientes verán "Hoy no abrimos" y no podrán mandar pedidos en todo el turno.','Sí, hoy no abro',true))setTaq({no_abre_turno:h,abierto_turno:null});
+  if(await confirmar('¿Hoy no trabajas?','Los clientes verán "Hoy no abrimos" y no podrán mandar pedidos en todo el turno.','Sí, hoy no abro',true))setTaq({no_abre_turno:h,abierto_turno:null,abierto_desde:null});
 });
 setInterval(()=>{if(taq)drawAbierto()},60000);
 
@@ -534,8 +556,10 @@ function show(t){if(!esDueno()&&!['curso','orden'].includes(t))t='curso';tab=t;d
 function beep(){try{const a=new (window.AudioContext||window.webkitAudioContext)();[0,.25].forEach(s=>{const o=a.createOscillator(),g=a.createGain();o.frequency.value=880;o.connect(g);g.connect(a.destination);g.gain.setValueAtTime(.3,a.currentTime+s);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+s+.2);o.start(a.currentTime+s);o.stop(a.currentTime+s+.2)})}catch(e){}}
 let cobrando=null,grupos={cocina:[],cobrar:[],anterior:[]};
 const quien=()=>miNombre;
+let nPoll=0;
 async function poll(){
   try{
+    if(++nPoll%6===0){const [t2]=await rest('taquerias?select=*&id=eq.'+taq.id);if(t2){taq=t2;drawAbierto()}}
     activos=await rest(`pedidos?select=*&taqueria_id=eq.${taq.id}&estado=in.(confirmar,pago,nuevo,plancha,listo)&order=creado`);
     const hoy=turnoHoy();
     // Al cambiar de turno: lo que nunca se empezó ni se pagó se cancela solo
@@ -1062,9 +1086,10 @@ $('lista').addEventListener('click',async e=>{
 $('bNuevo').addEventListener('click',()=>{prods.push({nombre:'',categoria:prods.at(-1)?.categoria||'Tacos',precio:'',descripcion:'',disponible:true,opciones:false,plancha:true});drawMenu();$('n'+(prods.length-1)).focus()});
 $('bTaq').addEventListener('click',async()=>{
   if(!$('tEf').checked&&!$('tTr').checked){$('sTaq').className='saved err';$('sTaq').textContent='Escoge al menos una forma de pago';return}
+  if($('tAuto').checked&&(!$('tAbre').value||!$('tCierra').value)){$('sTaq').className='saved err';$('sTaq').textContent='Para abrir solo, pon la hora en que abres y en que cierras';return}
   $('sTaq').className='saved';$('sTaq').textContent='Guardando…';
   const env=$('tEnvio').value.replace(/[^\d.]/g,'');
-  try{[taq]=await rest('taquerias?id=eq.'+taq.id,{method:'PATCH',headers:REP,body:JSON.stringify({nombre:$('tNom').value.trim(),whatsapp:$('tWa').value.replace(/\D/g,'')||null,tacos_por_min:+$('tTpm').value.replace(/[^\d.]/g,'')||3,espera_base:parseInt($('tBase').value)||0,hora_corte:+$('tCorte').value,acepta_domicilio:$('tDom').checked,costo_envio:env?+env:null,acepta_efectivo:$('tEf').checked,acepta_transferencia:$('tTr').checked,datos_transferencia:$('tDatos').value.trim()||null,dias_descanso:[...document.querySelectorAll('#tDias button.on')].map(b=>+b.dataset.d),abre:$('tAbre').value||null,cierra:$('tCierra').value||null,ticket_mm:+$('tTicket').value})});$('titulo').textContent=taq.nombre;$('sTaq').textContent='Guardado ✓'}
+  try{[taq]=await rest('taquerias?id=eq.'+taq.id,{method:'PATCH',headers:REP,body:JSON.stringify({nombre:$('tNom').value.trim(),whatsapp:$('tWa').value.replace(/\D/g,'')||null,tacos_por_min:+$('tTpm').value.replace(/[^\d.]/g,'')||3,espera_base:parseInt($('tBase').value)||0,hora_corte:+$('tCorte').value,acepta_domicilio:$('tDom').checked,costo_envio:env?+env:null,acepta_efectivo:$('tEf').checked,acepta_transferencia:$('tTr').checked,datos_transferencia:$('tDatos').value.trim()||null,dias_descanso:[...document.querySelectorAll('#tDias button.on')].map(b=>+b.dataset.d),abre_auto:$('tAuto').checked,abre:$('tAbre').value||null,cierra:$('tCierra').value||null,ticket_mm:+$('tTicket').value})});$('titulo').textContent=taq.nombre;$('sTaq').textContent='Guardado ✓'}
   catch(err){$('sTaq').className='saved err';$('sTaq').textContent=err.message}
 });
 

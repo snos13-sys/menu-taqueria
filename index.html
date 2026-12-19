@@ -253,7 +253,22 @@ const DIAS=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'
 const corte=()=>(+TAQ.hora_corte||0)*3600000;
 const turnoHoy=()=>{const d=new Date(Date.now()-corte());return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const diaTurno=()=>new Date(Date.now()-corte()).getDay();
-function abierto(){if(!TAQ)return true;return TAQ.abierto_turno===turnoHoy()}
+function estaAbierto(t){
+  const hc=+t.hora_corte||0,hoy=turnoHoy(),rel=d=>((d.getHours()*60+d.getMinutes())-hc*60+1440)%1440;
+  if(t.no_abre_turno===hoy)return false;
+  const mm=x=>{const[h,m]=String(x).split(':').map(Number);return((h*60+m)-hc*60+1440)%1440};
+  const tiene=!!(t.abre&&t.cierra),mA=tiene?mm(t.abre):0,mC=tiene?mm(t.cierra):0,mAhora=rel(new Date());
+  if(t.abierto_turno===hoy){
+    if(!t.abre_auto||!tiene||mAhora<mC)return true;          // abierto a mano
+    return rel(t.abierto_desde?new Date(t.abierto_desde):new Date())>=mC; // abrió después de la hora: hasta el corte
+  }
+  if(!t.abre_auto||!tiene||t.cerrado_turno===hoy)return false;
+  if((t.dias_descanso||[]).includes(diaTurno()))return false;
+  return mAhora>=mA&&mAhora<mC;
+}
+function fasesHorario(t){const hc=+t.hora_corte||0,rel=d=>((d.getHours()*60+d.getMinutes())-hc*60+1440)%1440,mm=x=>{const[h,m]=String(x).split(':').map(Number);return((h*60+m)-hc*60+1440)%1440};
+  if(!t.abre||!t.cierra)return '';const a=rel(new Date());return a<mm(t.abre)?'antes':a>=mm(t.cierra)?'despues':'dentro'}
+function abierto(){if(!TAQ)return true;return estaAbierto(TAQ)}
 function proxima(){
   const desc=TAQ.dias_descanso||[],hoy=diaTurno();
   for(let k=1;k<8;k++){const dia=(hoy+k)%7;if(desc.includes(dia))continue;
@@ -263,13 +278,14 @@ function proxima(){
 function motivo(){
   const h=turnoHoy(),desc=(TAQ.dias_descanso||[]).includes(diaTurno());
   if(TAQ.no_abre_turno===h)return 'Hoy no abrimos. '+proxima();
+  if(TAQ.cerrado_turno===h||(TAQ.abre_auto&&fasesHorario(TAQ)==='despues'))return 'Ya cerramos por hoy. '+proxima();
   if(desc)return 'Hoy descansamos. '+proxima();
   const d=new Date(),n=d.getHours()*60+d.getMinutes();
-  if(TAQ.abre&&n<mins(TAQ.abre)&&d.getHours()>=(+TAQ.hora_corte||0))return `Aún no abrimos. Abrimos hoy a las ${h12(TAQ.abre)}`;
+  if(TAQ.abre&&fasesHorario(TAQ)==='antes')return `Aún no abrimos. Abrimos hoy a las ${h12(TAQ.abre)}`;
   return 'Aún no estamos recibiendo pedidos. Vuelve en un ratito.';
 }
 async function loadEspera(){
-  try{const [t]=await sb('taquerias?select=acepta_domicilio,costo_envio,acepta_efectivo,acepta_transferencia,datos_transferencia,abierto_turno,no_abre_turno,hora_corte,abre,cierra,dias_descanso&slug=eq.'+encodeURIComponent(SLUG));if(t){Object.assign(TAQ,t);render()}}catch(e){}
+  try{const [t]=await sb('taquerias?select=abre_auto,cerrado_turno,abierto_desde,acepta_domicilio,costo_envio,acepta_efectivo,acepta_transferencia,datos_transferencia,abierto_turno,no_abre_turno,hora_corte,abre,cierra,dias_descanso&slug=eq.'+encodeURIComponent(SLUG));if(t){Object.assign(TAQ,t);render()}}catch(e){}
   try{const r=await fetch(SB_URL+'/rest/v1/rpc/espera_minutos',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({p_slug:SLUG})});
     if(!r.ok)return;const j=await r.json();if(!j)return;ESPERA=j.minutos;
     $('espera').hidden=false;$('espera').textContent=`Tiempo de espera aprox: ${j.minutos} min`;render();
