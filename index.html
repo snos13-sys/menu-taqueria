@@ -72,6 +72,13 @@ textarea{min-height:60px;resize:vertical}
 .franja small{display:block;font:600 14px Inter,sans-serif;margin-top:4px;opacity:.9}
 .trans{background:var(--card);border:2px dashed var(--line);border-radius:12px;padding:10px 12px;margin-top:10px}.trans pre{margin:6px 0;white-space:pre-wrap;font:600 15px Inter,sans-serif;background:none;border:0;padding:0}.trans button{height:40px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 14px Inter,sans-serif;padding:0 12px;cursor:pointer}
 .hint{font-size:13px;color:var(--mut);margin:8px 0 0}
+dialog{border:0;border-radius:20px;padding:22px;width:min(440px,calc(100vw - 24px));background:var(--card);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.4)}
+dialog::backdrop{background:rgba(20,10,20,.6)}
+.okn{font:800 44px Rubik,sans-serif;color:var(--pink);margin:4px 0}
+.okh{font:800 24px Rubik,sans-serif;margin:0}
+.wa{display:block;text-align:center;background:var(--green);color:#fff;text-decoration:none;font:800 19px Rubik,sans-serif;padding:16px;border-radius:14px;margin:14px 0 8px}
+.lnk{background:none;border:0;color:var(--mut);font:600 15px Inter,sans-serif;text-decoration:underline;cursor:pointer;min-height:44px;width:100%}
+.conc{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--bg);border-radius:10px;padding:8px 10px;margin-top:6px;font-weight:600}
 details{margin-top:14px;font-size:14px}
 summary{cursor:pointer;font-weight:600;min-height:32px}
 pre{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:13px;margin:8px 0 0}
@@ -114,6 +121,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
     <h2>Tu pedido</h2>
     <div id="lines"></div>
     <div class="total"><span>Total</span><span id="total">$0</span></div>
+    <p class="hint" id="envioCosto" hidden style="margin:-8px 0 10px"></p>
     <p class="espera" id="espera" hidden></p>
     <p class="espera" id="cerrado" hidden style="background:var(--pink);color:#fff"></p>
     <p class="hint" id="envioTxt" hidden>Más envío. El costo lo define el repartidor según tu zona.</p>
@@ -150,13 +158,13 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
       <b>Datos para transferir</b>
       <pre id="transDatos"></pre>
       <button type="button" id="copiar">Copiar datos</button>
-      <p class="hint" style="margin:6px 0 0">Cuando mandes el pedido, envía tu comprobante en el mismo chat de WhatsApp. Tu pedido se empieza a preparar cuando confirmemos el pago.</p>
+      <p class="hint" style="margin:6px 0 0">Al mandar tu pedido te damos su número para que lo pongas en el concepto de la transferencia. Luego envía tu comprobante por WhatsApp; tu pedido se empieza a preparar cuando confirmemos el pago.</p>
     </div>
 
     <label for="nota">Algo más (opcional)</label>
     <textarea id="nota" placeholder="Ej. salsas aparte, sin servilletas"></textarea>
 
-    <a class="send off" id="send" href="#" target="_blank" rel="noopener">Enviar pedido por WhatsApp</a>
+    <a class="send off" id="send" href="#" target="_blank" rel="noopener">Enviar pedido</a>
     <p class="hint" id="hint">Arma un plato y agrégalo al pedido.</p>
 
     <details>
@@ -171,6 +179,19 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
     </details>
   </aside>
 </div></main>
+
+<dialog id="okDlg">
+  <p class="okh">¡Pedido registrado!</p>
+  <p class="okn" id="okNum"></p>
+  <p id="okTxt" style="margin:0"></p>
+  <div id="okTrans" hidden style="margin-top:12px">
+    <b>Datos para transferir</b>
+    <pre id="okDatos" style="margin:6px 0;font:600 15px Inter,sans-serif;border:0;background:none;padding:0"></pre>
+    <div class="conc"><span>Concepto: <span id="okConc"></span></span><button type="button" class="lnk" id="okCopiar" style="width:auto;min-height:36px">Copiar</button></div>
+  </div>
+  <a class="wa" id="okWa" href="#" target="_blank" rel="noopener">Mandar por WhatsApp</a>
+  <button type="button" class="lnk" id="okCerrar">Hacer otro pedido</button>
+</dialog>
 
 <div class="bar" id="bar" hidden>
   <span id="barTxt"></span>
@@ -201,7 +222,7 @@ let M=[
   {id:'horchata',n:'Agua de horchata',d:'Medio litro',p:25},
   {id:'jamaica',n:'Agua de jamaica',d:'Medio litro',p:25}]}];
 const OPTS=['Con todo','Sin cebolla','Sin cilantro','Sin verdura','Solo carne'];
-let all=[],TAQ=null,ESPERA=null;
+let all=[],TAQ=null,ESPERA=null,msgFn=null,enviando=false;
 let cur={},plates=[],modo='recoger',pago='efectivo';
 const $=s=>document.getElementById(s);
 const money=n=>'$'+n.toLocaleString('es-MX');
@@ -221,7 +242,7 @@ async function load(){
     const rows=await sb('productos?select=*&disponible=eq.true&order=orden,id&taqueria_id=eq.'+t.id);
     const cats=[];
     rows.forEach(r=>{let c=cats.find(x=>x.cat==r.categoria);if(!c){c={cat:r.categoria,items:[]};cats.push(c)}
-      c.items.push({id:'p'+r.id,n:r.nombre,d:r.descripcion||'',p:+r.precio||0,opt:!!r.opciones,pl:r.plancha!==false})});
+      c.items.push({id:'p'+r.id,pid:r.id,cat:r.categoria,n:r.nombre,d:r.descripcion||'',p:+r.precio||0,opt:!!r.opciones,pl:r.plancha!==false})});
     if(cats.length)M=cats;
   }catch(e){console.log('No se pudo leer la base',e)}
   build();
@@ -248,7 +269,7 @@ function motivo(){
   return 'Aún no estamos recibiendo pedidos. Vuelve en un ratito.';
 }
 async function loadEspera(){
-  try{const [t]=await sb('taquerias?select=acepta_domicilio,acepta_efectivo,acepta_transferencia,datos_transferencia,abierto_turno,no_abre_turno,hora_corte,abre,cierra,dias_descanso&slug=eq.'+encodeURIComponent(SLUG));if(t){Object.assign(TAQ,t);render()}}catch(e){}
+  try{const [t]=await sb('taquerias?select=acepta_domicilio,costo_envio,acepta_efectivo,acepta_transferencia,datos_transferencia,abierto_turno,no_abre_turno,hora_corte,abre,cierra,dias_descanso&slug=eq.'+encodeURIComponent(SLUG));if(t){Object.assign(TAQ,t);render()}}catch(e){}
   try{const r=await fetch(SB_URL+'/rest/v1/rpc/espera_minutos',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({p_slug:SLUG})});
     if(!r.ok)return;const j=await r.json();if(!j)return;ESPERA=j.minutos;
     $('espera').hidden=false;$('espera').textContent=`Tiempo de espera aprox: ${j.minutos} min`;render();
@@ -275,7 +296,7 @@ $('menu').addEventListener('click',e=>{
 });
 $('agregar').addEventListener('click',()=>{
   const items=curItems();if(!items.length)return;
-  const hasOpt=items.some(x=>x.i.opt);
+  const hasOpt=items.some(x=>x.i.opt||x.i.pl);
   plates.push({nom:$('pNom').value.trim(),opt:hasOpt?$('pOpt').value:'',items});
   cur={};$('pNom').value='';$('pOpt').selectedIndex=0;render();
 });
@@ -284,6 +305,9 @@ $('lines').addEventListener('click',e=>{const b=e.target.closest('button[data-k]
 ['recoger','domicilio'].forEach(m=>$(m).addEventListener('click',()=>{modo=m;render();}));
 ['efectivo','transferencia'].forEach(m=>$(m).addEventListener('click',()=>{pago=m;render();}));
 ['nombre','telc','dir','ref','cambio','nota','tel'].forEach(id=>$(id).addEventListener('input',render));
+const GUARDA=['nombre','telc','dir','ref'];
+try{const g=JSON.parse(localStorage.getItem('miPedidoDatos')||'{}');GUARDA.forEach(k=>{if(g[k])$(k).value=g[k]})}catch(e){}
+const guardarDatos=()=>{try{const g={};GUARDA.forEach(k=>g[k]=$(k).value.trim());localStorage.setItem('miPedidoDatos',JSON.stringify(g))}catch(e){}};
 
 function render(){
   for(const i of all){const n=cur[i.id]||0;$('q-'+i.id).textContent=n;
@@ -298,11 +322,13 @@ function render(){
   else L.innerHTML=plates.map((p,k)=>`<div class="pl"><header><span>Plato ${k+1}${p.nom?' · '+esc(p.nom):''}${p.opt?' · '+esc(p.opt.toLowerCase()):''}</span><span>${money(sum(p.items))}</span></header>
     <ul>${p.items.map(x=>`<li><span>${x.n} ${esc(x.i.n)}</span><span>${money(x.n*x.i.p)}</span></li>`).join('')}</ul>
     <button type="button" data-k="${k}">Quitar plato</button></div>`).join('');
-  const total=plates.reduce((t,p)=>t+sum(p.items),0);
-  $('total').textContent=money(total);
+  const sub=plates.reduce((t,p)=>t+sum(p.items),0);
   const aD=!TAQ||TAQ.acepta_domicilio!==false;if(!aD)modo='recoger';$('domicilio').hidden=!aD;$('soloRecoger').hidden=aD;$('entregaSeg').style.gridTemplateColumns=aD?'':'1fr';
   $('recoger').classList.toggle('on',modo==='recoger');$('domicilio').classList.toggle('on',modo==='domicilio');
-  $('dirBox').hidden=modo!=='domicilio';$('envioTxt').hidden=modo!=='domicilio';
+  const envio=modo==='domicilio'&&+TAQ?.costo_envio>0?+TAQ.costo_envio:0,total=sub+envio;
+  $('total').textContent=money(total);
+  $('envioCosto').hidden=!envio;$('envioCosto').textContent=envio?`Pedido ${money(sub)} + envío ${money(envio)}`:'';
+  $('dirBox').hidden=modo!=='domicilio';$('envioTxt').hidden=modo!=='domicilio'||!!envio;
   $('efectivo').classList.toggle('on',pago==='efectivo');$('transferencia').classList.toggle('on',pago==='transferencia');
   const aE=!TAQ||TAQ.acepta_efectivo!==false,aT=!!TAQ&&!!TAQ.acepta_transferencia;
   if(!aT&&pago==='transferencia')pago='efectivo';if(!aE&&aT)pago='transferencia';
@@ -315,18 +341,20 @@ function render(){
   const nombre=$('nombre').value.trim(),dir=$('dir').value.trim(),ref=$('ref').value.trim(),nota=$('nota').value.trim();
   const cambio=+$('cambio').value.replace(/[^\d.]/g,'')||0;
   const pagoTxt=pago==='transferencia'?'Pago: transferencia (mando comprobante). Entiendo que el pedido se prepara cuando confirmen mi pago.':'Pago: efectivo'+(cambio?`, paga con ${money(cambio)}`:'');
-  const msg=['¡Hola! Quiero hacer un pedido 🌮',
+  const msgDe=num=>[`¡Hola! Quiero hacer un pedido 🌮`,...(num?[`*Pedido #${num}*`]:[]),
     ...plates.flatMap((p,k)=>['',`*Plato ${k+1}*${p.nom?' — '+p.nom:''}${p.opt?' ('+p.opt.toLowerCase()+')':''}`,
       ...p.items.map(x=>`• ${x.n} ${x.i.n} — ${money(x.n*x.i.p)}`)]),
     ...(ESPERA!=null?['',`Espera aprox: ${ESPERA} min`]:[]),
-    '',`*Total: ${money(total)}*`+(modo==='domicilio'?' + envío (lo define el repartidor)':''),'',
+    '',...(envio?[`Pedido: ${money(sub)}`,`Envío: ${money(envio)}`]:[]),`*Total: ${money(total)}*`+(modo==='domicilio'&&!envio?' + envío (lo define el repartidor)':''),'',
     `Nombre: ${nombre||'—'}`,
     ...(telc?[`Tel: ${telc}`]:[]),
     modo==='domicilio'?`A domicilio: ${dir||'—'}`:'Para recoger',
     ...(modo==='domicilio'&&ref?[`Referencia: ${ref}`]:[]),
     pagoTxt,
-    ...(nota?[`Nota: ${nota}`]:[])].join('\n');
-  $('preview').textContent=msg;
+    ...(nota?[`Nota: ${nota}`]:[]),
+    ...(num?['',`Pedido #${num} registrado. Si quieres cambiar algo, avísanos por aquí.`]:[])].join('\n');
+  const msg=msgDe(null);msgFn=msgDe;
+  $('preview').textContent=TAQ?msgDe('(se asigna al enviar)'):msg;
 
   const tel=$('tel').value.replace(/\D/g,'');
   const open=abierto();$('cerrado').hidden=open;if(!open)$('cerrado').textContent=motivo();$('franja').hidden=open;if(!open){const h=turnoHoy(),rojo=TAQ.no_abre_turno===h||(TAQ.dias_descanso||[]).includes(diaTurno());$('franja').className='franja pad'+(rojo?' rojo':'');$('franja').innerHTML='';const t=document.createElement('div');t.textContent='🔒 '+motivo();const sm=document.createElement('small');sm.textContent='Puedes ver el menú, pero ahorita no se pueden mandar pedidos.';$('franja').append(t,sm)}$('espera').hidden=!open||ESPERA==null;
@@ -335,20 +363,38 @@ function render(){
   send.href=(tel?`https://wa.me/${tel}`:'https://wa.me/')+'?text='+encodeURIComponent(msg);
   send.classList.toggle('off',!ok);send.setAttribute('aria-disabled',!ok);
   $('hint').textContent=!open?'Puedes armar tu pedido, pero solo se puede mandar cuando estemos abiertos.':ci.length?'Tienes un plato sin agregar; dale "Agregar plato" abajo.':
-    ok?'Se abre WhatsApp con el mensaje escrito; solo le das enviar.':
+    ok?(TAQ?'Te damos tu número de pedido y luego lo mandas por WhatsApp para confirmarlo.':'Se abre WhatsApp con el mensaje escrito; solo le das enviar.'):
     !plates.length?'Arma un plato y agrégalo al pedido.':!nombre?'Falta tu nombre.':!telOk?(telc?'El teléfono debe tener 10 dígitos.':'Falta tu teléfono.'):'Falta la dirección.';
 }
 $('copiar').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(TAQ.datos_transferencia);$('copiar').textContent='Copiado ✓'}catch(e){$('copiar').textContent='Cópialos a mano'}setTimeout(()=>$('copiar').textContent='Copiar datos',2500)});
-$('send').addEventListener('click',()=>{
-  if(!TAQ||$('send').classList.contains('off'))return;
-  const total=plates.reduce((t,p)=>t+sum(p.items),0);
-  const body={taqueria_id:TAQ.id,origen:'whatsapp',estado:pago==='transferencia'?'pago':'nuevo',cliente:$('nombre').value.trim()||null,telefono:$('telc').value.replace(/\D/g,'')||null,tipo:modo,
-    direccion:modo==='domicilio'?$('dir').value.trim()||null:null,referencia:modo==='domicilio'?$('ref').value.trim()||null:null,
-    pago,paga_con:pago==='efectivo'?(+$('cambio').value.replace(/[^\d.]/g,'')||null):null,nota:$('nota').value.trim()||null,
-    platos:plates.map(p=>({nom:p.nom,opt:p.opt,items:p.items.map(x=>({n:x.n,nombre:x.i.n,precio:x.i.p,t:x.i.pl!==undefined?x.i.pl:!/bebida/i.test(x.i.cat||'')}))})),total};
-  try{fetch(SB_URL+'/rest/v1/pedidos',{method:'POST',keepalive:true,headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify(body)})}catch(e){}
-  setTimeout(()=>{plates.length=0;render();$('hint').textContent=body.estado==='pago'?'¡Pedido enviado! Manda tu comprobante por WhatsApp para que lo empiecen a preparar.':'¡Pedido enviado! Ya le llegó a la taquería.'},800);
+$('send').addEventListener('click',async e=>{
+  if(!TAQ)return;              // modo demo sin base: abre WhatsApp directo
+  e.preventDefault();
+  if($('send').classList.contains('off')||enviando)return;
+  enviando=true;$('send').textContent='Enviando…';
+  const body={slug:SLUG,cliente:$('nombre').value.trim(),telefono:$('telc').value.replace(/\D/g,''),tipo:modo,
+    direccion:modo==='domicilio'?$('dir').value.trim():null,referencia:modo==='domicilio'?$('ref').value.trim():null,
+    pago,paga_con:pago==='efectivo'?$('cambio').value:null,nota:$('nota').value.trim()||null,
+    platos:plates.map(p=>({nom:p.nom,opt:p.opt,items:p.items.map(x=>({pid:x.i.pid,n:x.n}))}))};
+  try{
+    const r=await fetch(SB_URL+'/rest/v1/rpc/crear_pedido',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({p:body})});
+    const j=await r.json().catch(()=>null);
+    if(!r.ok)throw new Error(j?.message||'No se pudo mandar el pedido');
+    const num=j.numero,tel=$('tel').value.replace(/\D/g,'');
+    const txt=msgFn(num);
+    $('okNum').textContent='#'+num;
+    $('okWa').href=(tel?`https://wa.me/${tel}`:'https://wa.me/')+'?text='+encodeURIComponent(txt);
+    const tr=pago==='transferencia';
+    $('okTxt').textContent=tr?'Haz tu transferencia y manda el pedido con tu comprobante por WhatsApp. Lo preparamos en cuanto confirmemos el pago.':'Ahora mándalo por WhatsApp para confirmarlo. Sin ese mensaje no lo podemos preparar.';
+    $('okTrans').hidden=!tr;
+    if(tr){$('okDatos').textContent=TAQ.datos_transferencia||'';$('okConc').textContent=`Pedido ${num} ${body.cliente}`.trim()}
+    guardarDatos();plates.length=0;cur={};$('nota').value='';$('cambio').value='';render();
+    $('okDlg').showModal();
+  }catch(err){$('hint').textContent=err.message}
+  enviando=false;$('send').textContent='Enviar pedido';
 });
+$('okCerrar').addEventListener('click',()=>$('okDlg').close());
+$('okCopiar').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('okConc').textContent);$('okCopiar').textContent='Copiado ✓'}catch(e){$('okCopiar').textContent='Cópialo a mano'}setTimeout(()=>$('okCopiar').textContent='Copiar',2500)});
 load();
 }</script>
 
