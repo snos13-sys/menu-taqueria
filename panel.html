@@ -161,6 +161,22 @@ img.thumb{border-style:solid}
 
 /* ---- v2 ---- */
 .cols{grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
+.porconf,.encocina{grid-column:1/-1}
+.porconf{background:color-mix(in srgb,var(--mut) 12%,transparent);border:1px dashed var(--line);border-radius:16px;padding:10px 12px 12px}
+.porconf h3,.encocina{margin:0 0 8px;font:800 17px Rubik,sans-serif;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.porconf h3 .n{background:var(--mut);color:#fff;border-radius:99px;padding:1px 9px;font-size:13px}
+.porconf h3 small{flex-basis:100%;font:500 13px Inter,sans-serif;color:var(--mut)}
+.porconf .cols{grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:10px}
+.porconf .ped{padding:10px;gap:5px;font-size:14px;border-top-width:5px}
+.porconf .ped .pl b,.porconf .ped .tot{font-size:15px}
+.porconf .ped .aviso{display:none}
+.porconf .ped .acts .btn{height:46px;font-size:16px}
+.porconf .ped .acts2 button{height:36px;font-size:13px;padding:0 9px}
+.encocina{margin-top:6px}
+.cgrp td{background:color-mix(in srgb,var(--pink) 14%,var(--card))!important;border-top:2px solid var(--pink)}
+.cgrp .dia{font:800 17px Rubik,sans-serif;display:inline-block}.cgrp .dia::first-letter{text-transform:uppercase}
+.cgrp small{display:block;font:500 12px Inter,sans-serif;color:var(--mut)}
+.cgrp b{font:800 18px Rubik,sans-serif}
 .ped.confirmar{--c:#8a7f8c}
 .ped.viejo{outline:3px solid var(--orange);outline-offset:-1px}
 .ped .viejoTag{font:800 12px Rubik,sans-serif;color:#1d1320;background:var(--orange);border-radius:99px;padding:2px 9px;align-self:flex-start}
@@ -309,7 +325,7 @@ body.rol-emp [data-t=hist],body.rol-emp [data-t=menu],body.rol-emp [data-t=cuent
     <div class="card tbl"><table><thead><tr><th>Hora</th><th>Pedido</th><th>Pago</th><th>Total</th><th>Estado</th><th></th></tr></thead><tbody id="hist"></tbody></table></div>
 
     <h2 style="margin-top:28px">Cortes anteriores</h2>
-    <div class="card tbl"><table><thead><tr><th>Desde</th><th>Hasta</th><th>Pedidos</th><th>Efectivo</th><th>Transferencia</th><th>Cobrado</th><th></th></tr></thead><tbody id="cortes"></tbody></table></div>
+    <div class="card tbl"><table><thead><tr><th>Desde</th><th>Hasta</th><th>Pedidos</th><th>Efectivo</th><th>Transferencia</th><th>Envíos</th><th>Cobrado</th><th></th></tr></thead><tbody id="cortes"></tbody></table></div>
 
     <h2 style="margin-top:28px">Reportes por fechas</h2>
     <div class="card">
@@ -395,6 +411,8 @@ body.rol-emp [data-t=hist],body.rol-emp [data-t=menu],body.rol-emp [data-t=cuent
       <div style="display:flex;gap:18px;flex-wrap:wrap"><label class="chk"><input type="checkbox" checked disabled>Para recoger</label><label class="chk"><input type="checkbox" id="tDom">A domicilio</label></div>
       <div class="grid2"><div><label for="tEnvio">Costo de envío (opcional)</label><input id="tEnvio" inputmode="decimal" placeholder="Vacío = lo define el repartidor"></div></div>
       <p class="msg">Si pones un costo, se suma solo al total del cliente. Si lo dejas vacío, el cliente ve "más envío, lo define el repartidor".</p>
+      <label class="chk"><input type="checkbox" id="tRepart">El envío es para el repartidor (no cuenta como venta)</label>
+      <p class="msg">El envío siempre sale aparte en el historial y en el corte. Con esta casilla prendida, además no se suma a lo cobrado del turno, y el corte te dice cuánto efectivo es del repartidor.</p>
 
       <h3>Formas de pago</h3>
       <div style="display:flex;gap:18px;flex-wrap:wrap"><label class="chk"><input type="checkbox" id="tEf">Efectivo</label><label class="chk"><input type="checkbox" id="tTr">Transferencia</label></div>
@@ -551,7 +569,7 @@ function llenarCuenta(t){
   $('tNom').value=t.nombre||'';$('tWa').value=t.whatsapp||'';$('tTpm').value=t.tacos_por_min??3;$('tBase').value=t.espera_base??5;
   $('tCorte').innerHTML=Array.from({length:24},(_,h)=>`<option value="${h}">${h===0?'12 a.m. (medianoche)':h<12?h+' a.m.':h===12?'12 p.m.':(h-12)+' p.m.'}</option>`).join('');$('tCorte').value=t.hora_corte??6;
   $('tAuto').checked=!!t.abre_auto;$('tAbre').value=(t.abre||'').slice(0,5);$('tCierra').value=(t.cierra||'').slice(0,5);drawDias(t.dias_descanso||[]);
-  $('tDom').checked=t.acepta_domicilio!==false;$('tEnvio').value=t.costo_envio??'';
+  $('tDom').checked=t.acepta_domicilio!==false;$('tEnvio').value=t.costo_envio??'';$('tRepart').checked=!!t.envio_repartidor;
   $('tEf').checked=t.acepta_efectivo!==false;$('tTr').checked=!!t.acepta_transferencia;$('tDatos').value=t.datos_transferencia||'';$('tDatosBox').hidden=!$('tTr').checked;
   $('tLogoTk').checked=!!t.logo_ticket;drawLogo();
   $('tTicket').value=String(t.ticket_mm||58);$('tEnc').value=t.ticket_encabezado||'';$('tPie').value=t.ticket_pie||'';
@@ -626,6 +644,7 @@ $('bHoyNo').addEventListener('click',async()=>{
   if(await confirmar('¿Hoy no trabajas?','Los clientes verán "Hoy no abrimos" y no podrán mandar pedidos en todo el turno.','Sí, hoy no abro',true))setTaq({no_abre_turno:h,abierto_turno:null,abierto_desde:null});
 });
 setInterval(()=>{if(taq)drawAbierto()},60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&taq){nPoll=5;poll()}});
 
 /* ---------- Pestañas ---------- */
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(b)show(b.dataset.t)});
@@ -642,7 +661,8 @@ const quien=()=>miNombre;
 let nPoll=0;
 async function poll(){
   try{
-    if(++nPoll%6===0){const [t2]=await rest('taquerias?select=*&id=eq.'+taq.id);if(t2){taq=t2;drawAbierto()}}
+    if(++nPoll%6===0){const [t2]=await rest('taquerias?select=*&id=eq.'+taq.id);if(t2)taq=t2}
+    drawAbierto();
     activos=await rest(`pedidos?select=*&taqueria_id=eq.${taq.id}&estado=in.(confirmar,pago,nuevo,plancha,listo)&order=creado`);
     const hoy=turnoHoy();
     // Al cambiar de turno: lo que nunca se empezó ni se pagó se cancela solo
@@ -729,7 +749,9 @@ function drawCurso(){
     ${g.anterior.length?`<button type="button" data-v="anterior" class="ant ${vista==='anterior'?'on':''}">Turno anterior<span class="n">${g.anterior.length}</span></button>`:''}`;
   const lst=g[vista]||[];
   if(!lst.length){$('curso').innerHTML=`<p class="vacio">${vista==='cobrar'?'No hay cuentas por cobrar. Cuando le das "Listo" a un pedido, pasa aquí.':'No hay pedidos en cocina. Aquí aparecen solos cuando llegan.'}</p>`;return}
-  $('curso').innerHTML=lst.map(p=>vista==='cobrar'?compacta(p):tarjeta(p)).join('');
+  const espera=vista==='cocina'?lst.filter(p=>p.estado==='confirmar'||p.estado==='pago'):[],resto=lst.filter(p=>!espera.includes(p));
+  $('curso').innerHTML=(espera.length?`<div class="porconf"><h3>Por confirmar <span class="n">${espera.length}</span><small>Llegaron por el menú. Confírmalos cuando llegue su WhatsApp${espera.some(p=>p.estado==='pago')?' o su pago':''}.</small></h3><div class="cols">${espera.map(tarjeta).join('')}</div></div>`+(resto.length?'<h3 class="encocina">En cocina</h3>':''):'')+
+    resto.map(p=>vista==='cobrar'?compacta(p):tarjeta(p)).join('');
 }
 $('vistas').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;vista=b.dataset.v;cobrando=null;drawCurso()});
 $('curso').addEventListener('click',async e=>{
@@ -957,8 +979,13 @@ function resumen(rows,desde,hasta){
   const pg=pagosDe(rows,desde,hasta),cobrado=pg.reduce((t,x)=>t+ +x.monto,0),tr=pg.filter(x=>x.pago==='transferencia').reduce((t,x)=>t+ +x.monto,0);
   const dentro=r=>{const t=new Date(r.actualizado);return t>=desde&&(!hasta||t<hasta)};
   const cerr=rows.filter(r=>r.estado==='entregado'&&dentro(r)),canc=rows.filter(r=>r.estado==='cancelado'&&dentro(r));
-  return {cobrado,efectivo:cobrado-tr,transferencia:tr,pedidos:cerr.length,cerr,canc,pg};
+  // El envío se guarda aparte. Si es del repartidor, no cuenta como cobrado del negocio.
+  const envTr=cerr.filter(r=>r.pago==='transferencia').reduce((t,r)=>t+(+r.envio||0),0),envEf=cerr.reduce((t,r)=>t+(+r.envio||0),0)-envTr,envios=envTr+envEf;
+  const rep=!!taq.envio_repartidor;
+  return {cobrado:cobrado-(rep?envios:0),efectivo:cobrado-tr-(rep?envEf:0),transferencia:tr-(rep?envTr:0),envios,envEf,rep,pedidos:cerr.length,cerr,canc,pg};
 }
+const envLbl=r=>r.rep?'Envíos (del repartidor, aparte)':'Envíos (ya incluidos)';
+const corteBody=(r,extra)=>({...extra,cobrado:r.cobrado,efectivo:r.efectivo,transferencia:r.transferencia,pedidos:r.pedidos,...('envio_repartidor' in taq?{envios:r.envios}:{})});
 const pedidosEntre=(desde,hasta)=>rest(`pedidos?select=*&taqueria_id=eq.${taq.id}&actualizado=gte.${encodeURIComponent(desde.toISOString())}${hasta?'&actualizado=lt.'+encodeURIComponent(hasta.toISOString()):''}&order=creado`);
 
 /* ---------- Historial ---------- */
@@ -1007,7 +1034,7 @@ async function autoCortes(){
   for(let i=0;i<14&&b<=d;i++){
     const rows=await pedidosEntre(new Date(ini.getTime()-86400000*7),b);
     const r=resumen(rows,ini,b);
-    if(r.pedidos||r.cobrado)await rest('cortes',{method:'POST',body:JSON.stringify({taqueria_id:taq.id,desde:ini.toISOString(),hasta:b.toISOString(),auto:true,turno:turnoDe(ini),cobrado:r.cobrado,efectivo:r.efectivo,transferencia:r.transferencia,pedidos:r.pedidos})});
+    if(r.pedidos||r.cobrado)await rest('cortes',{method:'POST',body:JSON.stringify(corteBody(r,{taqueria_id:taq.id,desde:ini.toISOString(),hasta:b.toISOString(),auto:true,turno:turnoDe(ini)}))});
     ini=b;b=new Date(b.getTime()+86400000);
   }
 }
@@ -1027,14 +1054,14 @@ async function loadHist(){
     const r=resumen(rows,ini,null);turnoRes=r;
     const tacos={};r.cerr.forEach(p=>(p.platos||[]).forEach(pl=>(pl.items||[]).forEach(x=>tacos[x.nombre]=(tacos[x.nombre]||0)+x.n)));
     const top=Object.entries(tacos).sort((a,b)=>b[1]-a[1])[0];
-    $('stats').innerHTML=[['Cobrado en el turno',money(r.cobrado)],['Pedidos cerrados',r.pedidos],['En efectivo',money(r.efectivo)],['Transferencia',money(r.transferencia)],['Lo que más salió',top?`${esc(top[0])} (${top[1]})`:'—']].map(([a,b])=>`<div class="stat">${a}<b>${b}</b></div>`).join('');
+    $('stats').innerHTML=[['Cobrado en el turno',money(r.cobrado)],['Pedidos cerrados',r.pedidos],['En efectivo',money(r.efectivo)],['Transferencia',money(r.transferencia)],...(r.envios?[[envLbl(r),money(r.envios)]]:[]),['Lo que más salió',top?`${esc(top[0])} (${top[1]})`:'—']].map(([a,b])=>`<div class="stat">${a}<b>${b}</b></div>`).join('');
     histRows=rows;
     $('hist').innerHTML=rows.length?rows.map(p=>`<tr><td>${hora(p.creado)}</td><td>${p.numero?'#'+p.numero+' · ':''}${titulo(p)}${p.origen==='whatsapp'?' · WhatsApp':''}</td><td>${esc(p.pago||'—')}</td><td>${money(p.total)}</td><td>${ETQ[p.estado]||p.estado}</td><td><button type="button" class="ver" data-v="${p.id}">Ver pedido</button></td></tr>
       <tr class="det" id="det-${p.id}" hidden><td colspan="6">${detalle(p)}</td></tr>`).join(''):'<tr><td colspan="6" class="msg">Todavía no hay pedidos en este turno.</td></tr>';
     // Cortes agrupados por día de trabajo
     const grp={};cortes.forEach(k=>{const t=k.turno||turnoDe(k.desde);(grp[t]=grp[t]||[]).push(k)});
-    $('cortes').innerHTML=cortes.length?Object.entries(grp).map(([t,ks])=>`<tr class="cgrp"><td colspan="5">${esc(fmtDia(t))}${ks.length>1?' · '+ks.length+' cortes':''}</td><td><b>${money(ks.reduce((a,k)=>a+ +k.cobrado,0))}</b></td><td><button type="button" class="ver" data-dia="${t}">Reporte del día</button></td></tr>`+
-      ks.map(k=>`<tr><td>${fmtF(k.desde)}</td><td>${fmtF(k.hasta)}${k.auto?' <small class="msg">(automático)</small>':''}</td><td>${k.pedidos}</td><td>${money(k.efectivo)}</td><td>${money(k.transferencia)}</td><td>${money(k.cobrado)}</td><td><button type="button" class="ver" data-k="${k.id}">Ver reporte</button></td></tr>`).join('')).join(''):'<tr><td colspan="7" class="msg">Todavía no hay cortes.</td></tr>';
+    $('cortes').innerHTML=cortes.length?Object.entries(grp).map(([t,ks])=>`<tr class="cgrp"><td colspan="6"><span class="dia">${esc(fmtDia(t))} · Total del día</span><small>${ks.length} corte${ks.length===1?'':'s'}${ks.some(k=>+k.envios>0)?' · envíos '+money(ks.reduce((a,k)=>a+(+k.envios||0),0)):''}</small></td><td><b>${money(ks.reduce((a,k)=>a+ +k.cobrado,0))}</b></td><td><button type="button" class="ver" data-dia="${t}">Reporte del día</button></td></tr>`+
+      ks.map(k=>`<tr><td>${fmtF(k.desde)}</td><td>${fmtF(k.hasta)}${k.auto?' <small class="msg">(automático)</small>':''}</td><td>${k.pedidos}</td><td>${money(k.efectivo)}</td><td>${money(k.transferencia)}</td><td>${+k.envios>0?money(k.envios):'—'}</td><td>${money(k.cobrado)}</td><td><button type="button" class="ver" data-k="${k.id}">Ver reporte</button></td></tr>`).join('')).join(''):'<tr><td colspan="8" class="msg">Todavía no hay cortes.</td></tr>';
     const ab=activos.length;$('mCorte').className='msg';$('mCorte').textContent=ab?`Tienes ${ab} pedido${ab==1?'':'s'} sin cerrar en "En curso". Para hacer el corte, primero cóbralos o cancélalos.`:'';
     $('bCorte').disabled=false;
   }catch(err){if(err.message!=='401')$('hist').innerHTML=`<tr><td colspan="6" class="err">${esc(err.message)}</td></tr>`}
@@ -1042,9 +1069,9 @@ async function loadHist(){
 $('bCorte').addEventListener('click',async()=>{
   if(!turnoRes)return;
   if(activos.length){avisar('No puedes hacer el corte todavía',`Tienes ${activos.length} pedido${activos.length==1?'':'s'} sin cerrar en "En curso". Cóbralos o cancélalos primero, para que el corte quede completo.`);return}
-  if(!await confirmar(`¿Hacer el corte con ${money(turnoRes.cobrado)}?`,`Efectivo ${money(turnoRes.efectivo)} · transferencia ${money(turnoRes.transferencia)} · ${turnoRes.pedidos} pedidos cerrados. Después empieza un turno nuevo en ceros.`,'Sí, hacer corte'))return;
+  if(!await confirmar(`¿Hacer el corte con ${money(turnoRes.cobrado)}?`,`Efectivo ${money(turnoRes.efectivo)} · transferencia ${money(turnoRes.transferencia)} · ${turnoRes.pedidos} pedidos cerrados.${turnoRes.envios?(turnoRes.rep?` Aparte, ${money(turnoRes.envEf)} en efectivo de envíos son del repartidor.`:` Incluye ${money(turnoRes.envios)} de envíos.`):''} Después empieza un turno nuevo en ceros.`,'Sí, hacer corte'))return;
   $('bCorte').disabled=true;
-  try{await rest('cortes',{method:'POST',body:JSON.stringify({taqueria_id:taq.id,desde:turnoIni.toISOString(),hasta:new Date().toISOString(),turno:turnoDe(turnoIni),cobrado:turnoRes.cobrado,efectivo:turnoRes.efectivo,transferencia:turnoRes.transferencia,pedidos:turnoRes.pedidos})});
+  try{await rest('cortes',{method:'POST',body:JSON.stringify(corteBody(turnoRes,{taqueria_id:taq.id,desde:turnoIni.toISOString(),hasta:new Date().toISOString(),turno:turnoDe(turnoIni)}))});
     await loadHist();$('mCorte').className='msg ok';$('mCorte').textContent='Corte hecho ✓ Empieza un turno nuevo.'}
   catch(err){$('mCorte').className='msg err';$('mCorte').textContent=err.message;$('bCorte').disabled=false}
 });
@@ -1079,7 +1106,7 @@ async function reporte(desde,hasta,tit){
       <div class="rtop noprint"><button class="btn gh" type="button" id="repX">← Volver</button><button class="btn" type="button" id="repP">🖨 Imprimir o guardar PDF</button></div>
       <h2>${esc(taq.nombre)} · ${esc(tit)}</h2>
       <p class="rsub">Del ${esc(fmtF(desde))} al ${esc(fmtF(fin))}</p>
-      <div class="stats">${[['Cobrado',money(r.cobrado)],['Efectivo',money(r.efectivo)],['Transferencia',money(r.transferencia)],['Pedidos cerrados',r.pedidos],['Cancelados',r.canc.length],['Ticket promedio',money(Math.round(prom))]].map(([a,b])=>`<div class="stat">${a}<b>${b}</b></div>`).join('')}</div>
+      <div class="stats">${[['Cobrado',money(r.cobrado)],['Efectivo',money(r.efectivo)],['Transferencia',money(r.transferencia)],...(r.envios?[[envLbl(r),money(r.envios)]]:[]),['Pedidos cerrados',r.pedidos],['Cancelados',r.canc.length],['Ticket promedio',money(Math.round(prom))]].map(([a,b])=>`<div class="stat">${a}<b>${b}</b></div>`).join('')}</div>
       <div class="card"><h3 style="margin:0 0 8px">Piezas vendidas por categoría</h3>
         ${cats.length?cats.map(([c,n])=>`<div class="rbar"><span>${esc(c)}</span><i style="width:${Math.max(2,n/mx*100)}%"></i><span>${n}</span></div>`).join(''):'<p class="msg">Sin ventas en este periodo.</p>'}</div>
       <div class="card tbl"><h3 style="margin:0 0 8px">Por producto</h3><table><thead><tr><th>Producto</th><th>Categoría</th><th>Piezas</th><th>Importe</th></tr></thead><tbody>
@@ -1196,7 +1223,7 @@ $('bTaq').addEventListener('click',async()=>{
   if($('tAuto').checked&&(!$('tAbre').value||!$('tCierra').value)){$('sTaq').className='saved err';$('sTaq').textContent='Para abrir solo, pon la hora en que abres y en que cierras';return}
   $('sTaq').className='saved';$('sTaq').textContent='Guardando…';
   const env=$('tEnvio').value.replace(/[^\d.]/g,'');
-  try{[taq]=await rest('taquerias?id=eq.'+taq.id,{method:'PATCH',headers:REP,body:JSON.stringify({nombre:$('tNom').value.trim(),whatsapp:$('tWa').value.replace(/\D/g,'')||null,tacos_por_min:+$('tTpm').value.replace(/[^\d.]/g,'')||3,espera_base:parseInt($('tBase').value)||0,hora_corte:+$('tCorte').value,acepta_domicilio:$('tDom').checked,costo_envio:env?+env:null,acepta_efectivo:$('tEf').checked,acepta_transferencia:$('tTr').checked,datos_transferencia:$('tDatos').value.trim()||null,dias_descanso:[...document.querySelectorAll('#tDias button.on')].map(b=>+b.dataset.d),abre_auto:$('tAuto').checked,abre:$('tAbre').value||null,cierra:$('tCierra').value||null,ticket_mm:+$('tTicket').value,ticket_encabezado:$('tEnc').value.trim()||null,ticket_pie:$('tPie').value.trim()||null,...('logo_ticket' in taq?{logo_ticket:$('tLogoTk').checked}:{})})});$('titulo').textContent=taq.nombre;$('sTaq').textContent='Guardado ✓'}
+  try{[taq]=await rest('taquerias?id=eq.'+taq.id,{method:'PATCH',headers:REP,body:JSON.stringify({nombre:$('tNom').value.trim(),whatsapp:$('tWa').value.replace(/\D/g,'')||null,tacos_por_min:+$('tTpm').value.replace(/[^\d.]/g,'')||3,espera_base:parseInt($('tBase').value)||0,hora_corte:+$('tCorte').value,acepta_domicilio:$('tDom').checked,costo_envio:env?+env:null,acepta_efectivo:$('tEf').checked,acepta_transferencia:$('tTr').checked,datos_transferencia:$('tDatos').value.trim()||null,dias_descanso:[...document.querySelectorAll('#tDias button.on')].map(b=>+b.dataset.d),abre_auto:$('tAuto').checked,abre:$('tAbre').value||null,cierra:$('tCierra').value||null,ticket_mm:+$('tTicket').value,ticket_encabezado:$('tEnc').value.trim()||null,ticket_pie:$('tPie').value.trim()||null,...('logo_ticket' in taq?{logo_ticket:$('tLogoTk').checked}:{}),...('envio_repartidor' in taq?{envio_repartidor:$('tRepart').checked}:{})})});$('titulo').textContent=taq.nombre;$('sTaq').textContent='Guardado ✓'}
   catch(err){$('sTaq').className='saved err';$('sTaq').textContent=err.message}
 });
 

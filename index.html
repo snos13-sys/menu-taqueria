@@ -106,6 +106,9 @@ body.solo main .wrap{grid-template-columns:1fr;max-width:720px;padding-bottom:11
 .qi img{width:84px;height:84px;object-fit:cover;border-radius:14px;display:block}
 .pedir{position:fixed;left:0;right:0;bottom:0;z-index:5;padding:10px max(5vw,16px) calc(10px + env(safe-area-inset-bottom,0px));background:linear-gradient(transparent,var(--bg) 35%)}
 .pedir a{display:block;max-width:720px;margin:0 auto;text-align:center;background:var(--green);color:#fff;text-decoration:none;font:800 18px Rubik,sans-serif;padding:15px;border-radius:14px;box-shadow:0 6px 20px rgba(0,0,0,.2)}
+.exacto{display:flex;align-items:center;gap:10px;font-weight:600;margin-top:10px;cursor:pointer}
+.exacto input{width:22px;height:22px;accent-color:var(--green);flex:none}
+#cambio:disabled{opacity:.45}
 button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
 </style>
 
@@ -154,7 +157,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
     <input id="nombre" autocomplete="name" placeholder="Ej. Francisco">
 
     <label for="telc" id="telcL">Tu teléfono</label>
-    <input id="telc" type="tel" inputmode="tel" autocomplete="tel" placeholder="10 dígitos, ej. 312 123 4567">
+    <input id="telc" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="10" placeholder="10 dígitos, ej. 3121234567">
 
     <label>¿Cómo lo quieres?</label>
     <div class="seg" id="entregaSeg">
@@ -177,6 +180,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
     <div id="cambioBox">
       <label for="cambio">¿Con cuánto pagas? (para llevarte cambio)</label>
       <input id="cambio" inputmode="numeric" placeholder="Ej. 500">
+      <label class="exacto"><input type="checkbox" id="exacto"> Pago exacto, no necesito cambio</label>
     </div>
     <div id="transBox" class="trans" hidden>
       <b>Datos para transferir</b>
@@ -214,7 +218,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
     <div class="conc"><span>Concepto: <span id="okConc"></span></span><button type="button" class="lnk" id="okCopiar" style="width:auto;min-height:36px">Copiar</button></div>
   </div>
   <a class="wa" id="okWa" href="#" target="_blank" rel="noopener">Mandar por WhatsApp</a>
-  <button type="button" class="lnk" id="okCerrar">Hacer otro pedido</button>
+  <button type="button" class="lnk" id="okCerrar" hidden>Ya lo mandé, hacer otro pedido</button>
 </dialog>
 
 <div class="pedir" id="pedir" hidden><a id="pedirA" href="#">Pedir para llevar por WhatsApp</a></div>
@@ -252,7 +256,7 @@ let M=[
   {id:'horchata',n:'Agua de horchata',d:'Medio litro',p:25},
   {id:'jamaica',n:'Agua de jamaica',d:'Medio litro',p:25}]}];
 const OPTS=['Con todo','Sin cebolla','Sin cilantro','Sin verdura','Solo carne'];
-let all=[],TAQ=null,ESPERA=null,msgFn=null,enviando=false;
+let all=[],TAQ=null,ESPERA=null,msgFn=null,enviando=false,curTotal=0;
 let cur={},plates=[],modo='recoger',pago='efectivo';
 const $=s=>document.getElementById(s);
 const money=n=>'$'+n.toLocaleString('es-MX');
@@ -361,8 +365,10 @@ $('lines').addEventListener('click',e=>{const b=e.target.closest('button[data-k]
 ['recoger','domicilio'].forEach(m=>$(m).addEventListener('click',()=>{modo=m;render();}));
 ['efectivo','transferencia'].forEach(m=>$(m).addEventListener('click',()=>{pago=m;render();}));
 ['nombre','telc','dir','ref','cambio','nota','tel'].forEach(id=>$(id).addEventListener('input',render));
+$('telc').addEventListener('input',()=>{const v=$('telc').value,d=v.replace(/\D/g,'').slice(0,10);if(v!==d)$('telc').value=d;render()});
+$('exacto').addEventListener('change',()=>{$('cambio').disabled=$('exacto').checked;if($('exacto').checked)$('cambio').value='';render()});
 const GUARDA=['nombre','telc','dir','ref'];
-try{const g=JSON.parse(localStorage.getItem('miPedidoDatos')||'{}');GUARDA.forEach(k=>{if(g[k])$(k).value=g[k]})}catch(e){}
+try{const g=JSON.parse(localStorage.getItem('miPedidoDatos')||'{}');GUARDA.forEach(k=>{if(g[k])$(k).value=k==='telc'?String(g[k]).replace(/\D/g,'').slice(-10):g[k]})}catch(e){}
 const guardarDatos=()=>{try{const g={};GUARDA.forEach(k=>g[k]=$(k).value.trim());localStorage.setItem('miPedidoDatos',JSON.stringify(g))}catch(e){}};
 
 function render(){
@@ -387,7 +393,7 @@ function render(){
   const aD=!TAQ||TAQ.acepta_domicilio!==false;if(!aD)modo='recoger';$('domicilio').hidden=!aD;$('soloRecoger').hidden=aD;$('entregaSeg').style.gridTemplateColumns=aD?'':'1fr';
   $('recoger').classList.toggle('on',modo==='recoger');$('domicilio').classList.toggle('on',modo==='domicilio');
   const envio=modo==='domicilio'&&+TAQ?.costo_envio>0?+TAQ.costo_envio:0,total=sub+envio;
-  $('total').textContent=money(total);
+  $('total').textContent=money(total);curTotal=total;
   $('envioCosto').hidden=!envio;$('envioCosto').textContent=envio?`Pedido ${money(sub)} + envío ${money(envio)}`:'';
   $('dirBox').hidden=modo!=='domicilio';$('envioTxt').hidden=modo!=='domicilio'||!!envio;
   $('efectivo').classList.toggle('on',pago==='efectivo');$('transferencia').classList.toggle('on',pago==='transferencia');
@@ -398,10 +404,11 @@ function render(){
   $('cambioBox').hidden=pago!=='efectivo';
   $('transBox').hidden=pago!=='transferencia'||!TAQ?.datos_transferencia;if(TAQ?.datos_transferencia)$('transDatos').textContent=TAQ.datos_transferencia;
 
-  const telc=$('telc').value.replace(/\D/g,''),telOk=telc.length>=10;
+  const telc=$('telc').value.replace(/\D/g,''),telOk=telc.length===10;
   const nombre=$('nombre').value.trim(),dir=$('dir').value.trim(),ref=$('ref').value.trim(),nota=$('nota').value.trim();
-  const cambio=+$('cambio').value.replace(/[^\d.]/g,'')||0;
-  const pagoTxt=pago==='transferencia'?'Pago: transferencia (mando comprobante). Entiendo que el pedido se prepara cuando confirmen mi pago.':'Pago: efectivo'+(cambio?`, paga con ${money(cambio)}`:'');
+  const cambio=+$('cambio').value.replace(/[^\d.]/g,'')||0,exacto=$('exacto').checked;
+  const pagoOk=pago!=='efectivo'||exacto||cambio>=total,pagoMsg=pago!=='efectivo'||exacto||cambio>=total?'':cambio?`Con cuánto pagas no puede ser menos que el total (${money(total)}).`:'Pon con cuánto pagas o marca "Pago exacto".';
+  const pagoTxt=pago==='transferencia'?'Pago: transferencia (mando comprobante). Entiendo que el pedido se prepara cuando confirmen mi pago.':'Pago: efectivo'+(exacto?', pago exacto':cambio?`, paga con ${money(cambio)}`:'');
   const msgDe=num=>[`¡Hola! Quiero hacer un pedido 🌮`,...(num?[`*Pedido #${num}*`]:[]),
     ...plates.flatMap((p,k)=>['',`*Plato ${k+1}*${p.nom?' — '+p.nom:''}${p.opt?' ('+p.opt.toLowerCase()+')':''}`,
       ...p.items.map(x=>`• ${x.n} ${x.i.n} — ${money(x.n*x.i.p)}`)]),
@@ -419,13 +426,13 @@ function render(){
 
   const tel=$('tel').value.replace(/\D/g,'');
   const open=abierto();$('cerrado').hidden=open;if(!open)$('cerrado').textContent=motivo();$('franja').hidden=open;if(!open){const h=turnoHoy(),rojo=TAQ.no_abre_turno===h||(TAQ.dias_descanso||[]).includes(diaTurno());$('franja').className='franja pad'+(rojo?' rojo':'');$('franja').innerHTML='';const t=document.createElement('div');t.textContent='🔒 '+motivo();const sm=document.createElement('small');sm.textContent='Puedes ver el menú, pero ahorita no se pueden mandar pedidos.';$('franja').append(t,sm)}$('espera').hidden=!open||ESPERA==null;
-  const ok=open&&plates.length&&nombre&&telOk&&(modo!=='domicilio'||dir);
+  const ok=open&&plates.length&&nombre&&telOk&&(modo!=='domicilio'||dir)&&pagoOk;
   const send=$('send');
   send.href=(tel?`https://wa.me/${tel}`:'https://wa.me/')+'?text='+encodeURIComponent(msg);
   send.classList.toggle('off',!ok);send.setAttribute('aria-disabled',!ok);
   $('hint').textContent=!open?'Puedes armar tu pedido, pero solo se puede mandar cuando estemos abiertos.':ci.length?'Tienes un plato sin agregar; dale "Agregar plato" abajo.':
     ok?(TAQ?'Te damos tu número de pedido y luego lo mandas por WhatsApp para confirmarlo.':'Se abre WhatsApp con el mensaje escrito; solo le das enviar.'):
-    !plates.length?'Arma un plato y agrégalo al pedido.':!nombre?'Falta tu nombre.':!telOk?(telc?'El teléfono debe tener 10 dígitos.':'Falta tu teléfono.'):'Falta la dirección.';
+    !plates.length?'Arma un plato y agrégalo al pedido.':!nombre?'Falta tu nombre.':!telOk?(telc?'El teléfono debe tener 10 dígitos.':'Falta tu teléfono.'):(modo==='domicilio'&&!dir)?'Falta la dirección.':pagoMsg;
 }
 $('copiar').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(TAQ.datos_transferencia);$('copiar').textContent='Copiado ✓'}catch(e){$('copiar').textContent='Cópialos a mano'}setTimeout(()=>$('copiar').textContent='Copiar datos',2500)});
 $('send').addEventListener('click',async e=>{
@@ -435,7 +442,7 @@ $('send').addEventListener('click',async e=>{
   enviando=true;$('send').textContent='Enviando…';
   const body={slug:SLUG,cliente:$('nombre').value.trim(),telefono:$('telc').value.replace(/\D/g,''),tipo:modo,
     direccion:modo==='domicilio'?$('dir').value.trim():null,referencia:modo==='domicilio'?$('ref').value.trim():null,
-    pago,paga_con:pago==='efectivo'?$('cambio').value:null,nota:$('nota').value.trim()||null,
+    pago,paga_con:pago==='efectivo'?($('exacto').checked?String(curTotal):$('cambio').value):null,nota:$('nota').value.trim()||null,
     platos:plates.map(p=>({nom:p.nom,opt:p.opt,items:p.items.map(x=>({pid:x.i.pid,n:x.n}))}))};
   try{
     const r=await fetch(SB_URL+'/rest/v1/rpc/crear_pedido',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({p:body})});
@@ -449,12 +456,15 @@ $('send').addEventListener('click',async e=>{
     $('okTxt').textContent=tr?'Haz tu transferencia y manda el pedido con tu comprobante por WhatsApp. Lo preparamos en cuanto confirmemos el pago.':'Ahora mándalo por WhatsApp para confirmarlo. Sin ese mensaje no lo podemos preparar.';
     $('okTrans').hidden=!tr;
     if(tr){$('okDatos').textContent=TAQ.datos_transferencia||'';$('okConc').textContent=`Pedido ${num} ${body.cliente}`.trim()}
-    guardarDatos();plates.length=0;cur={};$('nota').value='';$('cambio').value='';render();
-    $('okDlg').showModal();
+    guardarDatos();plates.length=0;cur={};$('nota').value='';$('cambio').value='';$('cambio').disabled=false;$('exacto').checked=false;render();
+    $('okCerrar').hidden=true;$('okDlg').showModal();
   }catch(err){$('hint').textContent=err.message}
   enviando=false;$('send').textContent='Enviar pedido';
 });
 $('okCerrar').addEventListener('click',()=>$('okDlg').close());
+$('okDlg').addEventListener('cancel',e=>e.preventDefault()); // no se cierra con "Atrás"/Esc: primero hay que mandarlo
+$('okWa').addEventListener('click',()=>setTimeout(()=>{$('okCerrar').hidden=false},1500));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&TAQ)loadEspera()});
 $('okCopiar').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('okConc').textContent);$('okCopiar').textContent='Copiado ✓'}catch(e){$('okCopiar').textContent='Cópialo a mano'}setTimeout(()=>$('okCopiar').textContent='Copiar',2500)});
 load();
 }</script>
