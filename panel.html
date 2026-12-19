@@ -34,6 +34,8 @@ input,select{width:100%;font:16px Inter,sans-serif;padding:10px;border-radius:10
 .btn.alt{background:var(--yel);color:#1d1320}
 .btn.gh{background:transparent;color:var(--mut);border:1px solid var(--line);font:600 15px Inter,sans-serif}
 .btn:disabled{opacity:.5;cursor:default}
+button{-webkit-appearance:none;appearance:none}
+#bEnviar{background:var(--green);color:#fff}
 .msg{font-size:14px;margin:10px 0 0;color:var(--mut)}
 .err{color:var(--red)!important}
 .ok{color:var(--green)}
@@ -149,7 +151,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .vistas button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .vistas button .n{display:inline-block;min-width:24px;margin-left:6px;padding:0 7px;border-radius:99px;background:var(--yel);color:#1d1320;font-size:14px}
 .vistas button.ant{border-color:var(--orange)}
-body.emp [data-t=hist],body.emp [data-t=menu],body.emp [data-t=cuenta],body.emp nav .sep,body.emp #bAbierto,body.emp #bHoyNo{display:none!important}
+body.rol-emp [data-t=hist],body.rol-emp [data-t=menu],body.rol-emp [data-t=cuenta],body.rol-emp nav .sep,body.rol-emp #bAbierto,body.rol-emp #bHoyNo{display:none!important}
 .cgrp td{background:var(--bg);font-weight:600}
 .repf{display:flex;flex-wrap:wrap;gap:8px;align-items:end}
 .repf button{height:44px}
@@ -468,7 +470,7 @@ async function start(){
       if(m){[t]=await rest('taquerias?select=*&id=eq.'+m.taqueria_id);rol='empleado';cobra=!!m.puede_cobrar;miNombre=m.nombre||ses.user?.email||'Empleado'}
     }
     if(!t){$('login').hidden=false;$('mLogin').className='msg err';$('mLogin').textContent='Tu usuario no tiene taquería asignada todavía.';return}
-    taq=t;document.body.classList.toggle('emp',!esDueno());
+    taq=t;document.body.classList.toggle('rol-emp',!esDueno());
     if(!esDueno()&&!['curso','orden'].includes(tab))tab='curso';
     $('login').hidden=true;$('tabs').hidden=false;$('salir').hidden=false;$('bAbierto').hidden=false;drawAbierto();
     $('cEmail').textContent=ses.user?.email||'';
@@ -851,7 +853,7 @@ function drawRonda(){
   const tot=ronda.reduce((t,pl)=>t+sum(pl.items),0);$('oTot').textContent=money(tot);
   $('bEnviar').disabled=!ronda.length||!mesa;
   $('bEnviar').textContent=ab?'Agregar a la cuenta':'Mandar a la plancha';
-  $('mOrden').className='msg';$('mOrden').textContent=!mesa&&ronda.length?'Falta escoger la mesa.':its.length?'Tienes un plato sin agregar.':'';
+  $('mOrden').className='msg';$('mOrden').textContent=!mesa&&ronda.length?'Falta escoger la mesa.':its.length?'Tienes un plato sin agregar.':ab&&ronda.length?`Se suma a la cuenta abierta de ${nombreMesa(mesa)}.`:'';
 }
 $('bEnviar').addEventListener('click',async()=>{
   if(!mesa||!ronda.length)return;$('bEnviar').disabled=true;
