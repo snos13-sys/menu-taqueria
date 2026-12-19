@@ -370,14 +370,14 @@ body.rol-emp [data-t=hist],body.rol-emp [data-t=menu],body.rol-emp [data-t=cuent
 
     <div class="card cfg">
       <h3>Empleados</h3>
-      <p class="msg" style="margin-top:0">El empleado solo ve "En curso" y "Tomar orden". Mueve pedidos a la plancha y a listo, pero no puede cancelar, editar ni ver el historial. Tú decides si puede cobrar.</p>
+      <p class="msg" style="margin-top:0">El empleado solo ve "En curso" y "Tomar orden". Mueve pedidos a la plancha y a listo, pero no ve el historial ni la configuración. Tú decides, por separado, si puede cobrar, editar o cancelar. Cada cancelación pide motivo y queda registrado quién fue.</p>
       <div id="empList"></div>
       <form id="fEmp">
         <div class="grid2">
           <div><label for="eNom">Nombre</label><input id="eNom" required></div>
           <div><label for="eMail">Correo</label><input id="eMail" type="email" required autocomplete="off"></div>
           <div><label for="ePass">Contraseña para el empleado (mínimo 8)</label><input id="ePass" type="password" minlength="8" required autocomplete="new-password"></div>
-          <div><label class="chk" style="margin-top:28px"><input type="checkbox" id="eCobra">Puede cobrar</label></div>
+          <div style="grid-column:1/-1;display:flex;gap:18px;flex-wrap:wrap"><label class="chk"><input type="checkbox" id="eCobra">Puede cobrar</label><label class="chk"><input type="checkbox" id="eEdita">Puede editar pedidos</label><label class="chk"><input type="checkbox" id="eCancela">Puede cancelar pedidos</label></div>
         </div>
         <p><button class="btn alt" id="bEmp">Agregar empleado</button></p>
         <p class="msg" id="mEmp"></p>
@@ -400,6 +400,7 @@ body.rol-emp [data-t=hist],body.rol-emp [data-t=menu],body.rol-emp [data-t=cuent
 <dialog id="dlg">
   <p id="dlgTxt"></p>
   <p class="msg" id="dlgSub"></p>
+  <div id="dlgMotBox" hidden><label for="dlgMot">Motivo (obligatorio)</label><input id="dlgMot" placeholder="Ej. el cliente ya no lo quiso"><p class="msg err" id="dlgMotErr" style="margin:4px 0 0"></p></div>
   <div class="dlgb"><button type="button" class="btn gh" id="dlgNo">Cancelar</button><button type="button" class="btn" id="dlgSi">Sí</button></div>
 </dialog>
 
@@ -430,7 +431,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const money=n=>(+n<0?'-':'')+'$'+Math.abs(+n||0).toLocaleString('es-MX');
 const hora=d=>new Date(d).toLocaleTimeString('es-MX',{hour:'numeric',minute:'2-digit'});
 const hace=d=>{const m=Math.round((Date.now()-new Date(d))/60000);return m<1?'ahorita':m<60?`hace ${m} min`:`hace ${Math.floor(m/60)} h ${m%60} min`};
-let ses=null,taq=null,prods=[],activos=[],tab='curso',vista='cocina',timer=null,lastNew=-1,rol='dueno',cobra=true,miNombre='Dueño';
+let ses=null,taq=null,prods=[],activos=[],tab='curso',vista='cocina',timer=null,lastNew=-1,rol='dueno',cobra=true,puedeEditar=true,puedeCancelar=true,miNombre='Dueño';
 try{ses=JSON.parse(localStorage.getItem('panelSes')||'null')}catch(e){}
 const keep=()=>{try{ses?localStorage.setItem('panelSes',JSON.stringify(ses)):localStorage.removeItem('panelSes')}catch(e){}};
 const esDueno=()=>rol==='dueno';
@@ -464,10 +465,10 @@ async function start(){
   if(!ses){logout('');return}
   try{
     const uid=ses.user?.id;
-    let [t]=await rest('taquerias?select=*&owner=eq.'+uid);rol='dueno';cobra=true;miNombre='Dueño';
+    let [t]=await rest('taquerias?select=*&owner=eq.'+uid);rol='dueno';cobra=true;puedeEditar=true;puedeCancelar=true;miNombre='Dueño';
     if(!t){
       const [m]=await rest('miembros?select=*&activo=eq.true&user_id=eq.'+uid);
-      if(m){[t]=await rest('taquerias?select=*&id=eq.'+m.taqueria_id);rol='empleado';cobra=!!m.puede_cobrar;miNombre=m.nombre||ses.user?.email||'Empleado'}
+      if(m){[t]=await rest('taquerias?select=*&id=eq.'+m.taqueria_id);rol='empleado';cobra=!!m.puede_cobrar;puedeEditar=!!m.puede_editar;puedeCancelar=!!m.puede_cancelar;miNombre=m.nombre||ses.user?.email||'Empleado'}
     }
     if(!t){$('login').hidden=false;$('mLogin').className='msg err';$('mLogin').textContent='Tu usuario no tiene taquería asignada todavía.';return}
     taq=t;document.body.classList.toggle('rol-emp',!esDueno());
@@ -538,6 +539,13 @@ const confirmar=(t,sub,ok,peligro)=>new Promise(res=>{
   const fin=v=>{d.close();$('dlgSi').onclick=$('dlgNo').onclick=null;d.oncancel=null;res(v)};
   $('dlgSi').onclick=()=>fin(true);$('dlgNo').onclick=()=>fin(false);d.oncancel=e=>{e.preventDefault();fin(false)};d.showModal();
 });
+const pedirMotivo=(t,sub,ok)=>new Promise(res=>{
+  const d=$('dlg');$('dlgTxt').textContent=t;$('dlgSub').textContent=sub||'';$('dlgSi').textContent=ok;$('dlgSi').style.background='var(--red)';
+  $('dlgMotBox').hidden=false;$('dlgMot').value='';$('dlgMotErr').textContent='';
+  const fin=v=>{d.close();$('dlgMotBox').hidden=true;$('dlgSi').onclick=$('dlgNo').onclick=null;d.oncancel=null;res(v)};
+  $('dlgSi').onclick=()=>{const m=$('dlgMot').value.trim();if(!m){$('dlgMotErr').textContent='Escribe el motivo.';return}fin(m)};
+  $('dlgNo').onclick=()=>fin(null);d.oncancel=e=>{e.preventDefault();fin(null)};d.showModal();$('dlgMot').focus();
+});
 const avisar=(t,sub)=>new Promise(res=>{const d=$('dlg');$('dlgTxt').textContent=t;$('dlgSub').textContent=sub||'';$('dlgSi').textContent='Entendido';$('dlgSi').style.background='';$('dlgNo').hidden=true;
   const fin=()=>{d.close();$('dlgNo').hidden=false;$('dlgSi').onclick=null;d.oncancel=null;res()};$('dlgSi').onclick=fin;d.oncancel=e=>{e.preventDefault();fin()};d.showModal()});
 $('bAbierto').addEventListener('click',async()=>{
@@ -604,7 +612,7 @@ const nombreMesa=m=>isNaN(+m)?m:'Mesa '+m;
 function titulo(p){return p.origen==='mesa'?esc(nombreMesa(p.mesa)):esc(p.cliente||'WhatsApp')}
 const numTxt=p=>p.numero?`<span class="num">#${p.numero}</span>`:'';
 function subt(p){if(p.origen==='mesa')return 'Mesa';const s=['WhatsApp',p.tipo==='domicilio'?'A domicilio':'Para recoger'];if(p.pago)s.push(p.pago+(p.paga_con?' con '+money(p.paga_con):''));return esc(s.join(' · '))}
-const editable=p=>esDueno()&&!(+p.pagado>0)&&['confirmar','pago','nuevo','plancha'].includes(p.estado);
+const editable=p=>puedeEditar&&!(+p.pagado>0)&&['confirmar','pago','nuevo','plancha'].includes(p.estado);
 function totLinea(p){return `<div class="tot"><span>Total</span><span>${money(p.total)}${+p.envio>0?'':p.tipo==='domicilio'?' + envío':''}</span></div>${+p.envio>0?`<div class="sub">Incluye envío ${money(p.envio)}</div>`:''}
     ${+p.pagado>0?`<div class="sub">Ya pagó ${money(p.pagado)} · <b class="${p.total-p.pagado>0?'err':'ok'}">${p.total-p.pagado>0?'falta '+money(p.total-p.pagado):'pagado completo'}</b></div>`:''}`}
 function botonPrincipal(p){
@@ -618,7 +626,7 @@ function secundarios(p){
     <button type="button" data-a="comanda">🖨 Comanda</button><button type="button" data-a="ticket">🖨 Ticket</button>
     ${editable(p)?'<button type="button" data-a="editar">✎ Editar</button>':''}
     ${PREV[p.estado]?`<button type="button" data-a="${PREV[p.estado]}">↩ Regresar</button>`:''}
-    ${esDueno()?`<button type="button" class="rojo" data-a="cancelar" data-l="${hay?'Cancelar lo nuevo':'Cancelar'}">${hay?'Cancelar lo nuevo':'Cancelar'}</button>`:''}
+    ${puedeCancelar?`<button type="button" class="rojo" data-a="cancelar" data-l="${hay?'Cancelar lo nuevo':'Cancelar'}">${hay?'Cancelar lo nuevo':'Cancelar'}</button>`:''}
   </div>`;
 }
 function tarjeta(p){
@@ -671,15 +679,17 @@ $('curso').addEventListener('click',async e=>{
     await setEstado(id,{estado:'nuevo',pago:'transferencia',pagado:+p.total,pagos});await poll();return}
   if(a==='cancelar'){
     const pls=p.platos||[],hay=pls.some(x=>x.hecho)||+p.pagado>0;
-    if(!await confirmar(hay?'¿Cancelar lo que falta de este pedido?':'¿Cancelar este pedido?',hay?'Se quitan los platos que no se han entregado. Lo entregado y lo pagado se queda.':'El pedido se va al historial como cancelado.',hay?'Sí, cancelar lo nuevo':'Sí, cancelar',true))return;
+    const mot=await pedirMotivo(hay?'¿Cancelar lo que falta de este pedido?':'¿Cancelar este pedido?',hay?'Se quitan los platos que no se han entregado. Lo entregado y lo pagado se queda.':'El pedido se va al historial como cancelado.',hay?'Sí, cancelar lo nuevo':'Sí, cancelar');
+    if(!mot)return;
+    const now=new Date().toISOString(),firma=`${mot} · canceló ${quien()}`;
     if(hay){const keep=pls.filter(x=>x.hecho),tot=keep.reduce((t,pl)=>t+sum(pl.items||[]),0)+(+p.envio||0);
       const estado=!keep.length?'cancelado':(+p.pagado>=tot?'entregado':'listo');
-      const d={platos:keep,total:keep.length?tot:0,estado,motivo:estado==='cancelado'?'Cancelado por el dueño':null};
+      const d={platos:keep,total:keep.length?tot:0,estado,motivo:estado==='cancelado'?firma:p.motivo||null,cambios:[...(p.cambios||[]),{hora:now,por:quien(),motivo:'Canceló lo nuevo: '+mot,antes:+p.total,despues:keep.length?tot:0}]};
       const sobra=(+p.pagado||0)-(keep.length?tot:0);
-      if(sobra>0){d.pagos=[...(p.pagos||[]),{monto:-sobra,pago:'devolución',recibio:null,hora:new Date().toISOString(),por:quien()}];d.pagado=+p.pagado-sobra}
+      if(sobra>0){d.pagos=[...(p.pagos||[]),{monto:-sobra,pago:'devolución',recibio:null,hora:now,por:quien()}];d.pagado=+p.pagado-sobra}
       if(await setEstado(id,d)&&sobra>0)avisar('Devuelve '+money(sobra)+' al cliente','Ya lo había pagado. Quedó registrada la devolución en el corte.');
       await poll();return}
-    await setEstado(id,{estado:'cancelado',motivo:'Cancelado por el dueño'});await poll();return}
+    await setEstado(id,{estado:'cancelado',motivo:firma,cambios:[...(p.cambios||[]),{hora:now,por:quien(),motivo:'Canceló: '+mot,antes:+p.total,despues:0}]});await poll();return}
   if(a==='cerrarCobro'){cobrando=null;drawCurso();return}
   if(a==='confirmar'){const c=card.querySelector('.cobro');const pago=c.querySelector('.seg .on').dataset.p;const con=+c.querySelector('input').value.replace(/[^\d.]/g,'')||null;
     const falta=Math.max(0,+p.total-(+p.pagado||0));const pagos=[...(p.pagos||[])];
@@ -744,6 +754,7 @@ $('edSi').addEventListener('click',async()=>{
   if(!platos.length){$('edMsg').className='msg err';$('edMsg').textContent='El pedido quedaría vacío. Si ya no quiere nada, mejor cancélalo.';return}
   const p=ed.p,total=platos.reduce((t,pl)=>t+sum(pl.items),0)+(+p.envio||0),now=new Date().toISOString();
   let d={platos,total};
+  if(ed.modo==='abierto'&&total!==+p.total)d.cambios=[...(p.cambios||[]),{hora:now,por:quien(),motivo:'Editó el pedido en curso',antes:+p.total,despues:total}];
   if(ed.modo==='cerrado'){
     const mot=$('edMot').value.trim();if(!mot){$('edMsg').className='msg err';$('edMsg').textContent='Escribe el motivo del cambio.';return}
     const pagado=+p.pagado||0,dif=total-pagado,pagos=[...(p.pagos||[])];
@@ -893,10 +904,10 @@ function detalle(r){
     ${r.telefono?`<div>Tel: ${esc(r.telefono)}</div>`:''}
     ${r.direccion?`<div>A domicilio: ${esc(r.direccion)}${r.referencia?' · '+esc(r.referencia):''}</div>`:''}
     ${r.nota?`<div>Nota: ${esc(r.nota)}</div>`:''}
-    ${r.motivo?`<div>Motivo: ${esc(r.motivo)}</div>`:''}
+    ${r.motivo?`<div>Motivo de cancelación: ${esc(r.motivo)}</div>`:''}
     <div><b>Total ${money(r.total)}</b>${+r.envio>0?' (incluye envío '+money(r.envio)+')':''} · pagado ${money(r.pagado)}${falta}</div>
     ${pg?`<div>Pagos:<ul>${pg}</ul></div>`:''}
-    ${cambios?`<div>Cambios del dueño:<ul>${cambios}</ul></div>`:''}
+    ${cambios?`<div>Cambios:<ul>${cambios}</ul></div>`:''}
     <div class="msg" style="margin:0">Llegó ${hora(r.creado)}${r.estado==='entregado'||r.estado==='cancelado'?' · cerrado '+hora(r.actualizado):''}</div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
       <button type="button" class="ver" data-tk="${r.id}">🖨 Imprimir ticket</button>
@@ -1017,12 +1028,14 @@ async function loadEmp(){
   try{
     const ms=await rest(`miembros?select=*&taqueria_id=eq.${taq.id}&order=creado`);
     $('empList').innerHTML=ms.length?ms.map(m=>`<div class="emp" data-id="${m.id}"><b>${esc(m.nombre||'—')}<small>${esc(m.email||'')}</small></b>
-      <label class="chk"><input type="checkbox" data-cobra ${m.puede_cobrar?'checked':''}>Puede cobrar</label>
+      <label class="chk"><input type="checkbox" data-perm="puede_cobrar" ${m.puede_cobrar?'checked':''}>Cobrar</label>
+      <label class="chk"><input type="checkbox" data-perm="puede_editar" ${m.puede_editar?'checked':''}>Editar</label>
+      <label class="chk"><input type="checkbox" data-perm="puede_cancelar" ${m.puede_cancelar?'checked':''}>Cancelar</label>
       <button type="button" data-quitar>Quitar</button></div>`).join(''):'<p class="msg" style="margin:0 0 8px">Todavía no tienes empleados.</p>';
   }catch(err){$('empList').innerHTML=`<p class="msg err">${esc(err.message)}</p>`}
 }
-$('empList').addEventListener('change',async e=>{const c=e.target.closest('input[data-cobra]');if(!c)return;const id=c.closest('[data-id]').dataset.id;
-  try{await rest('miembros?id=eq.'+id,{method:'PATCH',body:JSON.stringify({puede_cobrar:c.checked})})}catch(err){c.checked=!c.checked;$('mEmp').className='msg err';$('mEmp').textContent=err.message}});
+$('empList').addEventListener('change',async e=>{const c=e.target.closest('input[data-perm]');if(!c)return;const id=c.closest('[data-id]').dataset.id;
+  try{await rest('miembros?id=eq.'+id,{method:'PATCH',body:JSON.stringify({[c.dataset.perm]:c.checked})})}catch(err){c.checked=!c.checked;$('mEmp').className='msg err';$('mEmp').textContent=err.message}});
 $('empList').addEventListener('click',async e=>{const b=e.target.closest('button[data-quitar]');if(!b)return;const row=b.closest('[data-id]');
   if(!await confirmar('¿Quitar a este empleado?','Ya no podrá entrar al panel de tu taquería.','Sí, quitar',true))return;
   try{await rest('miembros?id=eq.'+row.dataset.id,{method:'DELETE'});loadEmp()}catch(err){$('mEmp').className='msg err';$('mEmp').textContent=err.message}});
@@ -1034,8 +1047,8 @@ $('fEmp').addEventListener('submit',async e=>{
     if(!r.ok)throw new Error(/registered|exists/i.test(j.msg||j.message||'')?'Ese correo ya tiene cuenta. Usa otro correo.':(j.msg||j.message||j.error_description||'No se pudo crear la cuenta'));
     const u=j.user||j;if(!u?.id)throw new Error('No se pudo crear la cuenta');
     if(Array.isArray(u.identities)&&!u.identities.length)throw new Error('Ese correo ya tiene cuenta. Usa otro correo.');
-    await rest('miembros',{method:'POST',body:JSON.stringify({taqueria_id:taq.id,user_id:u.id,nombre,email,puede_cobrar:$('eCobra').checked})});
-    ['eNom','eMail','ePass'].forEach(id=>$(id).value='');$('eCobra').checked=false;
+    await rest('miembros',{method:'POST',body:JSON.stringify({taqueria_id:taq.id,user_id:u.id,nombre,email,puede_cobrar:$('eCobra').checked,puede_editar:$('eEdita').checked,puede_cancelar:$('eCancela').checked})});
+    ['eNom','eMail','ePass'].forEach(id=>$(id).value='');['eCobra','eEdita','eCancela'].forEach(id=>$(id).checked=false);
     m.className='msg ok';m.textContent=j.access_token?`Listo ✓ ${nombre} ya puede entrar con su correo y contraseña.`:`Listo ✓ Si Supabase pide confirmar correos, ${nombre} tiene que abrir el correo de confirmación antes de entrar.`;
     loadEmp();
   }catch(err){m.className='msg err';m.textContent=err.message}
