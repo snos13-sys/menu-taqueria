@@ -294,7 +294,7 @@ function estaAbierto(t){
   const tiene=!!(t.abre&&t.cierra),mA=tiene?mm(t.abre):0,mC=tiene?mm(t.cierra):0,mAhora=rel(new Date());
   if(t.abierto_turno===hoy){
     if(!t.abre_auto||!tiene||mAhora<mC)return true;          // abierto a mano
-    return rel(t.abierto_desde?new Date(t.abierto_desde):new Date())>=mC; // abrió después de la hora: hasta el corte
+    return !!t.abierto_desde&&rel(new Date(t.abierto_desde))>=mC; // abrió después de la hora: hasta el corte
   }
   if(!t.abre_auto||!tiene||t.cerrado_turno===hoy)return false;
   if((t.dias_descanso||[]).includes(diaTurno()))return false;
