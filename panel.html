@@ -186,16 +186,18 @@ body.emp [data-t=hist],body.emp [data-t=menu],body.emp [data-t=cuenta],body.emp 
 #tk{display:none}
 @media print{
   body.imp-tk>*:not(#tk),body.imp-rep>*:not(#rep){display:none!important}
-  body.imp-tk #tk{display:block;color:#000;background:#fff;font:13px/1.3 ui-monospace,Menlo,Consolas,monospace;padding:2mm}
+  body.imp-tk,body.imp-rep{background:#fff!important}
+  body.imp-tk #tk{display:block;color:#000;background:#fff;font-family:ui-monospace,Menlo,Consolas,monospace;line-height:1.2;padding:2mm}
   body.imp-rep #rep{position:static;overflow:visible;padding:0;background:#fff;color:#000}
   body.imp-rep #rep .noprint{display:none!important}
   body.imp-rep .stat{background:#eee!important;color:#000!important}
   body.imp-rep .rbar i{background:#555!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
-#tk .c{text-align:center}#tk .g{font-size:1.5em;font-weight:800}#tk .gg{font-size:2em;font-weight:800}
-#tk hr{border:0;border-top:1px dashed #000;margin:4px 0}
+#tk .c{text-align:center}#tk .g{font-size:1.3em;font-weight:800}#tk .gg{font-size:1.6em;font-weight:800;line-height:1.1}
+#tk hr{border:0;border-top:1px dashed #000;margin:3px 0}
 #tk .r{display:flex;justify-content:space-between;gap:6px}
-#tk .it{font-size:1.25em;font-weight:700}
+#tk .tki{font-size:1.15em;font-weight:700;line-height:1.25}
+#tk .tkp{font-weight:700;margin-top:2px}
 </style>
 <style id="pageCss"></style>
 </head>
@@ -756,7 +758,7 @@ function imprimir(p,kind){
   if(kind==='comanda'){
     const pls=(p.platos||[]).filter(pl=>!pl.hecho);
     h=`<div class="c gg">COMANDA${p.numero?' #'+p.numero:''}</div><div class="c g">${quienPide}</div><div class="c">${hora(p.creado)}</div>${linea}
-      ${(pls.length?pls:(p.platos||[])).map(pl=>`<div><b>PLATO${pl.nom?' · '+esc(pl.nom):''}${pl.opt?' · '+esc(pl.opt.toUpperCase()):''}</b></div>${(pl.items||[]).map(x=>`<div class="it">${x.n} × ${esc(x.nombre)}</div>`).join('')}${linea}`).join('')}
+      ${(pls.length?pls:(p.platos||[])).map(pl=>`<div class="tkp">PLATO${pl.nom?' · '+esc(pl.nom):''}${pl.opt?' · '+esc(pl.opt.toUpperCase()):''}</div>${(pl.items||[]).map(x=>`<div class="tki">${x.n} × ${esc(x.nombre)}</div>`).join('')}${linea}`).join('')}
       ${p.nota?`<div><b>NOTA:</b> ${esc(p.nota)}</div>`:''}`;
   }else{
     const subtotal=(+p.total)-(+p.envio||0),pg=(p.pagos||[]).filter(x=>x.monto>0),cam=pg.filter(x=>x.recibio).map(x=>`<div class="r"><span>Recibido</span><span>${money(x.recibio)}</span></div><div class="r"><span>Cambio</span><span>${money(x.recibio-x.monto)}</span></div>`).join('');
@@ -769,8 +771,12 @@ function imprimir(p,kind){
       ${p.telefono||p.direccion?linea:''}${p.telefono?`<div>Tel: ${esc(p.telefono)}</div>`:''}${p.direccion?`<div>${esc(p.direccion)}</div>`:''}${p.referencia?`<div>Ref: ${esc(p.referencia)}</div>`:''}
       ${p.nota?`<div>Nota: ${esc(p.nota)}</div>`:''}${linea}<div class="c">¡Gracias!</div>`;
   }
-  $('tk').style.width=mm+'mm';$('tk').style.fontSize=fs+'px';$('tk').innerHTML=h;
-  $('pageCss').textContent=`@page{size:${mm}mm auto;margin:0}`;
+  const tk=$('tk');tk.style.width=mm+'mm';tk.style.fontSize=fs+'px';tk.innerHTML=h;
+  // mide el ticket para que la hoja mida justo lo que ocupa (papel continuo)
+  Object.assign(tk.style,{display:'block',position:'absolute',left:'-9999px',top:'0',fontFamily:'ui-monospace,Menlo,Consolas,monospace',lineHeight:'1.2',padding:'2mm',boxSizing:'border-box'});
+  const alto=Math.ceil(tk.offsetHeight*25.4/96)+4;
+  Object.assign(tk.style,{display:'',position:'',left:'',top:''});
+  $('pageCss').textContent=`@page{size:${mm}mm ${alto}mm;margin:0}`;
   document.body.classList.add('imp-tk');window.print();
 }
 window.addEventListener('afterprint',()=>{document.body.classList.remove('imp-tk','imp-rep');$('pageCss').textContent=''});
