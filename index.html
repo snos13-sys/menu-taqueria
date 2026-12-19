@@ -82,6 +82,27 @@ dialog::backdrop{background:rgba(20,10,20,.6)}
 details{margin-top:14px;font-size:14px}
 summary{cursor:pointer;font-weight:600;min-height:32px}
 pre{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:13px;margin:8px 0 0}
+header .logo{width:150px;height:150px;object-fit:contain;justify-self:end;background:#fff;border-radius:24px;padding:8px}
+@media(max-width:620px){header .logo{display:none}}
+.mini{display:none}
+/* Menú para mesas (QR): solo ver */
+body.solo header{padding-bottom:1.4rem}
+body.solo header .wrap{grid-template-columns:auto minmax(0,1fr);gap:16px}
+body.solo header .logo{order:-1;display:block;width:84px;height:84px;border-radius:18px;padding:5px;justify-self:start}
+body.solo header h1{font-size:clamp(28px,7vw,44px)}
+body.solo header svg,body.solo .plato,body.solo aside,body.solo .bar,body.solo .franja{display:none!important}
+body.solo main .wrap{grid-template-columns:1fr;max-width:720px;padding-bottom:110px}
+.edo{display:inline-block;margin-top:10px;padding:4px 12px;border-radius:99px;font:600 14px Inter,sans-serif;background:var(--green);color:#fff}
+.edo.no{background:#1d1320;color:#fff}
+.catf{width:100%;aspect-ratio:16/7;object-fit:cover;border-radius:16px;display:block;margin:26px 0 12px}
+.catf+h2{margin-top:0}
+.qi{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center;padding:12px 0;border-bottom:1px dashed var(--line)}
+.qi h3{font:600 18px Inter,sans-serif}
+.qi p{margin:2px 0 0;color:var(--mut);font-size:14px}
+.qi .price{display:block;margin-top:4px;font:800 17px Rubik,sans-serif;color:var(--pink)}
+.qi img{width:84px;height:84px;object-fit:cover;border-radius:14px;display:block}
+.pedir{position:fixed;left:0;right:0;bottom:0;z-index:5;padding:10px max(5vw,16px) calc(10px + env(safe-area-inset-bottom,0px));background:linear-gradient(transparent,var(--bg) 35%)}
+.pedir a{display:block;max-width:720px;margin:0 auto;text-align:center;background:var(--green);color:#fff;text-decoration:none;font:800 18px Rubik,sans-serif;padding:15px;border-radius:14px;box-shadow:0 6px 20px rgba(0,0,0,.2)}
 button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
 </style>
 
@@ -193,6 +214,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   <button type="button" class="lnk" id="okCerrar">Hacer otro pedido</button>
 </dialog>
 
+<div class="pedir" id="pedir" hidden><a id="pedirA" href="#">Pedir para llevar por WhatsApp</a></div>
+
 <div class="bar" id="bar" hidden>
   <span id="barTxt"></span>
   <button type="button" class="x" id="vaciar">Vaciar</button>
@@ -204,7 +227,11 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 const SB_URL='https://uubxakmpmiekwwfzmvga.supabase.co';
 const SB_KEY='sb_publishable_NNha64bwrEUW943iRsXlSg_gFYRNA6f';
 // Qué taquería mostrar: tu-sitio/?t=el-guero (si no viene, usa el-guero)
-const SLUG=new URLSearchParams(location.search).get('t')||'el-guero';
+const QS=new URLSearchParams(location.search);
+const SLUG=QS.get('t')||'el-guero';
+// Menú para mesas (QR): tu-sitio/?t=el-guero&ver=menu  → solo se ve el menú, sin carrito
+const SOLO=QS.get('ver')==='menu';
+if(SOLO)document.body.classList.add('solo');
 // Si no se puede leer la base, se usa el menú de ejemplo de abajo.
 let M=[
  {cat:'Tacos',items:[
@@ -235,14 +262,18 @@ async function load(){
     const [t]=await sb('taquerias?select=*&slug=eq.'+encodeURIComponent(SLUG));
     if(!t)throw new Error('No existe la taquería '+SLUG);
     TAQ=t;loadEspera();setInterval(loadEspera,60000);setInterval(render,60000);
-    if(t.abre&&t.cierra)document.querySelector('header p').textContent='Horario: '+h12(t.abre)+' a '+h12(t.cierra)+((t.dias_descanso||[]).length?' · descansamos '+t.dias_descanso.map(x=>DIAS[x]).join(' y '):'')+' · Arma tu pedido y mándalo por WhatsApp';
+    if(t.abre&&t.cierra)document.querySelector('header p').textContent='Horario: '+h12(t.abre)+' a '+h12(t.cierra)+((t.dias_descanso||[]).length?' · descansamos '+t.dias_descanso.map(x=>DIAS[x]).join(' y '):'')+(SOLO?'':' · Arma tu pedido y mándalo por WhatsApp');
+    else if(SOLO)document.querySelector('header p').textContent='';
     document.querySelector('header h1').textContent=t.nombre;document.title=t.nombre;
+    if(t.logo){const im=document.createElement('img');im.className='logo';im.src=t.logo;im.alt='Logo de '+t.nombre;const sv=document.querySelector('header svg');sv.replaceWith(im)}
     document.querySelector('.demo').hidden=true;
     if(t.whatsapp&&!$('tel').value)$('tel').value=t.whatsapp;
     const rows=await sb('productos?select=*&disponible=eq.true&order=orden,id&taqueria_id=eq.'+t.id);
-    const cats=[];
+    let orden=[];try{orden=await sb('categorias?select=nombre,foto,orden&order=orden,id&taqueria_id=eq.'+t.id)}catch(e){}
+    const cats=orden.map(c=>({cat:c.nombre,foto:c.foto||'',items:[]}));
     rows.forEach(r=>{let c=cats.find(x=>x.cat==r.categoria);if(!c){c={cat:r.categoria,items:[]};cats.push(c)}
-      c.items.push({id:'p'+r.id,pid:r.id,cat:r.categoria,n:r.nombre,d:r.descripcion||'',p:+r.precio||0,opt:!!r.opciones,pl:r.plancha!==false})});
+      c.items.push({id:'p'+r.id,pid:r.id,cat:r.categoria,n:r.nombre,d:r.descripcion||'',p:+r.precio||0,opt:!!r.opciones,pl:r.plancha!==false,foto:r.foto||''})});
+    for(let i=cats.length-1;i>=0;i--)if(!cats[i].items.length)cats.splice(i,1);
     if(cats.length)M=cats;
   }catch(e){console.log('No se pudo leer la base',e)}
   build();
@@ -293,6 +324,12 @@ async function loadEspera(){
 }
 function build(){
 all=M.flatMap(c=>c.items);
+if(SOLO){
+  $('menu').innerHTML=M.map(c=>(c.foto?`<img class="catf" src="${esc(c.foto)}" alt="" loading="lazy">`:'')+`<h2>${esc(c.cat)}</h2>`+c.items.map(i=>`
+   <div class="qi"><div><h3>${esc(i.n)}</h3>${i.d?`<p>${esc(i.d)}</p>`:''}<span class="price">${money(i.p)}</span></div>${i.foto?`<img src="${esc(i.foto)}" alt="${esc(i.n)}" loading="lazy">`:''}</div>`).join('')).join('');
+  const u=new URL(location.href);u.searchParams.delete('ver');$('pedirA').href=u.pathname+u.search;$('pedir').hidden=false;
+  render();return;
+}
 $('pOpt').innerHTML=OPTS.map(x=>`<option>${x}</option>`).join('');
 $('menu').innerHTML=M.map(c=>`<h2>${esc(c.cat)}</h2>`+c.items.map(i=>`
  <div class="item">
@@ -326,6 +363,11 @@ try{const g=JSON.parse(localStorage.getItem('miPedidoDatos')||'{}');GUARDA.forEa
 const guardarDatos=()=>{try{const g={};GUARDA.forEach(k=>g[k]=$(k).value.trim());localStorage.setItem('miPedidoDatos',JSON.stringify(g))}catch(e){}};
 
 function render(){
+  if(SOLO){
+    let e=document.querySelector('header .edo');if(!e){e=document.createElement('span');e.className='edo';document.querySelector('header h1').parentNode.append(e)}
+    const open=abierto();e.classList.toggle('no',!open);e.textContent=open?'Abierto ahora':'Cerrado · '+motivo().replace(/^[^.]*\.\s*/,'').replace(/^$/,'vuelve pronto');
+    $('pedir').hidden=false;return;
+  }
   for(const i of all){const n=cur[i.id]||0;$('q-'+i.id).textContent=n;
     document.querySelector(`button[data-id="${i.id}"][data-d="-1"]`).disabled=!n;}
   const ci=curItems();
