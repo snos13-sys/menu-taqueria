@@ -458,7 +458,7 @@ body.rol-emp [data-t=hist],body.rol-emp [data-t=menu],body.rol-emp [data-t=cuent
 </dialog>
 
 <dialog id="edDlg">
-  <h3 id="edT">Editar pedido</h3>
+  <h3 id="edT" tabindex="-1" autofocus style="outline:none">Editar pedido</h3>
   <div id="edBody"></div>
   <div class="edadd">
     <div><label for="edProd">Agregar producto</label><select id="edProd"></select></div>
@@ -475,7 +475,7 @@ body.rol-emp [data-t=hist],body.rol-emp [data-t=menu],body.rol-emp [data-t=cuent
   <p id="catDlgT">Borrar categoría</p>
   <p class="msg" id="catDlgS"></p>
   <label for="catDest">Pasar sus productos a</label><select id="catDest"></select>
-  <div class="dlgb"><button type="button" class="btn gh" id="catNo">Cancelar</button><button type="button" class="btn" id="catSi" style="background:var(--red)">Pasar y borrar</button></div>
+  <div class="dlgb"><button type="button" class="btn gh" id="catNo" autofocus>Cancelar</button><button type="button" class="btn" id="catSi" style="background:var(--red)">Pasar y borrar</button></div>
 </dialog>
 <input type="file" id="fileIn" accept="image/*" hidden>
 
@@ -790,7 +790,7 @@ function abrirEditor(p,modo){
   $('edT').textContent=`Editar ${p.numero?'#'+p.numero+' · ':''}${p.origen==='mesa'?nombreMesa(p.mesa):(p.cliente||'pedido')}`;
   $('edMotBox').hidden=modo!=='cerrado';$('edMot').value='';$('edMsg').textContent='';$('edMsg').className='msg';
   $('edProd').innerHTML=prods.filter(x=>x.disponible).map(x=>`<option value="${x.id}">${esc(x.nombre)} · ${money(x.precio)}</option>`).join('');
-  drawEditor();$('edDlg').showModal();
+  drawEditor();$('edDlg').showModal();$('edT').focus();
 }
 const edEditable=pl=>ed.modo==='cerrado'||!pl.hecho;
 function drawEditor(){
