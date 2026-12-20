@@ -473,6 +473,8 @@ body.rol-emp [data-t=hist],body.rol-emp [data-t=menu],body.rol-emp [data-t=cuent
       <p class="msg">"Directo a RawBT" manda la comanda y el ticket a la impresora térmica sin la ventana de Chrome, y corta el papel solo. Solo jala en Android con la app RawBT instalada y conectada; en iPhone o compu se usa la ventana de imprimir. <button class="lnkb" type="button" id="bImpPrueba" style="min-height:34px;margin-left:4px">Imprimir prueba</button></p>
       <div class="grid2"><div><label for="tAvance">Espacio antes del corte (RawBT)</label><select id="tAvance"></select></div></div>
       <p class="msg">Si la cuchilla corta encima del último renglón, súbele; si sobra mucho papel abajo, bájale. Se guarda en este celular o tablet al momento.</p>
+      <label class="chk"><input type="checkbox" id="tAuto2">Imprimir la comanda automáticamente (RawBT)</label>
+      <p class="msg">Mesas: sale sola al darle "Mandar a la plancha" o "Agregar a la cuenta", nada más con lo nuevo. WhatsApp: sale al darle "Confirmar pedido" o "Pago recibido". El ticket de cobro sigue siendo a mano. Se guarda en este celular o tablet: prende la casilla en el que tiene la impresora.</p>
       <div class="grid2">
         <div><label for="tEnc">Encabezado del ticket</label><textarea id="tEnc" rows="3" placeholder="Taquería El Güero&#10;Av. Juárez 123, Colima&#10;Tel. 312 123 4567" style="width:100%;font:16px Inter,sans-serif;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)"></textarea></div>
         <div><label for="tPie">Mensaje al final del ticket</label><textarea id="tPie" rows="3" placeholder="¡Gracias por tu compra!&#10;Síguenos en Facebook" style="width:100%;font:16px Inter,sans-serif;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)"></textarea></div>
@@ -808,10 +810,10 @@ $('curso').addEventListener('click',async e=>{
   if(a==='comanda'||a==='ticket'){imprimir(p,a);return}
   if(a==='editar'){abrirEditor(p,'abierto');return}
   if(a==='cobrar'){cobrando=id;openCobro(card,p);return}
-  if(a==='confirmado'){await setEstado(id,{estado:'nuevo'});await poll();return}
+  if(a==='confirmado'){await setEstado(id,{estado:'nuevo'});autoComanda(p);await poll();return}
   if(a==='pagado'){const falta=Math.max(0,+p.total-(+p.pagado||0));const pagos=[...(p.pagos||[])];
     if(falta>0)pagos.push({monto:falta,pago:'transferencia',recibio:null,hora:new Date().toISOString(),por:quien()});
-    await setEstado(id,{estado:'nuevo',pago:'transferencia',pagado:+p.total,pagos});await poll();return}
+    await setEstado(id,{estado:'nuevo',pago:'transferencia',pagado:+p.total,pagos});autoComanda(p);await poll();return}
   if(a==='cancelar'){
     const pls=p.platos||[],hay=pls.some(x=>x.hecho)||+p.pagado>0;
     const mot=await pedirMotivo(hay?'¿Cancelar lo que falta de este pedido?':'¿Cancelar este pedido?',hay?'Se quitan los platos que no se han entregado. Lo entregado y lo pagado se queda.':'El pedido se va al historial como cancelado.',hay?'Sí, cancelar lo nuevo':'Sí, cancelar');
@@ -1012,8 +1014,11 @@ $('bEnviar').addEventListener('click',async()=>{
   const tot=ronda.reduce((t,pl)=>t+sum(pl.items),0);
   try{
     const [ab]=await rest(`pedidos?select=*&taqueria_id=eq.${taq.id}&origen=eq.mesa&mesa=ilike.${encodeURIComponent(mesa)}&estado=in.(nuevo,plancha,listo)&order=creado.desc&limit=1`);
+    const notaR=$('oNota').value.trim()||null;let nuevoP=null;
     if(ab){await rest('pedidos?id=eq.'+ab.id,{method:'PATCH',body:JSON.stringify({platos:[...(ab.platos||[]),...ronda.map(p=>({...p,extra:true}))],total:+ab.total+tot,estado:'nuevo',nota:[ab.nota,$('oNota').value.trim()].filter(Boolean).join(' · ')||null,actualizado:new Date().toISOString()})})}
-    else{await rest('pedidos',{method:'POST',body:JSON.stringify({taqueria_id:taq.id,origen:'mesa',tipo:'mesa',mesa,platos:ronda,total:tot,nota:$('oNota').value.trim()||null})})}
+    else{[nuevoP]=await rest('pedidos',{method:'POST',headers:REP,body:JSON.stringify({taqueria_id:taq.id,origen:'mesa',tipo:'mesa',mesa,platos:ronda,total:tot,nota:notaR})})}
+    // Comanda automática: solo lo que se acaba de mandar
+    autoComanda({...(ab||nuevoP||{}),origen:'mesa',mesa,creado:new Date().toISOString(),platos:ronda,nota:notaR,agregado:!!ab});
     const m=mesa;ronda=[];cur={};mesa='';$('oNota').value='';
     await poll();drawMesas();$('mOrden').className='msg ok';$('mOrden').textContent=(ab?'Se agregó a la cuenta de ':'Orden mandada: ')+nombreMesa(m)+' ✓';
   }catch(err){$('mOrden').className='msg err';$('mOrden').textContent=err.message;$('bEnviar').disabled=false}
@@ -1281,6 +1286,9 @@ $('bTaq').addEventListener('click',async()=>{
 /* ---------- Impresión directa a RawBT (ESC/POS) ---------- */
 const esAndroid=/Android/i.test(navigator.userAgent);
 // Renglones en blanco antes de cortar: depende de la impresora (distancia cabeza-cuchilla). Se guarda en este dispositivo.
+// Comanda automática (solo con RawBT en Android). Se guarda en este dispositivo.
+const impAuto=()=>{try{return localStorage.getItem('impAuto')==='1'}catch(e){return false}};
+function autoComanda(p){if(impAuto()&&usarRawbt()&&(p.platos||[]).length)try{rawbt(escComanda(p))}catch(e){}}
 const avanceTk=()=>{try{const v=localStorage.getItem('impAvance');return v===null?3:Math.max(0,Math.min(10,+v||0))}catch(e){return 3}};
 const usarRawbt=()=>taq&&taq.imp_modo==='rawbt'&&esAndroid;
 // Página de códigos PC437: trae á é í ó ú ñ Ñ ü ¿ ¡ É; lo demás se quita el acento
@@ -1309,7 +1317,7 @@ const fechaTk=()=>new Date().toLocaleString('es-MX',{day:'numeric',month:'short'
 const quienTk=p=>p.origen==='mesa'?nombreMesa(p.mesa):(p.cliente||'')+(p.tipo==='domicilio'?' · A DOMICILIO':' · PARA RECOGER');
 function escComanda(p){
   const e=Esc(+taq.ticket_mm||58),pls=(p.platos||[]).filter(pl=>!pl.hecho);
-  e.al(1).tam(0x11).neg(1).ln('COMANDA'+(p.numero?' #'+p.numero:''),e.cols/2).tam(0x01).ln(quienTk(p)).tam(0).neg(0).ln(hora(p.creado)).al(0).sep();
+  e.al(1).tam(0x11).neg(1).ln('COMANDA'+(p.numero?' #'+p.numero:''),e.cols/2).tam(0x01).ln(quienTk(p)).tam(0);if(p.agregado)e.ln('** SE AGREGA A LA CUENTA **');e.neg(0).ln(hora(p.creado)).al(0).sep();
   (pls.length?pls:(p.platos||[])).forEach(pl=>{e.neg(1).ln('PLATO'+(pl.nom?' · '+pl.nom:'')+(pl.opt?' · '+pl.opt.toUpperCase():'')).neg(0).tam(0x01);(pl.items||[]).forEach(x=>e.ln(x.n+' x '+x.nombre));e.tam(0).sep()});
   if(p.nota)e.neg(1).ln('NOTA: '+p.nota).neg(0);
   return e.fin().bytes();
@@ -1342,6 +1350,8 @@ function escCorte(r,tit,desde,fin,prodsL){
 }
 $('tAvance').innerHTML=[0,1,2,3,4,5,6,7,8].map(n=>`<option value="${n}">${n} renglón${n===1?'':'es'}${n===3?' (normal)':''}</option>`).join('');
 $('tAvance').value=String(avanceTk());
+$('tAuto2').checked=impAuto();
+$('tAuto2').addEventListener('change',()=>{try{localStorage.setItem('impAuto',$('tAuto2').checked?'1':'0')}catch(e){}});
 $('tAvance').addEventListener('change',()=>{try{localStorage.setItem('impAvance',$('tAvance').value)}catch(e){}});
 $('bImpPrueba').addEventListener('click',()=>{
   if(!esAndroid){avisar('Solo en Android','La impresión directa a RawBT solo jala en Android. Aquí se usa la ventana de imprimir.');return}
