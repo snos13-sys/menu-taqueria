@@ -1293,7 +1293,7 @@ function Esc(mm){
     ln(s='',w){wrap(s,w||cols).forEach(l=>{txt(l);b.push(0x0a)});return o},
     sep(){txt('-'.repeat(cols));b.push(0x0a);return o},
     fila(izq,der){der=String(der);const w=cols-der.length-1,ls=wrap(izq,w);ls.forEach((l,i)=>{txt(i===ls.length-1?l.padEnd(w,' ')+' '+der:l);b.push(0x0a)});return o},
-    fin(){b.push(0x1b,0x64,4,0x1d,0x56,0x42,0x00);return o}, // avanza y corta
+    fin(){b.push(0x1d,0x56,0x42,0x00);return o}, // avanza justo hasta la cuchilla y corta (sin renglones extra)
     bytes:()=>Uint8Array.from(b)};
   return o.ini();
 }
