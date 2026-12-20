@@ -158,6 +158,9 @@ img.thumb{border-style:solid}
 #impAviso small:empty{display:none}
 #impAviso small{font:600 12px Inter,sans-serif;opacity:.7;min-width:26px;text-align:right}
 #impAviso[hidden]{display:none}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:51;display:flex;align-items:center;gap:10px;background:var(--ink);color:var(--bg);padding:10px 12px 10px 16px;border-radius:14px;box-shadow:0 8px 28px rgba(0,0,0,.35);max-width:min(560px,calc(100vw - 24px));font:600 14px Inter,sans-serif}
+#toast[hidden]{display:none}
+#toast button{border:0;border-radius:10px;font:800 14px Rubik,sans-serif;min-height:40px;padding:0 12px;cursor:pointer;background:var(--yel);color:#1d1320;flex:none}
 #impAviso button{border:0;border-radius:9px;font:800 13px Rubik,sans-serif;min-height:36px;padding:0 10px;cursor:pointer;background:var(--yel);color:#1d1320;flex:none}
 #qrp{display:none}
 @media print{body.imp-qr>*:not(#qrp){display:none!important}body.imp-qr{background:#fff!important}body.imp-qr #qrp{display:block}}
@@ -556,6 +559,7 @@ body.rol-emp [data-t=hist],body.rol-emp [data-t=menu],body.rol-emp [data-t=cuent
   <div class="dlgb"><button type="button" class="btn gh" id="catNo" autofocus>Cancelar</button><button type="button" class="btn" id="catSi" style="background:var(--red)">Pasar y borrar</button></div>
 </dialog>
 <input type="file" id="fileIn" accept="image/*" hidden>
+<div id="toast" role="status" hidden><span></span><button type="button" hidden></button></div>
 <div id="impAviso" role="status" hidden><span></span><button type="button" id="impRe">Reimprimir</button><small aria-label="Se quita solo"></small><button type="button" id="impX" aria-label="Cerrar aviso" hidden>✕</button></div>
 
 <div id="rep" hidden></div>
@@ -921,7 +925,12 @@ $('edSi').addEventListener('click',async()=>{
 
 /* ---------- Impresión ---------- */
 function imprimir(p,kind){
+  if(esEstacion()){rawbt(kind==='comanda'?escComanda(p):escTicket(p));return}   // este equipo tiene la impresora
+  if(taq.imp_modo==='rawbt'&&impRemotoOk){pedirImpresion(p,kind);return}         // lo imprime la tablet
   if(usarRawbt()){rawbt(kind==='comanda'?escComanda(p):escTicket(p));return}
+  imprimirNavegador(p,kind);
+}
+function imprimirNavegador(p,kind){
   const mm=+taq.ticket_mm||58,fs=mm>=80?14:12,linea='<hr>';
   const encL=(taq.ticket_encabezado||taq.nombre||'').split('\n').map(x=>x.trim()).filter(Boolean);
   const cab=encL.map((x,i)=>`<div class="c">${i?esc(x):'<b>'+esc(x)+'</b>'}</div>`).join('')+`<div class="c">${new Date().toLocaleString('es-MX',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}</div>`;
@@ -1304,9 +1313,37 @@ const esAndroid=/Android/i.test(navigator.userAgent);
 const impAuto=()=>{try{return localStorage.getItem('impAuto')==='1'}catch(e){return false}};
 const impAvisoSeg=()=>{try{const v=localStorage.getItem('impAvisoSeg');return v===null?10:Math.max(0,+v||0)}catch(e){return 10}};
 const impAvisoOn=()=>{try{return localStorage.getItem('impAviso')!=='0'}catch(e){return true}};
-let impUlt=null,impAvisoT=null;
-function estacionImprime(lista){
-  if(!impAuto()||!usarRawbt())return;
+let impUlt=null,impAvisoT=null,impRemotoOk=true;
+const esEstacion=()=>impAuto()&&usarRawbt();
+function toast(t,btn,fn){const d=$('toast');d.querySelector('span').textContent=t;const b=d.querySelector('button');b.hidden=!btn;if(btn){b.textContent=btn;b.onclick=()=>{d.hidden=true;fn()}}
+  d.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>d.hidden=true,btn?15000:4000)}
+async function pedirImpresion(p,kind){
+  try{
+    const [r]=await rest('impresiones',{method:'POST',headers:REP,body:JSON.stringify({taqueria_id:taq.id,pedido_id:p.id,tipo:kind,por:quien()})});
+    toast(`🖨 ${kind==='ticket'?'Ticket':'Comanda'} mandado a la impresora`);
+    setTimeout(async()=>{try{const [x]=await rest('impresiones?select=hecho&id=eq.'+r.id);
+      if(x&&!x.hecho){await rest('impresiones?id=eq.'+r.id,{method:'DELETE'}).catch(()=>{});
+        toast('La tablet de la impresora no respondió. Revisa que tenga el panel abierto y la casilla de imprimir prendida.','Imprimir aquí',()=>usarRawbt()?rawbt(kind==='comanda'?escComanda(p):escTicket(p)):imprimirNavegador(p,kind))}}catch(e){}},15000);
+  }catch(e){impRemotoOk=false;usarRawbt()?rawbt(kind==='comanda'?escComanda(p):escTicket(p)):imprimirNavegador(p,kind)}
+}
+let impOcupado=false;
+async function estacionImprime(lista){
+  if(!impAuto()||!usarRawbt()||impOcupado)return;
+  impOcupado=true;try{await estacionImprime0(lista)}finally{impOcupado=false}
+}
+async function estacionImprime0(lista){
+  // pedidos de impresión que mandaron otros equipos
+  let cola=[];
+  if(impRemotoOk){try{
+    const pend=await rest('impresiones?select=*&hecho=is.null&order=id&taqueria_id=eq.'+taq.id);
+    if(pend.length){
+      const viejos=pend.filter(x=>Date.now()-new Date(x.creado)>10*60000),nuevos=pend.filter(x=>!viejos.includes(x));
+      const faltan=[...new Set(nuevos.map(x=>x.pedido_id).filter(id=>!lista.some(p=>p.id===id)))];
+      const extra=faltan.length?await rest('pedidos?select=*&id=in.('+faltan.join(',')+')'):[];
+      nuevos.forEach(x=>{const p=lista.find(q=>q.id===x.pedido_id)||extra.find(q=>q.id===x.pedido_id);if(p)cola.push({p,tipo:x.tipo})});
+      await rest('impresiones?id=in.('+pend.map(x=>x.id).join(',')+')',{method:'PATCH',body:JSON.stringify({hecho:new Date().toISOString()})});
+    }
+  }catch(e){if(/impresiones/.test(e.message||''))impRemotoOk=false}}
   let m=null;try{m=JSON.parse(localStorage.getItem('impHechas')||'null')}catch(e){}
   const inicio=!m||m.t!==taq.id;if(inicio)m={t:taq.id,p:{}};
   const trabajos=[];
@@ -1319,11 +1356,11 @@ function estacionImprime(lista){
   });
   const vivos=new Set(lista.map(p=>String(p.id)));Object.keys(m.p).forEach(k=>{if(!vivos.has(k))delete m.p[k]});
   try{localStorage.setItem('impHechas',JSON.stringify(m))}catch(e){}
-  if(!trabajos.length)return;
-  const partes=trabajos.map(escComanda),tot=partes.reduce((t,x)=>t+x.length,0),bytes=new Uint8Array(tot);let o=0;partes.forEach(x=>{bytes.set(x,o);o+=x.length});
+  if(!trabajos.length&&!cola.length)return;
+  const partes=[...trabajos.map(escComanda),...cola.map(c=>c.tipo==='ticket'?escTicket(c.p):escComanda(c.p))],tot=partes.reduce((t,x)=>t+x.length,0),bytes=new Uint8Array(tot);let o=0;partes.forEach(x=>{bytes.set(x,o);o+=x.length});
   impUlt=bytes;try{rawbt(bytes)}catch(e){}
   if(!impAvisoOn())return;
-  const av=$('impAviso');av.querySelector('span').textContent='🖨 '+trabajos.map(p=>(p.numero?'#'+p.numero:'')+' '+(p.origen==='mesa'?nombreMesa(p.mesa):(p.cliente||''))).join(', ');
+  const av=$('impAviso');av.querySelector('span').textContent='🖨 '+[...trabajos,...cola.map(c=>({...c.p,_t:c.tipo}))].map(p=>(p._t==='ticket'?'Ticket ':'')+(p.numero?'#'+p.numero:'')+' '+(p.origen==='mesa'?nombreMesa(p.mesa):(p.cliente||''))).join(', ');
   let seg=impAvisoSeg();const pinta=()=>{av.querySelector('small').textContent=seg?seg+' s':''};pinta();
   $('impX').hidden=!!seg;av.hidden=false;clearInterval(impAvisoT);
   if(seg)impAvisoT=setInterval(()=>{seg--;if(seg<=0){clearInterval(impAvisoT);av.hidden=true}else pinta()},1000);
