@@ -199,7 +199,7 @@ img.thumb{border-style:solid}
 #cartaP{display:none}
 @media print{body.imp-carta>*:not(#cartaP){display:none!important}body.imp-carta{background:#fff!important}body.imp-carta #cartaP{display:block}}
 #cartaP{color:#1d1320;background:#fff;font-family:Inter,system-ui,sans-serif;font-size:10.5pt;line-height:1.3;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-#cartaP .ch{text-align:center;padding-bottom:4mm;margin-bottom:5mm;border-bottom:2.5pt solid #e5197a}
+#cartaP .ch{text-align:center;padding-bottom:4mm;margin-bottom:5mm;border-bottom:2.5pt solid var(--ac,#e5197a)}
 #cartaP .ch img{max-height:26mm;max-width:60mm;object-fit:contain;display:block;margin:0 auto 2mm}
 #cartaP .ch h1{font:800 28pt/1.05 Rubik,system-ui,sans-serif;margin:0;letter-spacing:-.5pt}
 #cartaP .ch p{margin:1.5mm 0 0;color:#6b5d6e;font-size:10pt}
@@ -210,7 +210,7 @@ img.thumb{border-style:solid}
 #cartaP .cb{position:relative;height:24mm;border-radius:3mm;overflow:hidden;margin-bottom:2.5mm;break-after:avoid}
 #cartaP .cb img{width:100%;height:100%;object-fit:cover;display:block}
 #cartaP .cb span{position:absolute;left:0;right:0;bottom:0;padding:6mm 3.5mm 2mm;background:linear-gradient(transparent,rgba(0,0,0,.72));color:#fff;font:800 16pt Rubik,system-ui,sans-serif}
-#cartaP h2{font:800 15pt Rubik,system-ui,sans-serif;color:#e5197a;margin:0 0 2mm;padding-bottom:1mm;border-bottom:1pt solid #efe4ea;break-after:avoid}
+#cartaP h2{font:800 15pt Rubik,system-ui,sans-serif;color:var(--ac,#e5197a);margin:0 0 2mm;padding-bottom:1mm;border-bottom:1pt solid #efe4ea;break-after:avoid}
 #cartaP .pi{display:flex;gap:3mm;align-items:flex-start;padding:1.6mm 0;break-inside:avoid}
 #cartaP .pi img{width:13mm;height:13mm;border-radius:2mm;object-fit:cover;flex:none}
 #cartaP .pt{flex:1;min-width:0}
@@ -218,8 +218,8 @@ img.thumb{border-style:solid}
 #cartaP .pn i{flex:1;border-bottom:1pt dotted #b9a9bb;transform:translateY(-1mm);min-width:6mm}
 #cartaP .pn b{font:800 11.5pt Rubik,system-ui,sans-serif;white-space:nowrap}
 #cartaP .pd{color:#6b5d6e;font-size:9pt;margin-top:.4mm}
-#cartaP .pdia{display:inline-block;margin-top:.8mm;padding:.3mm 1.8mm;border:.7pt solid #e5197a;border-radius:9pt;color:#e5197a;font:700 8pt Inter,sans-serif}
-#cartaP .pq{border:1.2pt solid #ffd23f;border-radius:3mm;padding:1mm 3mm;margin:1mm 0;background:#fffbea}
+#cartaP .pdia{display:inline-block;margin-top:.8mm;padding:.3mm 1.8mm;border:.7pt solid var(--ac,#e5197a);border-radius:9pt;color:var(--ac,#e5197a);font:700 8pt Inter,sans-serif}
+#cartaP .pq{border:1.2pt solid var(--ac,#e5197a);border-radius:3mm;padding:1mm 3mm;margin:1mm 0;background:color-mix(in srgb,var(--ac,#e5197a) 8%,#fff)}
 #cartaP .cf{display:flex;justify-content:center;gap:12mm;align-items:center;margin-top:6mm;padding-top:4mm;border-top:1pt solid #efe4ea;break-inside:avoid}
 #cartaP .cf div{text-align:center;font-size:9pt;color:#6b5d6e}
 #cartaP .cf svg{width:26mm;height:26mm;display:block;margin:0 auto 1mm}
@@ -1976,6 +1976,7 @@ async function imprimirCarta(){
     const wa=String(taq.whatsapp||'').replace(/\D/g,'').slice(-10);
     const red=taq.redes&&Object.values(taq.redes).some(Boolean);
     const [qm,qr]=await Promise.all([qrSvg(ligaNeg(taq.slug)),red?qrSvg(redesUrl()):null]);
+    $('cartaP').style.setProperty('--ac',/^#[0-9a-f]{6}$/i.test(taq.color||'')?taq.color:'#e5197a');
     $('cartaP').innerHTML=`<div class="ch">${taq.logo?`<img src="${esc(taq.logo)}" alt="">`:''}<h1>${esc(taq.nombre)}</h1>${hor?`<p>${esc(hor)}</p>`:''}${wa?`<p>Pedidos por WhatsApp: <b>${wa.replace(/(\d{3})(\d{3})(\d{4})/,'$1 $2 $3')}</b></p>`:''}</div>
       <div class="cols ${ps.length>12?'dos':''}">${bloques}</div>
       <div class="cf"><div>${qm}<b>Pide desde tu celular</b>Para llevar o a domicilio</div>${qr?`<div>${qr}<b>Síguenos</b>Y déjanos tu reseña</div>`:''}</div>`;
