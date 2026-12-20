@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cargando menú…</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;font:600 16px system-ui,sans-serif;color:#6b5d6e;background:#fffdf7}</style>
+</head>
+<body>
+<p id="m">Cargando menú…</p>
+<script>
+// Carga el menú compartido (/menu.html) sin cambiar la dirección: el negocio sale del nombre de la carpeta.
+window.RAIZ='/';
+fetch('/menu.html',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.text()})
+  .then(h=>{document.open();document.write(h);document.close()})
+  .catch(()=>{document.getElementById('m').textContent='No se pudo cargar el menú. Revisa tu internet y vuelve a intentar.'});
+</script>
+</body>
+</html>
