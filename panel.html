@@ -511,6 +511,18 @@ body.rol-emp [data-t=hist],body.rol-emp [data-t=menu],body.rol-emp [data-t=cuent
           <p style="display:flex;gap:10px;flex-wrap:wrap;margin:0"><button class="lnkb" type="button" id="bQrRedes">Imprimir QR de redes</button></p>
         </div>
       </div>
+
+      <h3>Pago por transferencia</h3>
+      <p class="msg" style="margin-top:0">El cliente escanea y le sale una página con tus datos y un botón para copiar la CLABE, listo para pegarla en la app de su banco. Ponlo en la caja.</p>
+      <pre id="pagoPrev" class="msg" style="white-space:pre-wrap;font:600 15px Inter,sans-serif;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;margin:0 0 8px"></pre>
+      <p style="margin:0 0 12px"><button class="lnkb" type="button" id="bPagoEdit">Editar datos de transferencia</button></p>
+      <div class="qrbox" id="pagoBox">
+        <div class="qr" id="qrPago" aria-label="Código QR para pagar por transferencia"></div>
+        <div>
+          <p class="msg" style="overflow-wrap:anywhere;margin-top:0"><a id="pagoLink" href="#" target="_blank" rel="noopener"></a></p>
+          <p style="display:flex;gap:10px;flex-wrap:wrap;margin:0"><button class="lnkb" type="button" id="bQrPago">Imprimir QR de pago</button></p>
+        </div>
+      </div>
      </div>
      <div class="cpane" data-p="horario" hidden>
       <h3>Horario</h3>
@@ -736,7 +748,7 @@ function llenarCuenta(t){
   $('tAuto').checked=!!t.abre_auto;$('tAbre').value=(t.abre||'').slice(0,5);$('tCierra').value=(t.cierra||'').slice(0,5);drawDias(t.dias_descanso||[]);
   $('tDom').checked=t.acepta_domicilio!==false;$('tEnvio').value=t.costo_envio??'';$('tRepart').checked=!!t.envio_repartidor;
   $('tEf').checked=t.acepta_efectivo!==false;$('tTr').checked=!!t.acepta_transferencia;$('tDatos').value=t.datos_transferencia||'';$('tDatosBox').hidden=!$('tTr').checked;
-  $('tLogoTk').checked=!!t.logo_ticket;drawLogo();drawRedes();drawColores(t.color);
+  $('tLogoTk').checked=!!t.logo_ticket;drawLogo();drawRedes();drawColores(t.color);drawPago();
   $('tTicket').value=String(t.ticket_mm||58);$('tImp').value=t.imp_modo==='rawbt'?'rawbt':'navegador';$('tAvance').value=String(avanceTk());$('tLetra').value=letraTk();$('tEnc').value=t.ticket_encabezado||'';$('tPie').value=t.ticket_pie||'';
   const url=ligaNeg(t.slug);$('link').href=url;$('link').textContent=url;
 }
@@ -1475,7 +1487,7 @@ $('bTaq').addEventListener('click',async()=>{
   if($('tAuto').checked&&(!$('tAbre').value||!$('tCierra').value)){$('sTaq').className='saved err';$('sTaq').textContent='Para abrir solo, pon la hora en que abres y en que cierras';return}
   $('sTaq').className='saved';$('sTaq').textContent='Guardando…';
   const env=$('tEnvio').value.replace(/[^\d.]/g,'');
-  try{[taq]=await rest('taquerias?id=eq.'+taq.id,{method:'PATCH',headers:REP,body:JSON.stringify({nombre:$('tNom').value.trim(),whatsapp:$('tWa').value.replace(/\D/g,'')||null,tacos_por_min:+$('tTpm').value.replace(/[^\d.]/g,'')||3,espera_base:parseInt($('tBase').value)||0,hora_corte:+$('tCorte').value,acepta_domicilio:$('tDom').checked,costo_envio:env?+env:null,acepta_efectivo:$('tEf').checked,acepta_transferencia:$('tTr').checked,datos_transferencia:$('tDatos').value.trim()||null,dias_descanso:[...document.querySelectorAll('#tDias button.on')].map(b=>+b.dataset.d),abre_auto:$('tAuto').checked,abre:$('tAbre').value||null,cierra:$('tCierra').value||null,ticket_mm:+$('tTicket').value,ticket_encabezado:$('tEnc').value.trim()||null,ticket_pie:$('tPie').value.trim()||null,...('logo_ticket' in taq?{logo_ticket:$('tLogoTk').checked}:{}),...('envio_repartidor' in taq?{envio_repartidor:$('tRepart').checked}:{}),...('imp_modo' in taq?{imp_modo:$('tImp').value}:{}),...('redes' in taq?{redes:leerRedes()}:{}),...('color' in taq?{color:$('tColor').querySelector('[aria-checked=true]')?.dataset.color||null}:{})})});await guardarTiempos();$('titulo').textContent=taq.nombre;$('sTaq').textContent='Guardado ✓'}
+  try{[taq]=await rest('taquerias?id=eq.'+taq.id,{method:'PATCH',headers:REP,body:JSON.stringify({nombre:$('tNom').value.trim(),whatsapp:$('tWa').value.replace(/\D/g,'')||null,tacos_por_min:+$('tTpm').value.replace(/[^\d.]/g,'')||3,espera_base:parseInt($('tBase').value)||0,hora_corte:+$('tCorte').value,acepta_domicilio:$('tDom').checked,costo_envio:env?+env:null,acepta_efectivo:$('tEf').checked,acepta_transferencia:$('tTr').checked,datos_transferencia:$('tDatos').value.trim()||null,dias_descanso:[...document.querySelectorAll('#tDias button.on')].map(b=>+b.dataset.d),abre_auto:$('tAuto').checked,abre:$('tAbre').value||null,cierra:$('tCierra').value||null,ticket_mm:+$('tTicket').value,ticket_encabezado:$('tEnc').value.trim()||null,ticket_pie:$('tPie').value.trim()||null,...('logo_ticket' in taq?{logo_ticket:$('tLogoTk').checked}:{}),...('envio_repartidor' in taq?{envio_repartidor:$('tRepart').checked}:{}),...('imp_modo' in taq?{imp_modo:$('tImp').value}:{}),...('redes' in taq?{redes:leerRedes()}:{}),...('color' in taq?{color:$('tColor').querySelector('[aria-checked=true]')?.dataset.color||null}:{})})});await guardarTiempos();drawPago();$('titulo').textContent=taq.nombre;$('sTaq').textContent='Guardado ✓'}
   catch(err){$('sTaq').className='saved err';$('sTaq').textContent=err.message}
 });
 
@@ -1885,6 +1897,15 @@ function drawColores(sel){
 $('tColor').addEventListener('click',e=>{const b=e.target.closest('button[data-color]');if(!b)return;$('tColor').querySelectorAll('button').forEach(x=>x.setAttribute('aria-checked',x===b));$('sTaq').className='saved';$('sTaq').textContent='Dale "Guardar cambios" para aplicar'});
 const ligaNeg=(slug,ver)=>location.protocol==='file:'?new URL('./menu.html?t='+encodeURIComponent(slug)+(ver?'&ver='+ver:''),location.href).href:new URL('./'+encodeURIComponent(slug)+'/'+(ver?'?ver='+ver:''),location.href).href;
 const redesUrl=()=>ligaNeg(taq.slug,'redes');
+function drawPago(){
+  const d=(taq.datos_transferencia||'').trim();
+  $('pagoPrev').textContent=d||'Todavía no pones tus datos. Dale "Editar datos de transferencia".';
+  $('pagoBox').hidden=!d;if(!d)return;
+  const u=ligaNeg(taq.slug,'pago');$('pagoLink').href=u;$('pagoLink').textContent=u;
+  qrSvg(u).then(svg=>$('qrPago').innerHTML=svg).catch(e=>$('qrPago').textContent=e.message);
+}
+$('bPagoEdit').addEventListener('click',()=>{cfgShow('pedidos');$('tTr').checked=true;$('tDatosBox').hidden=false;$('tDatos').focus();$('tDatos').scrollIntoView({block:'center'})});
+$('bQrPago').addEventListener('click',()=>imprimirQr(ligaNeg(taq.slug,'pago'),'Paga por transferencia: escanea y copia la CLABE'));
 const leerRedes=()=>{const o={};document.querySelectorAll('#tRedes [data-red]').forEach(i=>{const v=i.value.trim();if(v)o[i.dataset.red]=v});return o};
 $('bQrRedes').addEventListener('click',()=>imprimirQr(redesUrl(),'Síguenos y déjanos tu reseña'));
 
