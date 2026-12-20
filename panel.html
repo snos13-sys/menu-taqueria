@@ -463,7 +463,9 @@ body.rol-emp [data-t=hist],body.rol-emp [data-t=menu],body.rol-emp [data-t=cuent
      </div>
      <div class="cpane" data-p="impresion" hidden>
       <h3>Impresión</h3>
-      <div class="grid2"><div><label for="tTicket">Ancho del papel</label><select id="tTicket"><option value="58">58 mm</option><option value="80">80 mm</option></select></div></div>
+      <div class="grid2"><div><label for="tTicket">Ancho del papel</label><select id="tTicket"><option value="58">58 mm</option><option value="80">80 mm</option></select></div>
+        <div><label for="tImp">Forma de imprimir</label><select id="tImp"><option value="navegador">Ventana de imprimir del navegador</option><option value="rawbt">Directo a RawBT (Android, sin ventana y con corte)</option></select></div></div>
+      <p class="msg">"Directo a RawBT" manda la comanda y el ticket a la impresora térmica sin la ventana de Chrome, y corta el papel solo. Solo jala en Android con la app RawBT instalada y conectada; en iPhone o compu se usa la ventana de imprimir. <button class="lnkb" type="button" id="bImpPrueba" style="min-height:34px;margin-left:4px">Imprimir prueba</button></p>
       <div class="grid2">
         <div><label for="tEnc">Encabezado del ticket</label><textarea id="tEnc" rows="3" placeholder="Taquería El Güero&#10;Av. Juárez 123, Colima&#10;Tel. 312 123 4567" style="width:100%;font:16px Inter,sans-serif;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)"></textarea></div>
         <div><label for="tPie">Mensaje al final del ticket</label><textarea id="tPie" rows="3" placeholder="¡Gracias por tu compra!&#10;Síguenos en Facebook" style="width:100%;font:16px Inter,sans-serif;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)"></textarea></div>
@@ -609,7 +611,7 @@ function llenarCuenta(t){
   $('tDom').checked=t.acepta_domicilio!==false;$('tEnvio').value=t.costo_envio??'';$('tRepart').checked=!!t.envio_repartidor;
   $('tEf').checked=t.acepta_efectivo!==false;$('tTr').checked=!!t.acepta_transferencia;$('tDatos').value=t.datos_transferencia||'';$('tDatosBox').hidden=!$('tTr').checked;
   $('tLogoTk').checked=!!t.logo_ticket;drawLogo();
-  $('tTicket').value=String(t.ticket_mm||58);$('tEnc').value=t.ticket_encabezado||'';$('tPie').value=t.ticket_pie||'';
+  $('tTicket').value=String(t.ticket_mm||58);$('tImp').value=t.imp_modo==='rawbt'?'rawbt':'navegador';$('tEnc').value=t.ticket_encabezado||'';$('tPie').value=t.ticket_pie||'';
   const url=new URL('./?t='+encodeURIComponent(t.slug),location.href).href;$('link').href=url;$('link').textContent=url;
 }
 
@@ -895,6 +897,7 @@ $('edSi').addEventListener('click',async()=>{
 
 /* ---------- Impresión ---------- */
 function imprimir(p,kind){
+  if(usarRawbt()){rawbt(kind==='comanda'?escComanda(p):escTicket(p));return}
   const mm=+taq.ticket_mm||58,fs=mm>=80?14:12,linea='<hr>';
   const encL=(taq.ticket_encabezado||taq.nombre||'').split('\n').map(x=>x.trim()).filter(Boolean);
   const cab=encL.map((x,i)=>`<div class="c">${i?esc(x):'<b>'+esc(x)+'</b>'}</div>`).join('')+`<div class="c">${new Date().toLocaleString('es-MX',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}</div>`;
@@ -1141,7 +1144,7 @@ async function reporte(desde,hasta,tit){
     const prom=r.pedidos?r.cobrado/r.pedidos:0;
     const fin=new Date(Math.min(hasta.getTime(),Date.now()));
     box.innerHTML=`<div class="wrap">
-      <div class="rtop noprint"><button class="btn gh" type="button" id="repX">← Volver</button><button class="btn" type="button" id="repP">🖨 Imprimir o guardar PDF</button></div>
+      <div class="rtop noprint"><button class="btn gh" type="button" id="repX">← Volver</button><button class="btn" type="button" id="repP">🖨 Imprimir o guardar PDF</button>${usarRawbt()?'<button class="btn alt" type="button" id="repT">🧾 Imprimir en ticket</button>':''}</div>
       <h2>${esc(taq.nombre)} · ${esc(tit)}</h2>
       <p class="rsub">Del ${esc(fmtF(desde))} al ${esc(fmtF(fin))}</p>
       <div class="stats">${[['Cobrado',money(r.cobrado)],['Efectivo',money(r.efectivo)],['Transferencia',money(r.transferencia)],...(r.envios?[[envLbl(r),money(r.envios)]]:[]),['Pedidos cerrados',r.pedidos],['Cancelados',r.canc.length],['Ticket promedio',money(Math.round(prom))]].map(([a,b])=>`<div class="stat">${a}<b>${b}</b></div>`).join('')}</div>
@@ -1154,6 +1157,7 @@ async function reporte(desde,hasta,tit){
     </div>`;
     $('repX').onclick=()=>{box.hidden=true};
     $('repP').onclick=()=>{$('pageCss').textContent='@page{size:auto;margin:12mm}';document.body.classList.add('imp-rep');window.print()};
+    if($('repT'))$('repT').onclick=()=>rawbt(escCorte(r,tit,desde,fin,prodsL));
   }catch(err){box.innerHTML=`<div class="wrap"><p class="err">${esc(err.message)}</p><button class="btn gh" type="button" onclick="this.closest('#rep').hidden=true">Volver</button></div>`}
 }
 
@@ -1262,8 +1266,75 @@ $('bTaq').addEventListener('click',async()=>{
   if($('tAuto').checked&&(!$('tAbre').value||!$('tCierra').value)){$('sTaq').className='saved err';$('sTaq').textContent='Para abrir solo, pon la hora en que abres y en que cierras';return}
   $('sTaq').className='saved';$('sTaq').textContent='Guardando…';
   const env=$('tEnvio').value.replace(/[^\d.]/g,'');
-  try{[taq]=await rest('taquerias?id=eq.'+taq.id,{method:'PATCH',headers:REP,body:JSON.stringify({nombre:$('tNom').value.trim(),whatsapp:$('tWa').value.replace(/\D/g,'')||null,tacos_por_min:+$('tTpm').value.replace(/[^\d.]/g,'')||3,espera_base:parseInt($('tBase').value)||0,hora_corte:+$('tCorte').value,acepta_domicilio:$('tDom').checked,costo_envio:env?+env:null,acepta_efectivo:$('tEf').checked,acepta_transferencia:$('tTr').checked,datos_transferencia:$('tDatos').value.trim()||null,dias_descanso:[...document.querySelectorAll('#tDias button.on')].map(b=>+b.dataset.d),abre_auto:$('tAuto').checked,abre:$('tAbre').value||null,cierra:$('tCierra').value||null,ticket_mm:+$('tTicket').value,ticket_encabezado:$('tEnc').value.trim()||null,ticket_pie:$('tPie').value.trim()||null,...('logo_ticket' in taq?{logo_ticket:$('tLogoTk').checked}:{}),...('envio_repartidor' in taq?{envio_repartidor:$('tRepart').checked}:{})})});await guardarTiempos();$('titulo').textContent=taq.nombre;$('sTaq').textContent='Guardado ✓'}
+  try{[taq]=await rest('taquerias?id=eq.'+taq.id,{method:'PATCH',headers:REP,body:JSON.stringify({nombre:$('tNom').value.trim(),whatsapp:$('tWa').value.replace(/\D/g,'')||null,tacos_por_min:+$('tTpm').value.replace(/[^\d.]/g,'')||3,espera_base:parseInt($('tBase').value)||0,hora_corte:+$('tCorte').value,acepta_domicilio:$('tDom').checked,costo_envio:env?+env:null,acepta_efectivo:$('tEf').checked,acepta_transferencia:$('tTr').checked,datos_transferencia:$('tDatos').value.trim()||null,dias_descanso:[...document.querySelectorAll('#tDias button.on')].map(b=>+b.dataset.d),abre_auto:$('tAuto').checked,abre:$('tAbre').value||null,cierra:$('tCierra').value||null,ticket_mm:+$('tTicket').value,ticket_encabezado:$('tEnc').value.trim()||null,ticket_pie:$('tPie').value.trim()||null,...('logo_ticket' in taq?{logo_ticket:$('tLogoTk').checked}:{}),...('envio_repartidor' in taq?{envio_repartidor:$('tRepart').checked}:{}),...('imp_modo' in taq?{imp_modo:$('tImp').value}:{})})});await guardarTiempos();$('titulo').textContent=taq.nombre;$('sTaq').textContent='Guardado ✓'}
   catch(err){$('sTaq').className='saved err';$('sTaq').textContent=err.message}
+});
+
+/* ---------- Impresión directa a RawBT (ESC/POS) ---------- */
+const esAndroid=/Android/i.test(navigator.userAgent);
+const usarRawbt=()=>taq&&taq.imp_modo==='rawbt'&&esAndroid;
+// Página de códigos PC437: trae á é í ó ú ñ Ñ ü ¿ ¡ É; lo demás se quita el acento
+const CP437={'ü':0x81,'é':0x82,'á':0xA0,'í':0xA1,'ó':0xA2,'ú':0xA3,'ñ':0xA4,'Ñ':0xA5,'¿':0xA8,'¡':0xAD,'É':0x90,'Ü':0x9A,'·':0xFA,'°':0xF8,'×':0x78};
+function Esc(mm){
+  const cols=mm>=80?48:32,b=[];
+  const txt=s=>{for(const ch of String(s)){const c=ch.charCodeAt(0);if(c>=32&&c<127)b.push(c);else if(CP437[ch])b.push(CP437[ch]);else{const n=ch.normalize('NFD').replace(/[\u0300-\u036f]/g,'');if(n.length===1&&n.charCodeAt(0)<127)b.push(n.charCodeAt(0))}}};
+  const wrap=(s,w)=>{const out=[];String(s).split('\n').forEach(par=>{let l='';par.split(/\s+/).forEach(w0=>{while(w0.length>w){if(l){out.push(l);l=''}out.push(w0.slice(0,w));w0=w0.slice(w)}if(!w0)return;if((l?l.length+1:0)+w0.length>w){out.push(l);l=w0}else l=l?l+' '+w0:w0});out.push(l)});return out};
+  const o={cols,
+    ini(){b.push(0x1b,0x40,0x1b,0x74,0x00);return o},
+    al(n){b.push(0x1b,0x61,n);return o},           // 0 izq, 1 centro
+    neg(on){b.push(0x1b,0x45,on?1:0);return o},
+    tam(n){b.push(0x1d,0x21,n);return o},          // 0 normal, 0x11 doble, 0x01 doble alto
+    ln(s='',w){wrap(s,w||cols).forEach(l=>{txt(l);b.push(0x0a)});return o},
+    sep(){txt('-'.repeat(cols));b.push(0x0a);return o},
+    fila(izq,der){der=String(der);const w=cols-der.length-1,ls=wrap(izq,w);ls.forEach((l,i)=>{txt(i===ls.length-1?l.padEnd(w,' ')+' '+der:l);b.push(0x0a)});return o},
+    fin(){b.push(0x1b,0x64,4,0x1d,0x56,0x42,0x00);return o}, // avanza y corta
+    bytes:()=>Uint8Array.from(b)};
+  return o.ini();
+}
+function rawbt(bytes){
+  let s='';for(let i=0;i<bytes.length;i+=8192)s+=String.fromCharCode.apply(null,bytes.subarray(i,i+8192));
+  location.href='intent:base64,'+btoa(s)+'#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;end;';
+}
+const fechaTk=()=>new Date().toLocaleString('es-MX',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
+const quienTk=p=>p.origen==='mesa'?nombreMesa(p.mesa):(p.cliente||'')+(p.tipo==='domicilio'?' · A DOMICILIO':' · PARA RECOGER');
+function escComanda(p){
+  const e=Esc(+taq.ticket_mm||58),pls=(p.platos||[]).filter(pl=>!pl.hecho);
+  e.al(1).tam(0x11).neg(1).ln('COMANDA'+(p.numero?' #'+p.numero:''),e.cols/2).tam(0x01).ln(quienTk(p)).tam(0).neg(0).ln(hora(p.creado)).al(0).sep();
+  (pls.length?pls:(p.platos||[])).forEach(pl=>{e.neg(1).ln('PLATO'+(pl.nom?' · '+pl.nom:'')+(pl.opt?' · '+pl.opt.toUpperCase():'')).neg(0).tam(0x01);(pl.items||[]).forEach(x=>e.ln(x.n+' x '+x.nombre));e.tam(0).sep()});
+  if(p.nota)e.neg(1).ln('NOTA: '+p.nota).neg(0);
+  return e.fin().bytes();
+}
+function escTicket(p){
+  const e=Esc(+taq.ticket_mm||58),sub=(+p.total)-(+p.envio||0),pg=(p.pagos||[]).filter(x=>x.monto>0);
+  const enc=(taq.ticket_encabezado||taq.nombre||'').split('\n').map(x=>x.trim()).filter(Boolean);
+  e.al(1);enc.forEach((x,i)=>{if(!i)e.neg(1).tam(0x01).ln(x).tam(0).neg(0);else e.ln(x)});
+  e.ln(fechaTk());if(p.numero)e.ln('Pedido #'+p.numero);e.ln(quienTk(p)).al(0).sep();
+  (p.platos||[]).forEach(pl=>(pl.items||[]).forEach(x=>e.fila(x.n+' '+x.nombre,money(x.n*x.precio))));e.sep();
+  if(+p.envio>0)e.fila('Subtotal',money(sub)).fila('Envío',money(p.envio));
+  e.neg(1).tam(0x01).fila('TOTAL',money(p.total)).tam(0).neg(0);
+  if(p.tipo==='domicilio'&&!(+p.envio>0))e.ln('+ envío (lo cobra el repartidor)');
+  if(pg.length){e.fila('Pagó ('+[...new Set(pg.map(x=>x.pago))].join(', ')+')',money(pg.reduce((t,x)=>t+ +x.monto,0)));pg.filter(x=>x.recibio).forEach(x=>e.fila('Recibido',money(x.recibio)).fila('Cambio',money(x.recibio-x.monto)))}
+  else e.ln('Pago: '+(p.pago||'pendiente')+(p.paga_con?' · paga con '+money(p.paga_con):''));
+  if(p.telefono||p.direccion)e.sep();if(p.telefono)e.ln('Tel: '+p.telefono);if(p.direccion)e.ln(p.direccion);if(p.referencia)e.ln('Ref: '+p.referencia);
+  if(p.nota)e.ln('Nota: '+p.nota);
+  e.sep().al(1);(taq.ticket_pie||'¡Gracias!').split('\n').map(x=>x.trim()).filter(Boolean).forEach(x=>e.ln(x));
+  return e.fin().bytes();
+}
+function escCorte(r,tit,desde,fin,prodsL){
+  const e=Esc(+taq.ticket_mm||58);
+  e.al(1).neg(1).tam(0x01).ln(taq.nombre||'').tam(0).ln(tit).neg(0).ln('Del '+fmtF(desde)).ln('al '+fmtF(fin)).al(0).sep();
+  e.neg(1).tam(0x01).fila('Cobrado',money(r.cobrado)).tam(0).neg(0).fila('Efectivo',money(r.efectivo)).fila('Transferencia',money(r.transferencia));
+  if(r.envios)e.fila(r.rep?'Envíos (repartidor)':'Envíos (incluidos)',money(r.envios));
+  e.fila('Pedidos cerrados',String(r.pedidos)).fila('Cancelados',String(r.canc.length)).sep();
+  if(prodsL.length){e.neg(1).ln('Piezas vendidas').neg(0);prodsL.forEach(([k,v])=>e.fila(v.n+' '+k,money(v.imp)));e.sep()}
+  e.al(1).ln('Impreso '+fechaTk());
+  return e.fin().bytes();
+}
+$('bImpPrueba').addEventListener('click',()=>{
+  if(!esAndroid){avisar('Solo en Android','La impresión directa a RawBT solo jala en Android. Aquí se usa la ventana de imprimir.');return}
+  const e=Esc(+$('tTicket').value||58);
+  e.al(1).neg(1).tam(0x11).ln('PRUEBA',e.cols/2).tam(0).neg(0).ln(taq.nombre||'').ln(fechaTk()).al(0).sep().ln('Acentos: á é í ó ú ñ Ñ ¿? ¡!').fila('2 Pastor',money(36)).fila('1 Gringa',money(55)).sep().neg(1).fila('TOTAL',money(91)).neg(0).al(1).ln('Si esto sale bien y se corta solo, ya quedó.');
+  rawbt(e.fin().bytes());
 });
 
 /* ---------- Secciones de Mi cuenta ---------- */
