@@ -471,6 +471,8 @@ body.rol-emp [data-t=hist],body.rol-emp [data-t=menu],body.rol-emp [data-t=cuent
       <div class="grid2"><div><label for="tTicket">Ancho del papel</label><select id="tTicket"><option value="58">58 mm</option><option value="80">80 mm</option></select></div>
         <div><label for="tImp">Forma de imprimir</label><select id="tImp"><option value="navegador">Ventana de imprimir del navegador</option><option value="rawbt">Directo a RawBT (Android, sin ventana y con corte)</option></select></div></div>
       <p class="msg">"Directo a RawBT" manda la comanda y el ticket a la impresora térmica sin la ventana de Chrome, y corta el papel solo. Solo jala en Android con la app RawBT instalada y conectada; en iPhone o compu se usa la ventana de imprimir. <button class="lnkb" type="button" id="bImpPrueba" style="min-height:34px;margin-left:4px">Imprimir prueba</button></p>
+      <div class="grid2"><div><label for="tAvance">Espacio antes del corte (RawBT)</label><select id="tAvance"></select></div></div>
+      <p class="msg">Si la cuchilla corta encima del último renglón, súbele; si sobra mucho papel abajo, bájale. Se guarda en este celular o tablet al momento.</p>
       <div class="grid2">
         <div><label for="tEnc">Encabezado del ticket</label><textarea id="tEnc" rows="3" placeholder="Taquería El Güero&#10;Av. Juárez 123, Colima&#10;Tel. 312 123 4567" style="width:100%;font:16px Inter,sans-serif;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)"></textarea></div>
         <div><label for="tPie">Mensaje al final del ticket</label><textarea id="tPie" rows="3" placeholder="¡Gracias por tu compra!&#10;Síguenos en Facebook" style="width:100%;font:16px Inter,sans-serif;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)"></textarea></div>
@@ -1278,6 +1280,8 @@ $('bTaq').addEventListener('click',async()=>{
 
 /* ---------- Impresión directa a RawBT (ESC/POS) ---------- */
 const esAndroid=/Android/i.test(navigator.userAgent);
+// Renglones en blanco antes de cortar: depende de la impresora (distancia cabeza-cuchilla). Se guarda en este dispositivo.
+const avanceTk=()=>{try{const v=localStorage.getItem('impAvance');return v===null?3:Math.max(0,Math.min(10,+v||0))}catch(e){return 3}};
 const usarRawbt=()=>taq&&taq.imp_modo==='rawbt'&&esAndroid;
 // Página de códigos PC437: trae á é í ó ú ñ Ñ ü ¿ ¡ É; lo demás se quita el acento
 const CP437={'ü':0x81,'é':0x82,'á':0xA0,'í':0xA1,'ó':0xA2,'ú':0xA3,'ñ':0xA4,'Ñ':0xA5,'¿':0xA8,'¡':0xAD,'É':0x90,'Ü':0x9A,'·':0xFA,'°':0xF8,'×':0x78};
@@ -1293,7 +1297,7 @@ function Esc(mm){
     ln(s='',w){wrap(s,w||cols).forEach(l=>{txt(l);b.push(0x0a)});return o},
     sep(){txt('-'.repeat(cols));b.push(0x0a);return o},
     fila(izq,der){der=String(der);const w=cols-der.length-1,ls=wrap(izq,w);ls.forEach((l,i)=>{txt(i===ls.length-1?l.padEnd(w,' ')+' '+der:l);b.push(0x0a)});return o},
-    fin(){b.push(0x1d,0x56,0x42,0x00);return o}, // avanza justo hasta la cuchilla y corta (sin renglones extra)
+    fin(){const n=avanceTk();if(n)b.push(0x1b,0x64,n);b.push(0x1d,0x56,0x42,0x00);return o}, // avanza N renglones (para librar la cuchilla) y corta
     bytes:()=>Uint8Array.from(b)};
   return o.ini();
 }
@@ -1336,6 +1340,9 @@ function escCorte(r,tit,desde,fin,prodsL){
   e.al(1).ln('Impreso '+fechaTk());
   return e.fin().bytes();
 }
+$('tAvance').innerHTML=[0,1,2,3,4,5,6,7,8].map(n=>`<option value="${n}">${n} renglón${n===1?'':'es'}${n===3?' (normal)':''}</option>`).join('');
+$('tAvance').value=String(avanceTk());
+$('tAvance').addEventListener('change',()=>{try{localStorage.setItem('impAvance',$('tAvance').value)}catch(e){}});
 $('bImpPrueba').addEventListener('click',()=>{
   if(!esAndroid){avisar('Solo en Android','La impresión directa a RawBT solo jala en Android. Aquí se usa la ventana de imprimir.');return}
   const e=Esc(+$('tTicket').value||58);
