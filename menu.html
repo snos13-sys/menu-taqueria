@@ -352,7 +352,7 @@ async function load(){
     const cats=orden.map(c=>({cat:c.nombre,foto:c.foto||'',items:[]}));
     rows.forEach(r=>{let c=cats.find(x=>x.cat==r.categoria);if(!c){c={cat:r.categoria,items:[]};cats.push(c)}
       const pq=Array.isArray(r.partes)&&r.partes.length?r.partes:null;
-      if(pq&&(r.dias||[]).length&&!r.dias.includes(diaTurno()))return;   // paquete que no se vende hoy
+      if(pq&&diasLim(r.dias)&&!r.dias.includes(diaTurno()))return;   // paquete que no se vende hoy
       c.items.push({id:'p'+r.id,pid:r.id,cat:r.categoria,n:r.nombre,d:r.descripcion||'',p:+r.precio||0,opt:!!r.opciones,pl:r.plancha!==false,foto:r.foto||'',pq,dias:r.dias||[]})});
     // un paquete solo se muestra si todo lo que lleva está disponible
     const disp=rows.filter(r=>!(Array.isArray(r.partes)&&r.partes.length));
@@ -367,6 +367,7 @@ async function load(){
 const h12=t=>{const[h,m]=t.split(':').map(Number);return new Date(2000,0,1,h,m).toLocaleTimeString('es-MX',{hour:'numeric',minute:'2-digit'})};
 const mins=t=>{const[h,m]=t.split(':').map(Number);return h*60+m};
 const DIAS=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+const diasLim=d=>{const n=new Set(d||[]).size;return n>0&&n<7};
 const diasTxt=d=>{const l=[...d].sort((a,b)=>((a+6)%7)-((b+6)%7)).map(x=>DIAS[x]);return l.length>1?l.slice(0,-1).join(', ')+' y '+l[l.length-1]:l[0]};
 const corte=()=>(+TAQ.hora_corte||0)*3600000;
 const turnoHoy=()=>{const d=new Date(Date.now()-corte());return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -443,14 +444,14 @@ if(REDES){
 }
 if(SOLO){
   $('menu').innerHTML=M.map(c=>(c.foto?`<img class="catf" src="${esc(c.foto)}" alt="" loading="lazy">`:'')+`<h2>${esc(c.cat)}</h2>`+c.items.map(i=>`
-   <div class="qi"><div><h3>${esc(i.n)}</h3>${i.d?`<p>${esc(i.d)}</p>`:''}<span class="price">${money(i.p)}</span>${i.pq&&i.dias.length?`<br><span class="dpq">Solo ${diasTxt(i.dias)}</span>`:''}</div>${i.foto?`<img src="${esc(i.foto)}" alt="${esc(i.n)}" loading="lazy">`:''}</div>`).join('')).join('');
+   <div class="qi"><div><h3>${esc(i.n)}</h3>${i.d?`<p>${esc(i.d)}</p>`:''}<span class="price">${money(i.p)}</span>${i.pq&&diasLim(i.dias)?`<br><span class="dpq">Solo ${diasTxt(i.dias)}</span>`:''}</div>${i.foto?`<img src="${esc(i.foto)}" alt="${esc(i.n)}" loading="lazy">`:''}</div>`).join('')).join('');
   const u=new URL(location.href);u.searchParams.delete('ver');$('pedirA').href=u.pathname+u.search;$('pedir').hidden=false;
   render();return;
 }
 $('pOpt').innerHTML=OPTS.map(x=>`<option>${x}</option>`).join('');
 $('menu').innerHTML=M.map(c=>`<h2>${esc(c.cat)}</h2>`+c.items.map(i=>`
  <div class="item">
-  <div><h3>${esc(i.n)}</h3><small>${i.d?esc(i.d)+' · ':''}<span class="price">${money(i.p)}</span></small>${i.pq&&i.dias.length?`<br><span class="dpq">Hoy sí hay · solo ${diasTxt(i.dias)}</span>`:''}</div>
+  <div><h3>${esc(i.n)}</h3><small>${i.d?esc(i.d)+' · ':''}<span class="price">${money(i.p)}</span></small>${i.pq&&diasLim(i.dias)?`<br><span class="dpq">Hoy sí hay · solo ${diasTxt(i.dias)}</span>`:''}</div>
   <div class="qty"><button type="button" data-id="${i.id}" data-d="-1" aria-label="Quitar ${esc(i.n)}">−</button><b id="q-${i.id}">0</b><button type="button" data-id="${i.id}" data-d="1" aria-label="Agregar ${esc(i.n)}">+</button></div>
  </div>`).join('')).join('');
 render();

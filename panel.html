@@ -117,6 +117,7 @@ dialog::backdrop{background:rgba(20,10,20,.55)}
 .pqg h4{margin:0 0 6px;display:flex;justify-content:space-between;gap:8px;font:800 15px Rubik,sans-serif}
 .pqg h4 small{font:700 13px Inter,sans-serif;color:var(--mut)}.pqg h4 small.ok{color:var(--green)}
 .pqr{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:3px 0;font-weight:600}
+.pqdet{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font:500 12.5px/1.3 Inter,sans-serif;color:var(--mut);margin-top:2px}
 .subpq{display:block;font-size:13px;color:var(--mut);font-weight:500}
 .pqbox{grid-column:1/-1;border:1px dashed var(--line);border-radius:12px;padding:10px;display:grid;gap:8px}
 .pqbox[hidden]{display:none}
@@ -124,6 +125,7 @@ dialog::backdrop{background:rgba(20,10,20,.55)}
 .pqrow select{flex:1;min-width:120px}.pqrow input{width:64px;flex:none}
 .pqrow .pqx{border:0;background:none;color:var(--red);font:800 18px Inter,sans-serif;cursor:pointer;min-width:40px;min-height:40px}
 .pqdias{display:flex;gap:4px;flex-wrap:wrap}
+.pqdias[hidden]{display:none}
 .pqdias button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:9px;min-height:38px;padding:0 10px;font:700 13px Inter,sans-serif;cursor:pointer}
 .pqdias button.on{background:var(--ink);color:var(--card);border-color:var(--ink)}
 dialog p:first-child{font:800 22px Rubik,sans-serif;margin:0 0 6px}
@@ -990,7 +992,10 @@ const catDe=x=>x.cat||prods.find(pr=>pr.id==x.pid||pr.nombre===x.nombre)?.catego
 /* ---------- Paquetes ---------- */
 const esPq=p=>Array.isArray(p?.partes)&&p.partes.length>0;
 const DIAS3=['dom','lun','mar','mié','jue','vie','sáb'];
-const pqHoy=p=>!(p.dias||[]).length||p.dias.includes(new Date(Date.now()-(+taq.hora_corte||0)*3600000).getDay());
+// días limitados = entre 1 y 6 marcados (0 o los 7 = todos los días)
+const diasLim=d=>{const n=new Set(d||[]).size;return n>0&&n<7};
+const descPq=p=>p.descripcion||p.partes.map(q=>q.pid?q.n+' '+(prods.find(x=>x.id==q.pid)?.nombre||''):q.n+' '+q.cat.toLowerCase()+' a escoger').join(' + ');
+const pqHoy=p=>!diasLim(p.dias)||p.dias.includes(new Date(Date.now()-(+taq.hora_corte||0)*3600000).getDay());
 // lo que trae un renglón (paquete → sus partes; normal → él mismo)
 const piezasDe=x=>Array.isArray(x.paq)?x.paq:[x];
 const subPq=x=>Array.isArray(x.paq)?x.paq.map(c=>c.n+' '+c.nombre).join(', '):'';
@@ -1158,7 +1163,7 @@ $('mlist').addEventListener('click',e=>{
 function drawCarta(){
   const disp=prods.filter(p=>p.disponible&&(!esPq(p)||pqHoy(p))),cs=catNombres().filter(c=>disp.some(p=>p.categoria===c));
   $('carta').innerHTML=cs.map(c=>`<h3 class="cat">${esc(c)}</h3><div class="items">${disp.filter(p=>p.categoria===c).map(p=>`
-    <div class="it"><div><b>${esc(p.nombre)}</b><small>${money(p.precio)}</small></div>
+    <div class="it"><div><b>${esc(p.nombre)}</b><small>${money(p.precio)}</small>${esPq(p)?`<span class="pqdet">${esc(descPq(p))}</span>`:''}</div>
     <div class="qty"><button type="button" data-id="${p.id}" data-d="-1" aria-label="Quitar ${esc(p.nombre)}">−</button><span id="oq-${p.id}">0</span><button type="button" data-id="${p.id}" data-d="1" aria-label="Agregar ${esc(p.nombre)}">+</button></div></div>`).join('')}</div>`).join('');
   drawRonda();
 }
@@ -1415,8 +1420,8 @@ function drawMenu(){
       <div class="pqrows">${(esPq(p)?p.partes:[]).map(pqRowHtml).join('')}</div>
       <div><button class="btn gh" type="button" data-a="pqmas">+ Agregar algo al paquete</button></div>
       <b>¿Qué días se vende?</b>
-      <div class="pqdias">${[1,2,3,4,5,6,0].map(d=>`<button type="button" data-dia="${d}" class="${(p.dias||[]).includes(d)?'on':''}" aria-pressed="${(p.dias||[]).includes(d)}">${DIAS3[d]}</button>`).join('')}</div>
-      <small class="msg" style="margin:0">Si no marcas ningún día, se vende todos los días.</small>
+      <label class="chk"><input type="checkbox" class="pqtodos" ${diasLim(p.dias)?'':'checked'}>Todos los días</label>
+      <div class="pqdias" ${diasLim(p.dias)?'':'hidden'}>${[1,2,3,4,5,6,0].map(d=>`<button type="button" data-dia="${d}" class="${(p.dias||[]).includes(d)?'on':''}" aria-pressed="${(p.dias||[]).includes(d)}">${DIAS3[d]}</button>`).join('')}</div>
     </div>
     <div class="row">
       <label class="chk"><input type="checkbox" data-f="disponible" ${p.disponible?'checked':''}>Disponible</label>
@@ -1440,8 +1445,8 @@ const pqOpts=(tipo,v)=>tipo==='pid'?prods.filter(x=>x.id&&!esPq(x)).map(x=>`<opt
 function readPq(el){
   if(!el.querySelector('.pqchk').checked)return {partes:null,dias:null};
   const partes=[...el.querySelectorAll('.pqrow')].map(r=>{const n=Math.max(1,parseInt(r.querySelector('.pqn').value)||1),t=r.querySelector('.pqt').value,v=r.querySelector('.pqv').value;return t==='pid'?{pid:+v,n}:{cat:v,n}}).filter(q=>q.pid||q.cat);
-  const dias=[...el.querySelectorAll('.pqdias button.on')].map(b=>+b.dataset.dia);
-  return {partes,dias:dias.length?dias:null};
+  const dias=el.querySelector('.pqtodos').checked?[]:[...el.querySelectorAll('.pqdias button.on')].map(b=>+b.dataset.dia);
+  return {partes,dias:diasLim(dias)?dias:null};
 }
 const read=el=>{const o={};const nueva=el.querySelector('.catnew');el.querySelectorAll('[data-f]').forEach(i=>{o[i.dataset.f]=i.type==='checkbox'?i.checked:i.value.trim()});o.precio=+String(o.precio).replace(/[^\d.]/g,'')||0;o.descripcion=o.descripcion||null;
   if(o.categoria==='__nueva'){const n=nueva.value.trim();o.categoria=catNombres().find(c=>c.toLowerCase()===n.toLowerCase())||n}
@@ -1477,6 +1482,7 @@ $('lista').addEventListener('click',async e=>{
 $('lista').addEventListener('click',e=>{const b=e.target.closest('.pqdias button');if(!b)return;b.classList.toggle('on');b.setAttribute('aria-pressed',b.classList.contains('on'))});
 $('lista').addEventListener('change',e=>{
   if(e.target.classList.contains('pqchk')){const bx=e.target.closest('[data-k]').querySelector('.pqbox');bx.hidden=!e.target.checked;if(e.target.checked&&!bx.querySelector('.pqrow'))bx.querySelector('.pqrows').innerHTML=pqRowHtml(null);return}
+  if(e.target.classList.contains('pqtodos')){e.target.closest('.pqbox').querySelector('.pqdias').hidden=e.target.checked;return}
   if(e.target.classList.contains('pqt')){e.target.parentNode.querySelector('.pqv').innerHTML=pqOpts(e.target.value);return}
 });
 $('lista').addEventListener('change',e=>{const s=e.target.closest('select[data-f=categoria]');if(!s)return;const n=s.parentNode.querySelector('.catnew');n.hidden=s.value!=='__nueva';if(!n.hidden)n.focus()});
@@ -1939,7 +1945,7 @@ async function imprimirCarta(){
     const cs=catNombres().filter(c=>ps.some(p=>p.categoria===c));
     if(!cs.length)throw new Error('No tienes productos disponibles para poner en la carta.');
     const fotoCat=c=>cats.find(x=>x.nombre===c)?.foto;
-    const item=p=>`<div class="pi ${esPq(p)?'pq':''}">${p.foto?`<img src="${esc(p.foto)}" alt="">`:''}<div class="pt"><div class="pn"><span>${esc(p.nombre)}</span><i></i><b>${money(p.precio)}</b></div>${(esPq(p)?descPq(p):p.descripcion)?`<div class="pd">${esc(esPq(p)?descPq(p):p.descripcion)}</div>`:''}${esPq(p)&&(p.dias||[]).length?`<span class="pdia">Solo ${esc(lista(p.dias))}</span>`:''}</div></div>`;
+    const item=p=>`<div class="pi ${esPq(p)?'pq':''}">${p.foto?`<img src="${esc(p.foto)}" alt="">`:''}<div class="pt"><div class="pn"><span>${esc(p.nombre)}</span><i></i><b>${money(p.precio)}</b></div>${(esPq(p)?descPq(p):p.descripcion)?`<div class="pd">${esc(esPq(p)?descPq(p):p.descripcion)}</div>`:''}${esPq(p)&&diasLim(p.dias)?`<span class="pdia">Solo ${esc(lista(p.dias))}</span>`:''}</div></div>`;
     const bloques=cs.map(c=>{const its=ps.filter(p=>p.categoria===c),f=fotoCat(c);
       return `<section class="cat ${its.length>9?'larga':''}">${f?`<div class="cb"><img src="${esc(f)}" alt=""><span>${esc(c)}</span></div>`:`<h2>${esc(c)}</h2>`}${its.map(item).join('')}</section>`}).join('');
     const hor=taq.abre&&taq.cierra?`Abrimos de ${h12(taq.abre)} a ${h12(taq.cierra)}`+((taq.dias_descanso||[]).length?` · descansamos ${lista(taq.dias_descanso)}`:''):'';
