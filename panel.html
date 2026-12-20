@@ -124,8 +124,8 @@ dialog p:first-child{font:800 22px Rubik,sans-serif;margin:0 0 6px}
 .p{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1.3fr) 90px;gap:8px;align-items:end}
 .p .d{grid-column:1/3}
 .p .row{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:16px;align-items:center;margin-top:6px}
-.chk{display:flex;align-items:center;gap:8px;margin:0;font-weight:600;font-size:15px;min-height:44px;cursor:pointer}
-.chk input{width:22px;height:22px}
+.chk{display:flex;align-items:center;gap:10px;margin:6px 0 0;font-weight:600;font-size:14px;min-height:44px;cursor:pointer}
+.chk input{width:22px;height:22px;flex:none;margin:0;accent-color:var(--pink)}
 .del{margin-left:auto;background:none;border:0;color:var(--red);font:600 14px Inter,sans-serif;cursor:pointer;min-height:44px}
 .saved{font-size:13px;color:var(--green)}
 .off{opacity:.55}
@@ -479,25 +479,30 @@ body.rol-emp [data-t=hist],body.rol-emp [data-t=menu],body.rol-emp [data-t=cuent
       <div id="tCats"></div>
      </div>
      <div class="cpane" data-p="impresion" hidden>
-      <h3>Impresión</h3>
+      <h3>Impresora</h3>
       <div class="grid2"><div><label for="tTicket">Ancho del papel</label><select id="tTicket"><option value="58">58 mm</option><option value="80">80 mm</option></select></div>
         <div><label for="tImp">Forma de imprimir</label><select id="tImp"><option value="navegador">Ventana de imprimir del navegador</option><option value="rawbt">Directo a RawBT (Android, sin ventana y con corte)</option></select></div></div>
-      <p class="msg">"Directo a RawBT" manda la comanda y el ticket a la impresora térmica sin la ventana de Chrome, y corta el papel solo. Solo jala en Android con la app RawBT instalada y conectada; en iPhone o compu se usa la ventana de imprimir. <button class="lnkb" type="button" id="bImpPrueba" style="min-height:34px;margin-left:4px">Imprimir prueba</button></p>
-      <div class="grid2"><div><label for="tAvance">Espacio antes del corte (RawBT)</label><select id="tAvance"></select></div>
-        <div><label for="tLetra">Letra de los productos en la comanda (RawBT)</label><select id="tLetra"><option value="n">Normal (como el ticket)</option><option value="nb">Normal en negritas</option><option value="a">Alta (estirada)</option><option value="g">Grande (alta y ancha)</option></select></div></div>
-      <p class="msg">Si la cuchilla corta encima del último renglón, súbele; si sobra mucho papel abajo, bájale. Se guarda al momento y aplica en todos los equipos.</p>
-      <label class="chk"><input type="checkbox" id="tAuto2">Este equipo imprime las comandas automáticamente (RawBT)</label>
-      <div class="grid2"><div><label class="chk" style="margin-top:0"><input type="checkbox" id="tAviso">Mostrar aviso con "Reimprimir" al imprimir</label></div>
-        <div><label for="tAvisoSeg">El aviso se quita solo a los</label><select id="tAvisoSeg"><option value="5">5 segundos</option><option value="10">10 segundos</option><option value="15">15 segundos</option><option value="30">30 segundos</option><option value="60">1 minuto</option><option value="0">No se quita solo (con ✕ para cerrar)</option></select></div></div>
-      <p class="msg">Préndela <b>solo en la tablet o celular que tiene la impresora</b>, y deja el panel abierto ahí. Ese equipo saca solo la comanda de cada pedido nuevo, aunque lo mande un mesero desde su celular: mesas al mandarlas a la plancha (si agregan a una cuenta, nada más lo nuevo) y WhatsApp cuando los confirman. El ticket de cobro sigue siendo a mano.</p>
+      <p class="msg">"Directo a RawBT" manda la comanda y el ticket a la impresora térmica sin la ventana de Chrome y corta el papel solo. Necesita Android con la app RawBT conectada a la impresora.</p>
+      <p><button class="lnkb" type="button" id="bImpPrueba">Imprimir prueba</button></p>
+      <div class="grid2"><div><label for="tAvance">Espacio antes del corte</label><select id="tAvance"></select></div>
+        <div><label for="tLetra">Letra de los productos en la comanda</label><select id="tLetra"><option value="n">Normal (como el ticket)</option><option value="nb">Normal en negritas</option><option value="a">Alta (estirada)</option><option value="g">Grande (alta y ancha)</option></select></div></div>
+      <p class="msg">Si la cuchilla corta encima del último renglón, súbele al espacio; si sobra papel abajo, bájale. Estos dos se guardan al momento y aplican en todos los equipos.</p>
+
+      <h3>Este equipo</h3>
+      <p class="msg" style="margin-top:0">Estas opciones se guardan solo en este celular o tablet. Prende la primera <b>únicamente en el que tiene la impresora</b> y deja el panel abierto ahí.</p>
+      <label class="chk"><input type="checkbox" id="tAuto2">Imprime las comandas automáticamente</label>
+      <p class="msg">Saca sola la comanda de cada pedido nuevo, aunque lo mande un mesero desde su celular, y también los tickets y comandas que pidan los demás equipos. Mesas: al mandarlas a la plancha (si agregan a una cuenta, nada más lo nuevo). WhatsApp: cuando los confirman. El ticket de cobro sigue siendo a mano.</p>
+      <label class="chk"><input type="checkbox" id="tAviso">Mostrar aviso con "Reimprimir" al imprimir</label>
+      <div class="grid2"><div><label for="tAvisoSeg">El aviso se quita solo a los</label><select id="tAvisoSeg"><option value="5">5 segundos</option><option value="10">10 segundos</option><option value="15">15 segundos</option><option value="30">30 segundos</option><option value="60">1 minuto</option><option value="0">No se quita solo (con ✕ para cerrar)</option></select></div></div>
+
+      <h3>Ticket</h3>
       <div class="grid2">
         <div><label for="tEnc">Encabezado del ticket</label><textarea id="tEnc" rows="3" placeholder="Taquería El Güero&#10;Av. Juárez 123, Colima&#10;Tel. 312 123 4567" style="width:100%;font:16px Inter,sans-serif;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)"></textarea></div>
         <div><label for="tPie">Mensaje al final del ticket</label><textarea id="tPie" rows="3" placeholder="¡Gracias por tu compra!&#10;Síguenos en Facebook" style="width:100%;font:16px Inter,sans-serif;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)"></textarea></div>
       </div>
-      <label class="chk"><input type="checkbox" id="tLogoTk">Imprimir el logo arriba del ticket</label>
       <p class="msg">Cada renglón sale centrado; el primero del encabezado va en negritas. Si los dejas vacíos, sale el nombre de la taquería arriba y "¡Gracias!" abajo.</p>
-      <p class="msg">La comanda y el ticket se ajustan a este ancho. En tablet Android con impresora térmica Bluetooth, instala la app RawBT y escógela como impresora al imprimir.</p>
-
+      <label class="chk"><input type="checkbox" id="tLogoTk">Imprimir el logo arriba del ticket</label>
+      <p class="msg">El logo solo sale con la ventana de imprimir del navegador; en "Directo a RawBT" el ticket va como texto.</p>
      </div>
       <p class="savebar"><button class="btn" type="button" id="bTaq">Guardar cambios</button> <span class="saved" id="sTaq"></span></p>
     </div>
@@ -1426,7 +1431,7 @@ function escCorte(r,tit,desde,fin,prodsL){
   e.al(1).ln('Impreso '+fechaTk());
   return e.fin().bytes();
 }
-$('tAvance').innerHTML=[0,1,2,3,4,5,6,7,8].map(n=>`<option value="${n}">${n} renglón${n===1?'':'es'}${n===3?' (normal)':''}</option>`).join('');
+$('tAvance').innerHTML=[0,1,2,3,4,5,6,7,8].map(n=>`<option value="${n}">${n} ${n===1?'renglón':'renglones'}${n===3?' (normal)':''}</option>`).join('');
 $('tAvance').value=String(avanceTk());
 $('tAuto2').checked=impAuto();
 $('tAuto2').addEventListener('change',()=>{try{localStorage.setItem('impAuto',$('tAuto2').checked?'1':'0');localStorage.removeItem('impHechas')}catch(e){}});
