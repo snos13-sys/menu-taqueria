@@ -387,7 +387,7 @@ function estaAbierto(t){
 }
 function fasesHorario(t){const hc=+t.hora_corte||0,rel=d=>((d.getHours()*60+d.getMinutes())-hc*60+1440)%1440,mm=x=>{const[h,m]=String(x).split(':').map(Number);return((h*60+m)-hc*60+1440)%1440};
   if(!t.abre||!t.cierra)return '';const a=rel(new Date());return a<mm(t.abre)?'antes':a>=mm(t.cierra)?'despues':'dentro'}
-function abierto(){if(!TAQ)return true;return estaAbierto(TAQ)}
+function abierto(){if(!TAQ)return true;if(TAQ.suspendida)return false;return estaAbierto(TAQ)}
 function proxima(){
   const desc=TAQ.dias_descanso||[],hoy=diaTurno();
   for(let k=1;k<8;k++){const dia=(hoy+k)%7;if(desc.includes(dia))continue;
@@ -395,6 +395,7 @@ function proxima(){
   return '';
 }
 function motivo(){
+  if(TAQ.suspendida)return 'Por ahora no estamos recibiendo pedidos en línea.';
   const h=turnoHoy(),desc=(TAQ.dias_descanso||[]).includes(diaTurno());
   if(TAQ.no_abre_turno===h)return 'Hoy no abrimos. '+proxima();
   if(TAQ.cerrado_turno===h||(TAQ.abre_auto&&fasesHorario(TAQ)==='despues'))return 'Ya cerramos por hoy. '+proxima();

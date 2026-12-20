@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>tucomida · Administración</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@600;800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f3f7;--card:#fff;--ink:#1d1320;--mut:#6b5d6e;--line:#e9e0ec;--pink:#e5197a;--yel:#ffd23f;--green:#1a9a4f;--red:#d1242f;--blue:#1565c0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif}
+h1,h2,h3{font-family:Rubik,system-ui,sans-serif;margin:0;line-height:1.15}
+.top{background:var(--ink);color:#fff;padding:14px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.top h1{font-size:20px}.top h1 span{color:var(--pink)}
+.top small{display:block;font:600 12px Inter,sans-serif;opacity:.7}
+.w{max-width:1100px;margin:0 auto;padding:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px}
+.auth{max-width:420px;margin:40px auto}
+.auth h2{font-size:24px;margin-bottom:6px}
+label{display:block;font-weight:700;font-size:14px;margin:14px 0 6px}
+input,select,textarea{width:100%;min-height:46px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:16px Inter,sans-serif;background:#fff;color:var(--ink)}
+textarea{min-height:70px;resize:vertical}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 18px;border:0;border-radius:12px;background:var(--pink);color:#fff;font:800 15px Rubik,sans-serif;cursor:pointer;text-decoration:none}
+.btn.full{width:100%;margin-top:18px}
+.btn.gh{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line)}
+.btn.ok{background:var(--green)}.btn.mal{background:var(--red)}.btn.sm{min-height:38px;padding:0 12px;font-size:14px}
+.btn:disabled{opacity:.5;cursor:default}
+.top .btn.gh{color:#fff;box-shadow:inset 0 0 0 1.5px #fff6}
+.msg{color:var(--mut);font-size:14px;margin:10px 0 0}.msg.err{color:var(--red);font-weight:600}.msg.ok{color:var(--green);font-weight:600}
+.code{font:800 28px Rubik,sans-serif;letter-spacing:8px;text-align:center}
+.qr2{display:block;width:200px;height:200px;margin:12px auto;background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px}
+.secreto{font:600 13px ui-monospace,Menlo,monospace;word-break:break-all;background:var(--bg);padding:8px 10px;border-radius:10px;margin:6px 0 0}
+ol{padding-left:20px;margin:10px 0 0;color:var(--mut)}
+.res{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:16px}
+.res button{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;text-align:left;cursor:pointer;font:inherit;color:inherit}
+.res button[aria-pressed=true]{box-shadow:0 0 0 2px var(--ink)}
+.res b{display:block;font:800 26px Rubik,sans-serif}.res span{font-size:13px;color:var(--mut);font-weight:600}
+.bar{display:flex;gap:10px;align-items:center;margin-bottom:14px;flex-wrap:wrap}
+.bar input{flex:1;min-width:200px}
+.neg{display:grid;gap:12px}
+.ng{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.ng.mal{border-left:5px solid var(--red)}.ng.ojo{border-left:5px solid #e0a800}
+.nh{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start}
+.nh h3{font-size:19px}
+.nh a{color:var(--blue);font-size:14px;font-weight:600;overflow-wrap:anywhere}
+.tag{display:inline-block;padding:3px 10px;border-radius:99px;font:800 12.5px Inter,sans-serif;vertical-align:middle;margin-left:6px}
+.tag.prueba{background:#e8f0fe;color:var(--blue)}.tag.activa{background:#e3f6eb;color:var(--green)}.tag.suspendida{background:#fde7e9;color:var(--red)}
+.meta{display:flex;gap:18px;flex-wrap:wrap;color:var(--mut);font-size:14px;margin:8px 0 0}
+.meta b{color:var(--ink)}
+.vence.mal{color:var(--red);font-weight:700}.vence.ojo{color:#a26b00;font-weight:700}
+.acc{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.ed{display:grid;grid-template-columns:1fr 1fr;gap:0 12px;margin-top:10px;border-top:1px dashed var(--line);padding-top:6px}
+.ed .full{grid-column:1/-1}
+.ed[hidden]{display:none}
+.notas{margin:8px 0 0;font-size:14px;background:#fffbea;border-radius:10px;padding:6px 10px;white-space:pre-wrap}
+dialog{border:0;border-radius:18px;padding:22px;width:min(480px,94vw);color:var(--ink)}
+dialog::backdrop{background:rgba(20,10,20,.55)}
+.dlgb{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}
+.listo{background:#e3f6eb;border-radius:12px;padding:12px;margin-top:14px;white-space:pre-wrap;font-size:14.5px}
+[hidden]{display:none!important}
+@media (max-width:760px){.res{grid-template-columns:repeat(2,1fr)}.ed{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div><h1>tu<span>comida</span> · Administración</h1><small id="quien"></small></div>
+  <button class="btn gh sm" type="button" id="salir" hidden>Cerrar sesión</button>
+</header>
+
+<main class="w">
+  <!-- 1) Correo y contraseña -->
+  <form class="card auth" id="fLogin" hidden>
+    <h2>Entrar</h2>
+    <p class="msg" style="margin:0">Solo para el administrador de tucomida.</p>
+    <label for="email">Correo</label><input id="email" type="email" autocomplete="username" required>
+    <label for="pass">Contraseña</label><input id="pass" type="password" autocomplete="current-password" required>
+    <button class="btn full" id="bLogin">Entrar</button>
+    <p class="msg" id="mLogin" role="status"></p>
+  </form>
+
+  <!-- 2a) Activar verificación en dos pasos (primera vez) -->
+  <form class="card auth" id="fAlta" hidden>
+    <h2>Activa la verificación en dos pasos</h2>
+    <ol>
+      <li>Instala <b>Google Authenticator</b> o <b>Microsoft Authenticator</b> en tu celular.</li>
+      <li>En la app, agrega una cuenta y escanea este código.</li>
+      <li>Escribe aquí el código de 6 números que te sale.</li>
+    </ol>
+    <img class="qr2" id="altaQr" alt="Código QR para tu app de autenticación">
+    <p class="msg" style="margin:0">¿No puedes escanear? Escribe esta clave en la app:</p>
+    <p class="secreto" id="altaSecreto"></p>
+    <label for="altaCode">Código de 6 números</label>
+    <input id="altaCode" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required>
+    <button class="btn full">Activar y entrar</button>
+    <p class="msg" id="mAlta" role="status"></p>
+  </form>
+
+  <!-- 2b) Pedir el código (siguientes veces) -->
+  <form class="card auth" id="fCode" hidden>
+    <h2>Código de verificación</h2>
+    <p class="msg" style="margin:0">Abre tu app de autenticación y escribe el código de 6 números de tucomida.</p>
+    <label for="code">Código</label>
+    <input id="code" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required>
+    <button class="btn full">Verificar</button>
+    <p class="msg" id="mCode" role="status"></p>
+  </form>
+
+  <!-- 3) Portal -->
+  <section id="app" hidden>
+    <div class="res" id="res"></div>
+    <div class="bar">
+      <input id="buscar" type="search" placeholder="Buscar por nombre, dirección o correo" aria-label="Buscar negocio">
+      <button class="btn" type="button" id="bNuevo">+ Nuevo negocio</button>
+    </div>
+    <div class="neg" id="lista"></div>
+    <p class="msg" id="mApp" role="status"></p>
+  </section>
+</main>
+
+<dialog id="dNuevo" aria-labelledby="hNuevo">
+  <form id="fNuevo">
+    <h2 id="hNuevo">Nuevo negocio</h2>
+    <label for="nNom">Nombre del negocio</label><input id="nNom" required placeholder="Ej. Tacos Doña Mary">
+    <label for="nSlug">Dirección del menú</label><input id="nSlug" required placeholder="tacos-dona-mary" autocapitalize="off" spellcheck="false">
+    <p class="msg" id="nLiga" style="margin-top:4px"></p>
+    <label for="nMail">Correo del dueño</label><input id="nMail" type="email" required autocomplete="off">
+    <label for="nPass">Contraseña para el dueño</label><input id="nPass" required minlength="8" autocomplete="off">
+    <p class="msg" style="margin-top:4px">Se la das al dueño para que entre al panel. Si el correo ya tiene cuenta, se queda su contraseña de siempre.</p>
+    <label for="nDias">Días de prueba gratis</label><input id="nDias" type="number" min="0" max="120" value="30" required>
+    <div class="listo" id="nListo" hidden></div>
+    <p class="msg" id="mNuevo" role="status"></p>
+    <div class="dlgb">
+      <button class="btn gh" type="button" id="nCerrar">Cerrar</button>
+      <button class="btn gh" type="button" id="nCopiar" hidden>Copiar datos para el dueño</button>
+      <button class="btn" id="nCrear">Crear negocio</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+const SB_URL='https://uubxakmpmiekwwfzmvga.supabase.co';
+const SB_KEY='sb_publishable_NNha64bwrEUW943iRsXlSg_gFYRNA6f';   // llave pública (publishable), la misma de las otras páginas
+const SITIO='https://www.tucomida.com.mx';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- Sesión (solo en esta pestaña) ---------- */
+let ses=null;
+try{ses=JSON.parse(sessionStorage.getItem('adm')||'null')}catch(e){}
+const keep=()=>{try{ses?sessionStorage.setItem('adm',JSON.stringify(ses)):sessionStorage.removeItem('adm')}catch(e){}};
+const aal=()=>{try{return JSON.parse(atob(ses.access_token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).aal}catch(e){return ''}};
+
+async function api(path,opt={},retry=true){
+  const r=await fetch(SB_URL+path,{...opt,headers:{apikey:SB_KEY,Authorization:'Bearer '+(ses?.access_token||SB_KEY),'Content-Type':'application/json',...(opt.headers||{})}});
+  if(r.status===401&&retry&&ses?.refresh_token&&!path.includes('/token')){
+    try{const n=await api('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:JSON.stringify({refresh_token:ses.refresh_token})},false);ses={...ses,...n};keep();return api(path,opt,false)}
+    catch(e){salir('Tu sesión expiró, vuelve a entrar.');throw new Error('401')}
+  }
+  const t=await r.text();let j=null;try{j=t?JSON.parse(t):null}catch(e){}
+  if(!r.ok)throw new Error(j?.msg||j?.message||j?.error_description||('Error '+r.status));
+  return j;
+}
+const rpc=(f,b={})=>api('/rest/v1/rpc/'+f,{method:'POST',body:JSON.stringify(b)});
+
+function ver(id){['fLogin','fAlta','fCode','app'].forEach(x=>$(x).hidden=x!==id);$('salir').hidden=id==='fLogin';
+  const f=$(id).querySelector('input');if(f&&id!=='app')setTimeout(()=>f.focus(),0)}
+function salir(m){ses=null;keep();$('quien').textContent='';ver('fLogin');$('mLogin').className='msg'+(m?' err':'');$('mLogin').textContent=m||''}
+$('salir').addEventListener('click',async()=>{try{await api('/auth/v1/logout',{method:'POST'},false)}catch(e){}salir('')});
+
+/* ---------- Flujo de entrada ---------- */
+let factor=null;
+async function siguiente(){
+  if(!ses)return salir('');
+  $('quien').textContent=ses.user?.email||'';
+  if(aal()==='aal2')return portal();
+  const u=await api('/auth/v1/user');ses.user=u;keep();
+  const fs=(u.factors||[]).filter(f=>f.factor_type==='totp');
+  const ok=fs.find(f=>f.status==='verified');
+  if(ok){factor=ok.id;$('code').value='';$('mCode').textContent='';return ver('fCode')}
+  // primera vez: borra intentos sin terminar y da de alta la app
+  for(const f of fs.filter(f=>f.status!=='verified')){try{await api('/auth/v1/factors/'+f.id,{method:'DELETE'})}catch(e){}}
+  const e=await api('/auth/v1/factors',{method:'POST',body:JSON.stringify({factor_type:'totp',friendly_name:'tucomida admin'})});
+  factor=e.id;$('altaQr').src=e.totp.qr_code;$('altaSecreto').textContent=e.totp.secret;$('altaCode').value='';$('mAlta').textContent='';
+  ver('fAlta');
+}
+async function verificar(code,m){
+  m.className='msg';m.textContent='Verificando…';
+  try{
+    if(!/^\d{6}$/.test(code))throw new Error('Escribe los 6 números.');
+    const c=await api('/auth/v1/factors/'+factor+'/challenge',{method:'POST',body:'{}'});
+    const s=await api('/auth/v1/factors/'+factor+'/verify',{method:'POST',body:JSON.stringify({challenge_id:c.id,code})});
+    ses={...ses,...s};keep();m.textContent='';await portal();
+  }catch(err){m.className='msg err';m.textContent=/invalid|code/i.test(err.message)?'Código incorrecto o vencido. Espera el siguiente y vuelve a intentar.':err.message}
+}
+$('fLogin').addEventListener('submit',async e=>{
+  e.preventDefault();const m=$('mLogin');m.className='msg';m.textContent='Entrando…';$('bLogin').disabled=true;
+  try{ses=await api('/auth/v1/token?grant_type=password',{method:'POST',body:JSON.stringify({email:$('email').value.trim(),password:$('pass').value})},false);keep();$('pass').value='';m.textContent='';await siguiente()}
+  catch(err){m.className='msg err';m.textContent=/invalid/i.test(err.message)?'Correo o contraseña incorrectos.':err.message}
+  $('bLogin').disabled=false;
+});
+$('fAlta').addEventListener('submit',e=>{e.preventDefault();verificar($('altaCode').value.trim(),$('mAlta'))});
+$('fCode').addEventListener('submit',e=>{e.preventDefault();verificar($('code').value.trim(),$('mCode'))});
+['altaCode','code'].forEach(id=>$(id).addEventListener('input',e=>{e.target.value=e.target.value.replace(/\D/g,'').slice(0,6);if(e.target.value.length===6)e.target.form.requestSubmit()}));
+
+/* ---------- Portal ---------- */
+let negs=[],filtro='todos';
+const hoy0=()=>{const d=new Date();d.setHours(0,0,0,0);return d};
+const diasA=v=>v?Math.round((new Date(v+'T00:00:00')-hoy0())/86400000):null;
+const fFecha=v=>v?new Date(v+'T00:00:00').toLocaleDateString('es-MX',{day:'numeric',month:'short',year:'numeric'}):'—';
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const alerta=n=>{const d=diasA(n.vence);if(n.estado==='suspendida')return 'mal';if(d==null)return '';if(d<0)return 'mal';if(d<=5)return 'ojo';return ''};
+
+async function portal(){
+  ver('app');$('mApp').className='msg';$('mApp').textContent='Cargando…';
+  try{negs=await rpc('admin_negocios');$('mApp').textContent='';dibujar()}
+  catch(err){$('mApp').className='msg err';$('mApp').textContent=/autorizado/i.test(err.message)?'Esta cuenta no es de administrador.':err.message}
+}
+function dibujar(){
+  const cnt={todos:negs.length,activa:negs.filter(n=>n.estado==='activa').length,prueba:negs.filter(n=>n.estado==='prueba').length,suspendida:negs.filter(n=>n.estado==='suspendida').length,atender:negs.filter(n=>alerta(n)).length};
+  const nom={todos:'Negocios',activa:'Pagando',prueba:'En prueba',suspendida:'Suspendidos',atender:'Por atender'};
+  $('res').innerHTML=Object.keys(nom).map(k=>`<button type="button" data-f="${k}" aria-pressed="${filtro===k}"><b>${cnt[k]}</b><span>${nom[k]}</span></button>`).join('');
+  const q=$('buscar').value.trim().toLowerCase();
+  const ls=negs.filter(n=>(filtro==='todos'||(filtro==='atender'?alerta(n):n.estado===filtro))&&(!q||[n.nombre,n.slug,n.dueno].some(x=>String(x||'').toLowerCase().includes(q))));
+  $('lista').innerHTML=ls.length?ls.map(n=>{
+    const d=diasA(n.vence),al=alerta(n);
+    const vtx=n.vence?(d<0?`venció hace ${-d} día${d===-1?'':'s'}`:d===0?'vence hoy':`vence en ${d} día${d===1?'':'s'}`)+` · ${fFecha(n.vence)}`:'sin fecha de vencimiento';
+    return `<article class="ng ${al}" data-id="${n.id}">
+      <div class="nh"><div><h3>${esc(n.nombre)}<span class="tag ${n.estado}">${{prueba:'Prueba',activa:'Pagando',suspendida:'Suspendido'}[n.estado]}</span></h3>
+        <a href="${SITIO}/${encodeURIComponent(n.slug)}/" target="_blank" rel="noopener">tucomida.com.mx/${esc(n.slug)}</a></div>
+        <div class="vence ${al}">${esc(vtx)}</div></div>
+      <div class="meta"><span>Dueño: <b>${esc(n.dueno||'—')}</b></span><span>Pedidos 30 días: <b>${n.pedidos_30}</b></span><span>Último pedido: <b>${n.ultimo_pedido?new Date(n.ultimo_pedido).toLocaleDateString('es-MX',{day:'numeric',month:'short'}):'nunca'}</b></span><span>Productos: <b>${n.productos}</b></span><span>Alta: <b>${new Date(n.creado).toLocaleDateString('es-MX',{day:'numeric',month:'short',year:'numeric'})}</b></span></div>
+      ${n.notas?`<p class="notas">${esc(n.notas)}</p>`:''}
+      <div class="acc">
+        <button class="btn ok sm" type="button" data-a="pago">Pagó 1 mes</button>
+        ${n.estado==='suspendida'?'<button class="btn sm" type="button" data-a="reactivar">Reactivar</button>':'<button class="btn mal sm" type="button" data-a="suspender">Suspender</button>'}
+        <button class="btn gh sm" type="button" data-a="editar" aria-expanded="false">Editar</button>
+      </div>
+      <div class="ed" hidden>
+        <div><label>Estado</label><select data-f="estado"><option value="prueba">Prueba</option><option value="activa">Pagando</option><option value="suspendida">Suspendido</option></select></div>
+        <div><label>Vence</label><input type="date" data-f="vence" value="${n.vence||''}"></div>
+        <div class="full"><label>Notas (solo las ves tú)</label><textarea data-f="notas">${esc(n.notas||'')}</textarea></div>
+        <div class="full acc"><button class="btn sm" type="button" data-a="guardar">Guardar</button><span class="msg" data-m></span></div>
+      </div>
+    </article>`}).join(''):`<p class="msg">${negs.length?'Ningún negocio coincide.':'Todavía no hay negocios.'}</p>`;
+  ls.forEach(n=>{const s=$('lista').querySelector(`[data-id="${n.id}"] select`);if(s)s.value=n.estado});
+}
+$('res').addEventListener('click',e=>{const b=e.target.closest('button[data-f]');if(!b)return;filtro=b.dataset.f;dibujar()});
+$('buscar').addEventListener('input',dibujar);
+async function guardar(n,estado,vence,notas,card){
+  const m=card.querySelector('[data-m]');
+  try{await rpc('admin_guardar',{p_id:n.id,p_estado:estado,p_vence:vence||null,p_notas:(notas||'').trim()||null});Object.assign(n,{estado,vence:vence||null,notas:(notas||'').trim()||null});dibujar()}
+  catch(err){if(m){m.className='msg err';m.textContent=err.message}else alert(err.message)}
+}
+$('lista').addEventListener('click',async e=>{
+  const b=e.target.closest('button[data-a]');if(!b)return;const card=b.closest('[data-id]'),n=negs.find(x=>String(x.id)===card.dataset.id);
+  if(b.dataset.a==='editar'){const ed=card.querySelector('.ed');ed.hidden=!ed.hidden;b.setAttribute('aria-expanded',!ed.hidden);return}
+  if(b.dataset.a==='pago'){
+    const base=n.vence&&diasA(n.vence)>0?new Date(n.vence+'T00:00:00'):hoy0(),v=new Date(base);v.setMonth(v.getMonth()+1);
+    if(!confirm(`¿Registrar el pago de ${n.nombre}? Queda pagando hasta el ${fFecha(ymd(v))}.`))return;
+    return guardar(n,'activa',ymd(v),n.notas,card);
+  }
+  if(b.dataset.a==='suspender'){if(!confirm(`¿Suspender ${n.nombre}? Su menú deja de recibir pedidos y el dueño ve el aviso en su panel.`))return;return guardar(n,'suspendida',n.vence,n.notas,card)}
+  if(b.dataset.a==='reactivar')return guardar(n,'activa',n.vence,n.notas,card);
+  if(b.dataset.a==='guardar'){const g=k=>card.querySelector(`[data-f="${k}"]`).value;return guardar(n,g('estado'),g('vence'),g('notas'),card)}
+});
+
+/* ---------- Nuevo negocio ---------- */
+const slugDe=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
+const passNueva=()=>{const c='abcdefghjkmnpqrstuvwxyz23456789';let p='';const r=crypto.getRandomValues(new Uint32Array(10));r.forEach(x=>p+=c[x%c.length]);return p};
+let slugTocado=false,datosDueno='';
+function ligaNueva(){$('nLiga').textContent=$('nSlug').value?`Quedará en: tucomida.com.mx/${$('nSlug').value}/`:''}
+$('bNuevo').addEventListener('click',()=>{$('fNuevo').reset();$('nDias').value=30;$('nPass').value=passNueva();slugTocado=false;ligaNueva();
+  $('nListo').hidden=true;$('nCopiar').hidden=true;$('nCrear').hidden=false;$('mNuevo').textContent='';$('dNuevo').showModal();$('nNom').focus()});
+$('nNom').addEventListener('input',()=>{if(!slugTocado){$('nSlug').value=slugDe($('nNom').value);ligaNueva()}});
+$('nSlug').addEventListener('input',()=>{slugTocado=true;$('nSlug').value=slugDe($('nSlug').value).slice(0,40)||$('nSlug').value.toLowerCase();ligaNueva()});
+$('nCerrar').addEventListener('click',()=>$('dNuevo').close());
+$('fNuevo').addEventListener('submit',async e=>{
+  e.preventDefault();const m=$('mNuevo');m.className='msg';m.textContent='Creando…';$('nCrear').disabled=true;
+  const nombre=$('nNom').value.trim(),slug=slugDe($('nSlug').value),email=$('nMail').value.trim().toLowerCase(),pass=$('nPass').value;
+  try{
+    // 1) cuenta del dueño (si ya existe, se usa la que tiene)
+    let nueva=true;
+    const r=await fetch(SB_URL+'/auth/v1/signup',{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({email,password:pass,data:{nombre}})});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok){if(/registered|exists/i.test(j.msg||j.message||''))nueva=false;else throw new Error(j.msg||j.message||j.error_description||'No se pudo crear la cuenta del dueño')}
+    else{const u=j.user||j;if(Array.isArray(u.identities)&&!u.identities.length)nueva=false}
+    // 2) el negocio con su prueba
+    await rpc('admin_crear_negocio',{p_nombre:nombre,p_slug:slug,p_email:email,p_dias:+$('nDias').value||0});
+    datosDueno=`¡Listo! Tu menú de ${nombre} ya está dado de alta en tucomida.\n\nTu menú: ${SITIO}/${slug}/\nTu panel: ${SITIO}/panel.html\nCorreo: ${email}\n${nueva?'Contraseña: '+pass:'Contraseña: la misma que ya usas'}\n\nPrueba gratis por ${+$('nDias').value||0} días.`;
+    $('nListo').textContent=datosDueno+`\n\n⚠ Falta un paso tuyo: en GitHub crea la carpeta "${slug}" y copia adentro el index.html de la carpeta el-guero.`;
+    $('nListo').hidden=false;$('nCopiar').hidden=false;$('nCrear').hidden=true;m.className='msg ok';m.textContent=nueva?'Negocio y cuenta creados ✓':'Negocio creado ✓ (el correo ya tenía cuenta)';
+    negs=await rpc('admin_negocios');dibujar();
+  }catch(err){m.className='msg err';m.textContent=err.message}
+  $('nCrear').disabled=false;
+});
+$('nCopiar').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(datosDueno);$('mNuevo').className='msg ok';$('mNuevo').textContent='Copiado ✓ Pégalo en WhatsApp al dueño.'}catch(e){$('mNuevo').textContent='No se pudo copiar; cópialo del cuadro verde.'}});
+
+/* ---------- Arranque ---------- */
+if(ses)siguiente().catch(err=>salir(err.message==='401'?'Tu sesión expiró, vuelve a entrar.':err.message));else salir('');
+</script>
+</body>
+</html>

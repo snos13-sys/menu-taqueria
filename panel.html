@@ -81,6 +81,7 @@ h2{font-size:24px;margin:8px 0 12px}
 .plato label{color:#1d1320}.plato input,.plato select{background:#fff;color:#1d1320;border-color:#e8bd2a}
 .items{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
 .it{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.it>div:first-child{flex:1;min-width:0}.it>.qty{flex:none}
 .it b{display:block;font-size:16px}.it small{color:var(--mut)}
 .qty{display:flex;align-items:center;gap:4px}
 .qty button{width:44px;height:44px;border-radius:10px;border:0;background:var(--yel);color:#1d1320;font:800 22px Rubik,sans-serif;cursor:pointer}
@@ -180,6 +181,11 @@ img.thumb{border-style:solid}
 #netBar{position:fixed;left:0;right:0;top:0;z-index:60;background:var(--red);color:#fff;padding:calc(8px + env(safe-area-inset-top,0px)) 14px 8px;font:600 14px Inter,sans-serif;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.3);animation:netP 2s ease-in-out infinite}
 #netBar b{font-weight:800;margin-right:6px}
 #netBar[hidden]{display:none}
+#cuentaBar{margin:0 auto;max-width:1180px;padding:10px 16px;border-radius:0 0 14px 14px;font:600 14.5px Inter,sans-serif;text-align:center}
+#cuentaBar.info{background:#fff6d6;color:#5c4400}
+#cuentaBar.mal{background:var(--red);color:#fff}
+#cuentaBar a{color:inherit;font-weight:800}
+#cuentaBar[hidden]{display:none}
 @keyframes netP{50%{background:#a3121c}}
 @media (prefers-reduced-motion:reduce){#netBar{animation:none}}
 #bleBar button{border:0;border-radius:9px;background:#fff;color:var(--red);font:800 14px Rubik,sans-serif;min-height:40px;padding:0 14px;cursor:pointer}
@@ -350,6 +356,7 @@ body.rol-emp [data-t=hist],body.rol-emp [data-t=menu],body.rol-emp [data-t=cuent
 </div>
 <div class="estado" id="estado" hidden role="status"></div>
 </header>
+<div id="cuentaBar" role="status" hidden></div>
 
 <main class="pad"><div class="wrap">
 
@@ -735,7 +742,7 @@ async function start(){
     $('login').hidden=true;$('tabs').hidden=false;$('salir').hidden=false;$('bAbierto').hidden=false;drawAbierto();
     $('cEmail').textContent=ses.user?.email||'';
     $('titulo').textContent=t.nombre+(esDueno()?'':' · '+miNombre);
-    llenarCuenta(t);setTimeout(bleAuto,0);
+    llenarCuenta(t);setTimeout(bleAuto,0);if(esDueno())avisoCuenta();
     prods=await rest('productos?select=*&order=orden,id&taqueria_id=eq.'+t.id);
     await loadCats();if(esDueno()){drawCats();drawQr()}
     if(t.logo)new Image().src=t.logo;
@@ -743,6 +750,23 @@ async function start(){
     drawMenu();drawCarta();show(tab);
     await poll();clearInterval(timer);timer=setInterval(poll,POLL);
   }catch(err){if(err.message!=='401'){$('login').hidden=false;$('mLogin').textContent=err.message}}
+}
+// Aviso de la cuenta (prueba, pago vencido, suspendida). Si el SQL del portal no se ha corrido, no hace nada.
+const SOPORTE='523122017425';
+async function avisoCuenta(){
+  const b=$('cuentaBar');
+  try{
+    const c=await rest('rpc/mi_cuenta',{method:'POST',body:JSON.stringify({tid:taq.id})});if(!c){b.hidden=true;return}
+    const hoy=new Date();hoy.setHours(0,0,0,0);
+    const dias=c.vence?Math.round((new Date(c.vence+'T00:00:00')-hoy)/86400000):null;
+    const fecha=c.vence?new Date(c.vence+'T00:00:00').toLocaleDateString('es-MX',{day:'numeric',month:'long'}):'';
+    const wa=`<a href="https://wa.me/${SOPORTE}" target="_blank" rel="noopener">escríbenos por WhatsApp</a>`;
+    let txt='',cls='info';
+    if(c.estado==='suspendida'){txt=`Tu cuenta está suspendida: tu menú no está recibiendo pedidos. Para reactivarla, ${wa}.`;cls='mal'}
+    else if(c.estado==='prueba'&&dias!=null)cls=dias>0?'info':'mal',txt=dias>0?`Prueba gratis: te ${dias===1?'queda 1 día':'quedan '+dias+' días'} (hasta el ${fecha}).`:`Tu prueba gratis terminó el ${fecha}. Para seguir usando tucomida, ${wa}.`;
+    else if(c.estado==='activa'&&dias!=null&&dias<=3)cls=dias>=0?'info':'mal',txt=dias>=0?`Tu mensualidad vence ${dias===0?'hoy':dias===1?'mañana':'el '+fecha}.`:`Tu mensualidad venció el ${fecha}. Para no perder el servicio, ${wa}.`;
+    b.className=cls;b.innerHTML=txt;b.hidden=!txt;
+  }catch(e){b.hidden=true}
 }
 function llenarCuenta(t){
   $('tNom').value=t.nombre||'';$('tWa').value=t.whatsapp||'';$('tTpm').value=t.tacos_por_min??3;$('tBase').value=t.espera_base??5;
