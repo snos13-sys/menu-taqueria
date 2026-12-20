@@ -445,6 +445,18 @@ body.rol-emp [data-t=hist],body.rol-emp [data-t=menu],body.rol-emp [data-t=cuent
       <label>Logo (opcional)</label>
       <div class="logobox"><span id="logoPrev"></span><button class="lnkb" type="button" id="bLogo">Subir logo</button><button class="lnkb rojo" type="button" id="bLogoX" hidden>Quitar logo</button><span class="saved" id="sLogo"></span></div>
       <p class="msg">Sale arriba en tu menú de pedidos y en el de mesas.</p>
+
+      <h3>Redes sociales</h3>
+      <p class="msg" style="margin-top:0">Pega el link de tu página o tu usuario (ej. @eltacoguero). Las que dejes vacías no salen.</p>
+      <div class="grid2" id="tRedes"></div>
+      <div class="qrbox" style="margin-top:12px">
+        <div class="qr" id="qrRedes" aria-label="Código QR de tus redes"></div>
+        <div>
+          <p class="msg" style="margin-top:0">Página con tus redes, el menú y el botón para pedir por WhatsApp. Ponla en un QR en el mostrador o en una placa NFC.</p>
+          <p class="msg" style="overflow-wrap:anywhere"><a id="redesLink" href="#" target="_blank" rel="noopener"></a></p>
+          <p style="display:flex;gap:10px;flex-wrap:wrap;margin:0"><button class="lnkb" type="button" id="bQrRedes">Imprimir QR de redes</button></p>
+        </div>
+      </div>
      </div>
      <div class="cpane" data-p="horario" hidden>
       <h3>Horario</h3>
@@ -649,7 +661,7 @@ function llenarCuenta(t){
   $('tAuto').checked=!!t.abre_auto;$('tAbre').value=(t.abre||'').slice(0,5);$('tCierra').value=(t.cierra||'').slice(0,5);drawDias(t.dias_descanso||[]);
   $('tDom').checked=t.acepta_domicilio!==false;$('tEnvio').value=t.costo_envio??'';$('tRepart').checked=!!t.envio_repartidor;
   $('tEf').checked=t.acepta_efectivo!==false;$('tTr').checked=!!t.acepta_transferencia;$('tDatos').value=t.datos_transferencia||'';$('tDatosBox').hidden=!$('tTr').checked;
-  $('tLogoTk').checked=!!t.logo_ticket;drawLogo();
+  $('tLogoTk').checked=!!t.logo_ticket;drawLogo();drawRedes();
   $('tTicket').value=String(t.ticket_mm||58);$('tImp').value=t.imp_modo==='rawbt'?'rawbt':'navegador';$('tAvance').value=String(avanceTk());$('tLetra').value=letraTk();$('tEnc').value=t.ticket_encabezado||'';$('tPie').value=t.ticket_pie||'';
   const url=new URL('./?t='+encodeURIComponent(t.slug),location.href).href;$('link').href=url;$('link').textContent=url;
 }
@@ -1314,7 +1326,7 @@ $('bTaq').addEventListener('click',async()=>{
   if($('tAuto').checked&&(!$('tAbre').value||!$('tCierra').value)){$('sTaq').className='saved err';$('sTaq').textContent='Para abrir solo, pon la hora en que abres y en que cierras';return}
   $('sTaq').className='saved';$('sTaq').textContent='Guardando…';
   const env=$('tEnvio').value.replace(/[^\d.]/g,'');
-  try{[taq]=await rest('taquerias?id=eq.'+taq.id,{method:'PATCH',headers:REP,body:JSON.stringify({nombre:$('tNom').value.trim(),whatsapp:$('tWa').value.replace(/\D/g,'')||null,tacos_por_min:+$('tTpm').value.replace(/[^\d.]/g,'')||3,espera_base:parseInt($('tBase').value)||0,hora_corte:+$('tCorte').value,acepta_domicilio:$('tDom').checked,costo_envio:env?+env:null,acepta_efectivo:$('tEf').checked,acepta_transferencia:$('tTr').checked,datos_transferencia:$('tDatos').value.trim()||null,dias_descanso:[...document.querySelectorAll('#tDias button.on')].map(b=>+b.dataset.d),abre_auto:$('tAuto').checked,abre:$('tAbre').value||null,cierra:$('tCierra').value||null,ticket_mm:+$('tTicket').value,ticket_encabezado:$('tEnc').value.trim()||null,ticket_pie:$('tPie').value.trim()||null,...('logo_ticket' in taq?{logo_ticket:$('tLogoTk').checked}:{}),...('envio_repartidor' in taq?{envio_repartidor:$('tRepart').checked}:{}),...('imp_modo' in taq?{imp_modo:$('tImp').value}:{})})});await guardarTiempos();$('titulo').textContent=taq.nombre;$('sTaq').textContent='Guardado ✓'}
+  try{[taq]=await rest('taquerias?id=eq.'+taq.id,{method:'PATCH',headers:REP,body:JSON.stringify({nombre:$('tNom').value.trim(),whatsapp:$('tWa').value.replace(/\D/g,'')||null,tacos_por_min:+$('tTpm').value.replace(/[^\d.]/g,'')||3,espera_base:parseInt($('tBase').value)||0,hora_corte:+$('tCorte').value,acepta_domicilio:$('tDom').checked,costo_envio:env?+env:null,acepta_efectivo:$('tEf').checked,acepta_transferencia:$('tTr').checked,datos_transferencia:$('tDatos').value.trim()||null,dias_descanso:[...document.querySelectorAll('#tDias button.on')].map(b=>+b.dataset.d),abre_auto:$('tAuto').checked,abre:$('tAbre').value||null,cierra:$('tCierra').value||null,ticket_mm:+$('tTicket').value,ticket_encabezado:$('tEnc').value.trim()||null,ticket_pie:$('tPie').value.trim()||null,...('logo_ticket' in taq?{logo_ticket:$('tLogoTk').checked}:{}),...('envio_repartidor' in taq?{envio_repartidor:$('tRepart').checked}:{}),...('imp_modo' in taq?{imp_modo:$('tImp').value}:{}),...('redes' in taq?{redes:leerRedes()}:{})})});await guardarTiempos();$('titulo').textContent=taq.nombre;$('sTaq').textContent='Guardado ✓'}
   catch(err){$('sTaq').className='saved err';$('sTaq').textContent=err.message}
 });
 
@@ -1389,23 +1401,31 @@ const usarRawbt=()=>!!(taq&&taq.imp_modo==='rawbt'&&puedeDirecto());
 const BLE_SVCS=['000018f0-0000-1000-8000-00805f9b34fb','e7810a71-73ae-499d-8c15-faa9aef0c3f2','49535343-fe7d-4ae5-8fa9-9fafd205e455','0000ff00-0000-1000-8000-00805f9b34fb','0000fee7-0000-1000-8000-00805f9b34fb','0000ae30-0000-1000-8000-00805f9b34fb','0000ffe0-0000-1000-8000-00805f9b34fb','0000ff12-0000-1000-8000-00805f9b34fb'];
 let bleDev=null,bleChar=null,bleTrozo=180,bleCola=Promise.resolve();
 const bleOk=()=>!!(bleChar&&bleDev&&bleDev.gatt&&bleDev.gatt.connected);
-async function bleAbrir(dev){
-  const srv=await dev.gatt.connect();let ch=null;
+const espera=ms=>new Promise(r=>setTimeout(r,ms));
+async function bleAbrir(dev,intentos=4){
+  // al recargar, la impresora tarda unos segundos en soltar la conexión vieja: reintenta solo
+  let srv=null,ult=null;
+  for(let k=0;k<intentos&&!srv;k++){try{srv=await dev.gatt.connect()}catch(e){ult=e;if($('bleEstado')&&impConn()==='ble')$('bleEstado').textContent='Conectando con la impresora… intento '+(k+2)+' de '+intentos;await espera(1500)}}
+  if(!srv)throw ult||new Error('No respondió la impresora.');
+  let ch=null;
   for(const sv of await srv.getPrimaryServices()){for(const c of await sv.getCharacteristics()){if(c.properties.writeWithoutResponse||c.properties.write){ch=c;break}}if(ch)break}
   if(!ch)throw new Error('La impresora se conectó, pero no encontré por dónde mandarle datos. Puede que no acepte Bluetooth directo; usa RawBT.');
   bleDev=dev;bleChar=ch;try{localStorage.setItem('bleId',dev.id)}catch(e){}
   dev.addEventListener('gattserverdisconnected',()=>{bleChar=null;pintaBle()},{once:true});
   pintaBle();
 }
-async function bleConectar(){
+async function bleConectar(e){
   if(!navigator.bluetooth){avisar('Este navegador no tiene Bluetooth directo','Usa Chrome en Android, o escoge "Con la app RawBT".');return}
+  // si ya se había vinculado antes, se conecta directo sin volver a mostrar la lista
+  const otra=e&&e.currentTarget&&e.currentTarget.id==='bConectar'&&bleOk();
+  if(!otra&&navigator.bluetooth.getDevices){try{const d=await dispositivoGuardado();if(d){$('bleBarB').disabled=true;await bleAbrir(d,5);$('bleBarB').disabled=false;toast('🖨 Impresora conectada'+(d.name?': '+d.name:''));return}}catch(err){$('bleBarB').disabled=false}}
   try{const dev=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:BLE_SVCS});await bleAbrir(dev);toast('🖨 Impresora conectada'+(dev.name?': '+dev.name:''))}
   catch(e){if(e.name!=='NotFoundError')avisar('No se pudo conectar la impresora',e.message)}
 }
+async function dispositivoGuardado(){const ds=await navigator.bluetooth.getDevices();let id=null;try{id=localStorage.getItem('bleId')}catch(e){}return ds.find(x=>x.id===id)||ds[0]||null}
 async function bleAuto(){
   if(impConn()==='ble'&&navigator.bluetooth&&navigator.bluetooth.getDevices){
-    try{const ds=await navigator.bluetooth.getDevices();let id=null;try{id=localStorage.getItem('bleId')}catch(e){}
-      const d=ds.find(x=>x.id===id)||ds[0];if(d)await bleAbrir(d)}catch(e){}
+    try{const d=await dispositivoGuardado();if(d)await bleAbrir(d,6)}catch(e){}
   }
   pintaBle();
 }
@@ -1685,19 +1705,33 @@ const guardarLogo=async url=>{const viejo=taq.logo;[taq]=await rest('taquerias?i
 $('bLogo').addEventListener('click',()=>{if(!('logo' in taq)){logoMsg('Falta correr el SQL de fotos y categorías en Supabase.',true);return}pedirFoto({pre:'logo',max:500,guardar:guardarLogo,msg:logoMsg})});
 $('bLogoX').addEventListener('click',async()=>{try{borrarFoto(await guardarLogo(null));logoMsg('Logo quitado')}catch(err){logoMsg(err.message,true)}});
 
+/* ---------- Redes sociales ---------- */
+const REDES_L=[['facebook','Facebook','facebook.com/tutaqueria'],['instagram','Instagram','@tutaqueria'],['tiktok','TikTok','@tutaqueria'],['x','X (Twitter)','@tutaqueria'],['google','Reseñas de Google','Link para dejar reseña']];
+function drawRedes(){
+  const r=taq.redes||{};
+  $('tRedes').innerHTML=REDES_L.map(([k,n,ph])=>`<div><label for="rd_${k}">${n}</label><input id="rd_${k}" data-red="${k}" value="${esc(r[k]||'')}" placeholder="${esc(ph)}" autocomplete="off" autocapitalize="off" spellcheck="false"></div>`).join('')+
+    (!('redes' in taq)?'<p class="msg err" style="grid-column:1/-1;margin:0">Para guardar tus redes, corre primero el SQL de redes en Supabase.</p>':'');
+  const u=redesUrl();$('redesLink').href=u;$('redesLink').textContent=u;
+  qrSvg(u).then(svg=>$('qrRedes').innerHTML=svg).catch(e=>$('qrRedes').textContent=e.message);
+}
+const redesUrl=()=>new URL('./?t='+encodeURIComponent(taq.slug)+'&ver=redes',location.href).href;
+const leerRedes=()=>{const o={};document.querySelectorAll('#tRedes [data-red]').forEach(i=>{const v=i.value.trim();if(v)o[i.dataset.red]=v});return o};
+$('bQrRedes').addEventListener('click',()=>imprimirQr(redesUrl(),'Síguenos y déjanos tu reseña'));
+
 /* ---------- QR del menú para mesas ---------- */
 let qrLib=null;
 const qrLibLoad=()=>qrLib||(qrLib=new Promise((res,rej)=>{if(window.qrcode)return res();const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js';sc.onload=res;sc.onerror=()=>{qrLib=null;rej(new Error('No se pudo cargar el generador de QR. Revisa tu internet.'))};document.head.append(sc)}));
 const qrUrl=()=>new URL('./?t='+encodeURIComponent(taq.slug)+'&ver=menu',location.href).href;
-async function qrSvg(){await qrLibLoad();const q=qrcode(0,'M');q.addData(qrUrl());q.make();return q.createSvgTag({cellSize:4,margin:2,scalable:true,alt:'Código QR del menú'})}
+async function qrSvg(u){await qrLibLoad();const q=qrcode(0,'M');q.addData(u||qrUrl());q.make();return q.createSvgTag({cellSize:4,margin:2,scalable:true,alt:'Código QR del menú'})}
 async function drawQr(){$('qrLink').href=$('qrVer').href=qrUrl();$('qrLink').textContent=qrUrl();try{$('qrMini').innerHTML=await qrSvg()}catch(e){$('qrMini').textContent=e.message}}
-$('bQr').addEventListener('click',async()=>{
-  try{const svg=await qrSvg();
-    $('qrp').innerHTML=(taq.logo?`<img src="${esc(taq.logo)}" alt="">`:'')+`<h1>${esc(taq.nombre)}</h1><p>Escanea para ver nuestro menú</p><div class="q">${svg}</div><small>${esc(qrUrl())}</small>`;
+$('bQr').addEventListener('click',()=>imprimirQr(qrUrl(),'Escanea para ver nuestro menú'));
+async function imprimirQr(u,texto){
+  try{const svg=await qrSvg(u);
+    $('qrp').innerHTML=(taq.logo?`<img src="${esc(taq.logo)}" alt="">`:'')+`<h1>${esc(taq.nombre)}</h1><p>${esc(texto)}</p><div class="q">${svg}</div><small>${esc(u)}</small>`;
     const go=()=>{$('pageCss').textContent='@page{size:letter;margin:12mm}';document.body.classList.add('imp-qr');window.print()};
     const im=$('qrp').querySelector('img');if(im&&!im.complete){let ya=false;const f=()=>{if(!ya){ya=true;go()}};im.onload=f;im.onerror=()=>{im.remove();f()};setTimeout(f,3000)}else go();
   }catch(e){avisar('No se pudo hacer el QR',e.message)}
-});
+}
 
 start();
 }</script>

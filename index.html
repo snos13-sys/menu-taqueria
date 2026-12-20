@@ -112,6 +112,17 @@ body.solo main .wrap{grid-template-columns:1fr;max-width:720px;padding-bottom:11
 .edo.no{background:#1d1320;color:#fff}
 .catf{width:100%;aspect-ratio:16/7;object-fit:cover;border-radius:16px;display:block;margin:26px 0 12px}
 .catf+h2{margin-top:0}
+.rds{display:grid;gap:12px;max-width:520px;margin:18px auto 0}
+.rds h2{margin:14px 0 0;text-align:center}
+.rd{display:block;text-align:center;text-decoration:none;color:#fff;background:var(--c,var(--pink));padding:16px;border-radius:16px;box-shadow:0 4px 14px rgba(0,0,0,.15)}
+.rd b{display:block;font:800 19px Rubik,sans-serif}
+.rd small{display:block;margin-top:2px;font:500 14px Inter,sans-serif;opacity:.9}
+.rd b{display:flex;align-items:center;justify-content:center;gap:10px}
+.ic{display:inline-flex;align-items:center}
+.ic img{width:28px;height:28px;object-fit:contain;display:none}
+.ic.ok img{display:block}.ic.ok i{display:none}
+.ic i{font-style:normal}
+.rd-menu{--c:var(--pink)}.rd-pedir{--c:var(--green)}
 .qi{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center;padding:12px 0;border-bottom:1px dashed var(--line)}
 .qi h3{font:600 18px Inter,sans-serif}
 .qi p{margin:2px 0 0;color:var(--mut);font-size:14px}
@@ -122,6 +133,8 @@ body.solo main .wrap{grid-template-columns:1fr;max-width:720px;padding-bottom:11
 .exacto{display:flex;align-items:center;gap:10px;font-weight:600;margin-top:10px;cursor:pointer}
 .exacto input{width:22px;height:22px;accent-color:var(--green);flex:none}
 #cambio:disabled{opacity:.45}
+/* sin zoom por doble toque al picar rápido los botones (iPhone) */
+html,body,button,a,input,select,label,textarea{touch-action:manipulation}
 button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
 </style>
 
@@ -259,7 +272,9 @@ const SB_KEY='sb_publishable_NNha64bwrEUW943iRsXlSg_gFYRNA6f';
 const QS=new URLSearchParams(location.search);
 const SLUG=QS.get('t')||'el-guero';
 // Menú para mesas (QR): tu-sitio/?t=el-guero&ver=menu  → solo se ve el menú, sin carrito
-const SOLO=QS.get('ver')==='menu';
+// Página de redes de la taquería: tu-sitio/?t=el-guero&ver=redes
+const REDES=QS.get('ver')==='redes';
+const SOLO=QS.get('ver')==='menu'||REDES;
 if(SOLO)document.body.classList.add('solo');
 // Si no se puede leer la base, se usa el menú de ejemplo de abajo.
 let M=[
@@ -278,6 +293,9 @@ let M=[
   {id:'horchata',n:'Agua de horchata',d:'Medio litro',p:25},
   {id:'jamaica',n:'Agua de jamaica',d:'Medio litro',p:25}]}];
 const OPTS=['Con todo','Sin cebolla','Sin cilantro','Sin verdura','Solo carne'];
+const RED_LISTA=[{k:'facebook',n:'Facebook',c:'#1877f2',i:'👍'},{k:'instagram',n:'Instagram',c:'#c13584',i:'📸'},{k:'tiktok',n:'TikTok',c:'#111111',i:'🎵'},{k:'x',n:'X (Twitter)',c:'#000000',i:'✖️'},{k:'google',n:'Reseñas en Google',c:'#ea4335',i:'⭐'}];
+function redUrl(k,v){v=String(v||'').trim();if(!v)return '';if(/^https?:\/\//i.test(v))return v;if(/^[\w.-]+\.[a-z]{2,}\//i.test(v))return 'https://'+v;
+  const u=v.replace(/^@/,'');return {facebook:'https://facebook.com/',instagram:'https://instagram.com/',tiktok:'https://www.tiktok.com/@',x:'https://x.com/'}[k]?({facebook:'https://facebook.com/',instagram:'https://instagram.com/',tiktok:'https://www.tiktok.com/@',x:'https://x.com/'}[k]+encodeURIComponent(u)):''}
 let all=[],TAQ=null,ESPERA=null,msgFn=null,revFn=null,enviando=false,curTotal=0;
 let cur={},plates=[],modo='recoger',pago='efectivo';
 const $=s=>document.getElementById(s);
@@ -353,6 +371,17 @@ async function loadEspera(){
 }
 function build(){
 all=M.flatMap(c=>c.items);
+if(REDES){
+  const base=new URL(location.href);base.searchParams.delete('ver');const menuU=new URL(base);menuU.searchParams.set('ver','menu');
+  const r=TAQ&&TAQ.redes||{},ls=RED_LISTA.filter(x=>r[x.k]).map(x=>({...x,u:redUrl(x.k,r[x.k])})).filter(x=>x.u);
+  $('menu').innerHTML=`<div class="rds">
+    <a class="rd rd-menu" href="${esc(menuU.pathname+menuU.search)}"><b>📋 Ver el menú</b><small>Precios y fotos</small></a>
+    <a class="rd rd-pedir" href="${esc(base.pathname+base.search)}"><b>🛵 Pedir por WhatsApp</b><small>Para llevar o a domicilio</small></a>
+    ${ls.length?'<h2>Síguenos</h2>':''}
+    ${ls.map(x=>`<a class="rd" style="--c:${x.c}" href="${esc(x.u)}" target="_blank" rel="noopener"><b><span class="ic"><img src="iconos/${x.k}.png" alt="" onload="this.parentNode.classList.add('ok')" onerror="if(!this.dataset.s){this.dataset.s=1;this.src='iconos/${x.k}.svg'}else this.remove()"><i>${x.i}</i></span> ${esc(x.n)}</b>${x.k==='google'?'<small>¿Te gustó? Déjanos tu reseña ⭐</small>':''}</a>`).join('')}
+  </div>`;
+  document.title=(TAQ?TAQ.nombre+' · ':'')+'Redes';render();return;
+}
 if(SOLO){
   $('menu').innerHTML=M.map(c=>(c.foto?`<img class="catf" src="${esc(c.foto)}" alt="" loading="lazy">`:'')+`<h2>${esc(c.cat)}</h2>`+c.items.map(i=>`
    <div class="qi"><div><h3>${esc(i.n)}</h3>${i.d?`<p>${esc(i.d)}</p>`:''}<span class="price">${money(i.p)}</span></div>${i.foto?`<img src="${esc(i.foto)}" alt="${esc(i.n)}" loading="lazy">`:''}</div>`).join('')).join('');
@@ -397,7 +426,7 @@ function render(){
   if(SOLO){
     let e=document.querySelector('header .edo');if(!e){e=document.createElement('span');e.className='edo';document.querySelector('header h1').parentNode.append(e)}
     const open=abierto();e.classList.toggle('no',!open);e.textContent=open?'Abierto ahora':'Cerrado · '+motivo().replace(/^[^.]*\.\s*/,'').replace(/^$/,'vuelve pronto');
-    $('pedir').hidden=false;return;
+    $('pedir').hidden=REDES;return;
   }
   for(const i of all){const n=cur[i.id]||0;$('q-'+i.id).textContent=n;
     document.querySelector(`button[data-id="${i.id}"][data-d="-1"]`).disabled=!n;}
