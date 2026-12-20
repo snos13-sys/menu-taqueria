@@ -194,6 +194,11 @@ img.thumb{border-style:solid}
 .vistas button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .vistas button .n{display:inline-block;min-width:24px;margin-left:6px;padding:0 7px;border-radius:99px;background:var(--yel);color:#1d1320;font-size:14px}
 .vistas button.ant{border-color:var(--orange)}
+.vistas button.conf.hay{border-color:var(--red);border-width:2px}
+.vistas button.conf.hay .n{background:var(--red);color:#fff;animation:latido 1.4s ease-in-out infinite}
+@keyframes latido{50%{transform:scale(1.18)}}
+@media(prefers-reduced-motion:reduce){.vistas button.conf.hay .n{animation:none}}
+.confnota{grid-column:1/-1;margin:0 0 4px;color:var(--mut);font-size:14px}
 #cfgTabs,#menuTabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-bottom:12px}
 #cfgTabs::-webkit-scrollbar,#menuTabs::-webkit-scrollbar{display:none}
 #cfgTabs button,#menuTabs button{flex:none;height:42px;font-size:15px;padding:0 15px}
@@ -709,7 +714,8 @@ async function poll(){
     if(vencer.length){for(const p of vencer){try{await rest('pedidos?id=eq.'+p.id,{method:'PATCH',body:JSON.stringify({estado:'cancelado',motivo:'Vencido al cambiar de turno',actualizado:new Date().toISOString()})})}catch(e){}}
       activos=activos.filter(p=>!vencer.includes(p))}
     grupos={anterior:activos.filter(p=>pTurno(p)<hoy),
-      cocina:activos.filter(p=>pTurno(p)>=hoy&&p.estado!=='listo'),
+      confirmar:activos.filter(p=>pTurno(p)>=hoy&&(p.estado==='confirmar'||p.estado==='pago')),
+      cocina:activos.filter(p=>pTurno(p)>=hoy&&p.estado!=='listo'&&p.estado!=='confirmar'&&p.estado!=='pago'),
       cobrar:activos.filter(p=>pTurno(p)>=hoy&&p.estado==='listo')};
     if(vista==='anterior'&&!grupos.anterior.length)vista='cocina';
     const nuevos=activos.filter(p=>['confirmar','pago','nuevo'].includes(p.estado)).length;
@@ -786,12 +792,12 @@ function drawCurso(){
   const g=grupos;
   $('vistas').innerHTML=`<button type="button" data-v="cocina" class="${vista==='cocina'?'on':''}">En cocina<span class="n">${g.cocina.length}</span></button>
     <button type="button" data-v="cobrar" class="${vista==='cobrar'?'on':''}">Por cobrar<span class="n">${g.cobrar.length}</span></button>
+    <button type="button" data-v="confirmar" class="conf ${g.confirmar.length?'hay':''} ${vista==='confirmar'?'on':''}">Por confirmar<span class="n">${g.confirmar.length}</span></button>
     ${g.anterior.length?`<button type="button" data-v="anterior" class="ant ${vista==='anterior'?'on':''}">Turno anterior<span class="n">${g.anterior.length}</span></button>`:''}`;
   const lst=g[vista]||[];
-  if(!lst.length){$('curso').innerHTML=`<p class="vacio">${vista==='cobrar'?'No hay cuentas por cobrar. Cuando le das "Listo" a un pedido, pasa aquí.':'No hay pedidos en cocina. Aquí aparecen solos cuando llegan.'}</p>`;return}
-  const espera=vista==='cocina'?lst.filter(p=>p.estado==='confirmar'||p.estado==='pago'):[],resto=lst.filter(p=>!espera.includes(p));
-  $('curso').innerHTML=(espera.length?`<div class="porconf"><h3>Por confirmar <span class="n">${espera.length}</span><small>Llegaron por el menú. Confírmalos cuando llegue su WhatsApp${espera.some(p=>p.estado==='pago')?' o su pago':''}.</small></h3><div class="cols">${espera.map(tarjeta).join('')}</div></div>`+(resto.length?'<h3 class="encocina">En cocina</h3>':''):'')+
-    resto.map(p=>vista==='cobrar'?compacta(p):tarjeta(p)).join('');
+  if(!lst.length){$('curso').innerHTML=`<p class="vacio">${vista==='cobrar'?'No hay cuentas por cobrar. Cuando le das "Listo" a un pedido, pasa aquí.':vista==='confirmar'?'No hay pedidos esperando confirmación. Los que llegan por el menú aparecen aquí hasta que llega su WhatsApp.':'No hay pedidos en cocina. Aquí aparecen solos cuando llegan.'}</p>`;return}
+  $('curso').innerHTML=(vista==='confirmar'?`<p class="confnota">Llegaron por el menú. Confírmalos cuando llegue su WhatsApp${lst.some(p=>p.estado==='pago')?' (o su pago, si es por transferencia)':''}; al confirmarlos pasan a En cocina.</p>`:'')+
+    lst.map(p=>vista==='cobrar'?compacta(p):tarjeta(p)).join('');
 }
 $('vistas').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;vista=b.dataset.v;cobrando=null;drawCurso()});
 $('curso').addEventListener('click',async e=>{
