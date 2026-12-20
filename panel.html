@@ -956,13 +956,13 @@ function imprimirNavegador(p,kind){
       ${p.nota?`<div><b>NOTA:</b> ${esc(p.nota)}</div>`:''}`;
   }else{
     const subtotal=(+p.total)-(+p.envio||0),pg=(p.pagos||[]).filter(x=>x.monto>0),cam=pg.filter(x=>x.recibio).map(x=>`<div class="r"><span>Recibido</span><span>${money(x.recibio)}</span></div><div class="r"><span>Cambio</span><span>${money(x.recibio-x.monto)}</span></div>`).join('');
-    h=`${cab}<div class="c">${p.numero?'Pedido #'+p.numero:''}</div><div class="c">${quienPide}</div>${linea}
+    h=`${cab}<div class="c">${p.numero?'Pedido #'+p.numero:''}</div>${p.origen==='mesa'?`<div class="c">${esc(nombreMesa(p.mesa))}</div>`:''}${linea}
       ${(p.platos||[]).flatMap(pl=>(pl.items||[]).map(x=>`<div class="r"><span>${x.n} ${esc(x.nombre)}</span><span>${money(x.n*x.precio)}</span></div>`)).join('')}${linea}
       ${+p.envio>0?`<div class="r"><span>Subtotal</span><span>${money(subtotal)}</span></div><div class="r"><span>Envío</span><span>${money(p.envio)}</span></div>`:''}
       <div class="r g"><span>TOTAL</span><span>${money(p.total)}</span></div>
       ${p.tipo==='domicilio'&&!(+p.envio>0)?'<div>+ envío (lo cobra el repartidor)</div>':''}
       ${pg.length?`<div class="r"><span>Pagó (${esc([...new Set(pg.map(x=>x.pago))].join(', '))})</span><span>${money(pg.reduce((t,x)=>t+ +x.monto,0))}</span></div>${cam}`:`<div>Pago: ${esc(p.pago||'pendiente')}${p.paga_con?' · paga con '+money(p.paga_con):''}</div>`}
-      ${p.telefono||p.direccion?linea:''}${p.telefono?`<div>Tel: ${esc(p.telefono)}</div>`:''}${p.direccion?`<div>${esc(p.direccion)}</div>`:''}${p.referencia?`<div>Ref: ${esc(p.referencia)}</div>`:''}
+      ${p.origen!=='mesa'?`${linea}<div><b>${p.tipo==='domicilio'?'A DOMICILIO':'PARA RECOGER'}</b></div>${p.cliente?`<div>Nombre: ${esc(p.cliente)}</div>`:''}${p.telefono?`<div>Tel: ${esc(p.telefono)}</div>`:''}${p.direccion?`<div>Dirección: ${esc(p.direccion)}</div>`:''}${p.referencia?`<div>Ref: ${esc(p.referencia)}</div>`:''}`:''}
       ${p.nota?`<div>Nota: ${esc(p.nota)}</div>`:''}${linea}${(taq.ticket_pie||'¡Gracias!').split('\n').map(x=>x.trim()).filter(Boolean).map(x=>`<div class="c">${esc(x)}</div>`).join('')}`;
   }
   if(kind!=='comanda'&&taq.logo_ticket&&taq.logo)h=`<img class="tklogo" src="${esc(taq.logo)}" alt="">`+h;
@@ -1463,14 +1463,15 @@ function escTicket(p){
   const e=Esc(+taq.ticket_mm||58),sub=(+p.total)-(+p.envio||0),pg=(p.pagos||[]).filter(x=>x.monto>0);
   const enc=(taq.ticket_encabezado||taq.nombre||'').split('\n').map(x=>x.trim()).filter(Boolean);
   e.al(1);enc.forEach((x,i)=>{if(!i)e.neg(1).tam(0x01).ln(x).tam(0).neg(0);else e.ln(x)});
-  e.ln(fechaTk());if(p.numero)e.ln('Pedido #'+p.numero);e.ln(quienTk(p)).al(0).sep();
+  e.ln(fechaTk());if(p.numero)e.ln('Pedido #'+p.numero);if(p.origen==='mesa')e.ln(nombreMesa(p.mesa));e.al(0).sep();
   (p.platos||[]).forEach(pl=>(pl.items||[]).forEach(x=>e.fila(x.n+' '+x.nombre,money(x.n*x.precio))));e.sep();
   if(+p.envio>0)e.fila('Subtotal',money(sub)).fila('Envío',money(p.envio));
   e.neg(1).tam(0x01).fila('TOTAL',money(p.total)).tam(0).neg(0);
   if(p.tipo==='domicilio'&&!(+p.envio>0))e.ln('+ envío (lo cobra el repartidor)');
   if(pg.length){e.fila('Pagó ('+[...new Set(pg.map(x=>x.pago))].join(', ')+')',money(pg.reduce((t,x)=>t+ +x.monto,0)));pg.filter(x=>x.recibio).forEach(x=>e.fila('Recibido',money(x.recibio)).fila('Cambio',money(x.recibio-x.monto)))}
   else e.ln('Pago: '+(p.pago||'pendiente')+(p.paga_con?' · paga con '+money(p.paga_con):''));
-  if(p.telefono||p.direccion)e.sep();if(p.telefono)e.ln('Tel: '+p.telefono);if(p.direccion)e.ln(p.direccion);if(p.referencia)e.ln('Ref: '+p.referencia);
+  if(p.origen!=='mesa'){e.sep().neg(1).ln(p.tipo==='domicilio'?'A DOMICILIO':'PARA RECOGER').neg(0);
+    if(p.cliente)e.ln('Nombre: '+p.cliente);if(p.telefono)e.ln('Tel: '+p.telefono);if(p.direccion)e.ln('Dirección: '+p.direccion);if(p.referencia)e.ln('Ref: '+p.referencia)}
   if(p.nota)e.ln('Nota: '+p.nota);
   e.sep().al(1);(taq.ticket_pie||'¡Gracias!').split('\n').map(x=>x.trim()).filter(Boolean).forEach(x=>e.ln(x));
   return e.fin().bytes();
