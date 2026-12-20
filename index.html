@@ -68,7 +68,7 @@ textarea{min-height:60px;resize:vertical}
 .seg button{height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 15px Inter,sans-serif;cursor:pointer}
 .seg button.on{background:var(--pink);border-color:var(--pink);color:#fff}
 .send{display:block;text-align:center;margin-top:16px;background:var(--green);color:#fff;text-decoration:none;font:800 18px Rubik,sans-serif;padding:14px;border-radius:14px}
-.send.off{opacity:.4;pointer-events:none}
+.send.off{opacity:.4;cursor:not-allowed}
 .espera{background:var(--yel);color:#1d1320;border-radius:10px;padding:8px 10px;font-weight:600;font-size:15px;margin:0 0 10px}
 .franja{background:#f57c00;color:#1d1320;font:800 21px/1.25 Rubik,sans-serif;text-align:center;padding-block:16px;position:sticky;top:0;z-index:4;box-shadow:0 4px 14px rgba(0,0,0,.25)}
 .franja.rojo{background:#c62828;color:#fff}
@@ -135,6 +135,9 @@ body.solo main .wrap{grid-template-columns:1fr;max-width:720px;padding-bottom:11
 #cambio:disabled{opacity:.45}
 /* sin zoom por doble toque al picar rápido los botones (iPhone) */
 html,body,button,a,input,select,label,textarea{touch-action:manipulation}
+.ferr{display:block;color:#d1242f;font:600 13px Inter,sans-serif;margin-top:4px}
+.ferr:empty{display:none}
+input.bad{border-color:#d1242f!important;box-shadow:0 0 0 2px rgba(209,36,47,.18)}
 button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
 </style>
 
@@ -180,10 +183,12 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
     <p class="hint" id="envioTxt" hidden>Más envío. El costo lo define el repartidor según tu zona.</p>
 
     <label for="nombre">Tu nombre</label>
-    <input id="nombre" autocomplete="name" placeholder="Ej. Francisco">
+    <input aria-describedby="e-nombre" id="nombre" autocomplete="name" placeholder="Ej. Francisco">
+    <small class="ferr" id="e-nombre" role="alert"></small>
 
     <label for="telc" id="telcL">Tu teléfono</label>
-    <input id="telc" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="10" placeholder="10 dígitos, ej. 3121234567">
+    <input aria-describedby="e-telc" id="telc" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="10" placeholder="10 dígitos, ej. 3121234567">
+    <small class="ferr" id="e-telc" role="alert"></small>
 
     <label>¿Cómo lo quieres?</label>
     <div class="seg" id="entregaSeg">
@@ -193,7 +198,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
     <p class="hint" id="soloRecoger" hidden>Por ahora no tenemos envío a domicilio, solo para recoger.</p>
     <div id="dirBox" hidden>
       <label for="dir">Dirección</label>
-      <input id="dir" autocomplete="street-address" placeholder="Calle, número, colonia">
+      <input aria-describedby="e-dir" id="dir" autocomplete="street-address" placeholder="Calle, número, colonia">
+    <small class="ferr" id="e-dir" role="alert"></small>
       <label for="ref">Referencia</label>
       <input id="ref" placeholder="Ej. casa azul, junto a la tienda">
     </div>
@@ -205,7 +211,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
     </div>
     <div id="cambioBox">
       <label for="cambio">¿Con cuánto pagas? (para llevarte cambio)</label>
-      <input id="cambio" inputmode="numeric" placeholder="Ej. 500">
+      <input aria-describedby="e-cambio" id="cambio" inputmode="numeric" placeholder="Ej. 500">
+    <small class="ferr" id="e-cambio" role="alert"></small>
       <label class="exacto"><input type="checkbox" id="exacto"> Pago exacto, no necesito cambio</label>
     </div>
     <div id="transBox" class="trans" hidden>
@@ -296,6 +303,7 @@ const OPTS=['Con todo','Sin cebolla','Sin cilantro','Sin verdura','Solo carne'];
 const RED_LISTA=[{k:'facebook',n:'Facebook',c:'#1877f2',i:'👍'},{k:'instagram',n:'Instagram',c:'#c13584',i:'📸'},{k:'tiktok',n:'TikTok',c:'#111111',i:'🎵'},{k:'x',n:'X (Twitter)',c:'#000000',i:'✖️'},{k:'google',n:'Reseñas en Google',c:'#ea4335',i:'⭐'}];
 function redUrl(k,v){v=String(v||'').trim();if(!v)return '';if(/^https?:\/\//i.test(v))return v;if(/^[\w.-]+\.[a-z]{2,}\//i.test(v))return 'https://'+v;
   const u=v.replace(/^@/,'');return {facebook:'https://facebook.com/',instagram:'https://instagram.com/',tiktok:'https://www.tiktok.com/@',x:'https://x.com/'}[k]?({facebook:'https://facebook.com/',instagram:'https://instagram.com/',tiktok:'https://www.tiktok.com/@',x:'https://x.com/'}[k]+encodeURIComponent(u)):''}
+const tocado={};let intento=false;
 let all=[],TAQ=null,ESPERA=null,msgFn=null,revFn=null,enviando=false,curTotal=0;
 let cur={},plates=[],modo='recoger',pago='efectivo';
 const $=s=>document.getElementById(s);
@@ -417,6 +425,7 @@ $('lines').addEventListener('click',e=>{const b=e.target.closest('button[data-k]
 ['efectivo','transferencia'].forEach(m=>$(m).addEventListener('click',()=>{pago=m;render();}));
 ['nombre','telc','dir','ref','cambio','nota','tel'].forEach(id=>$(id).addEventListener('input',render));
 $('telc').addEventListener('input',()=>{const v=$('telc').value,d=v.replace(/\D/g,'').slice(0,10);if(v!==d)$('telc').value=d;render()});
+['nombre','telc','dir','cambio'].forEach(k=>$(k).addEventListener('blur',()=>{if($(k).value.trim()){tocado[k]=true;render()}}));
 $('exacto').addEventListener('change',()=>{$('cambio').disabled=$('exacto').checked;if($('exacto').checked)$('cambio').value='';render()});
 const GUARDA=['nombre','telc','dir','ref'];
 try{const g=JSON.parse(localStorage.getItem('miPedidoDatos')||'{}');GUARDA.forEach(k=>{if(g[k])$(k).value=k==='telc'?String(g[k]).replace(/\D/g,'').slice(-10):g[k]})}catch(e){}
@@ -486,6 +495,12 @@ function render(){
   const tel=$('tel').value.replace(/\D/g,'');
   const open=abierto();$('cerrado').hidden=open;if(!open)$('cerrado').textContent=motivo();$('franja').hidden=open;if(!open){const h=turnoHoy(),rojo=TAQ.no_abre_turno===h||(TAQ.dias_descanso||[]).includes(diaTurno());$('franja').className='franja pad'+(rojo?' rojo':'');$('franja').innerHTML='';const t=document.createElement('div');t.textContent='🔒 '+motivo();const sm=document.createElement('small');sm.textContent='Puedes ver el menú, pero ahorita no se pueden mandar pedidos.';$('franja').append(t,sm)}$('espera').hidden=!open||ESPERA==null;
   const ok=open&&plates.length&&nombre&&telOk&&(modo!=='domicilio'||dir)&&pagoOk;
+  // avisos junto a cada campo (después de tocarlo o de intentar enviar)
+  const errs={nombre:nombre?'':'Escribe tu nombre.',
+    telc:!telc?'Escribe tu teléfono.':telc.length<10?(10-telc.length===1?'Falta 1 dígito':`Faltan ${10-telc.length} dígitos`)+': el teléfono lleva 10.':'',
+    dir:modo==='domicilio'&&!dir?'Escribe tu dirección para llevarte el pedido.':'',
+    cambio:pago!=='efectivo'||exacto?'':!cambio?'Pon con cuánto pagas, o marca "Pago exacto".':cambio<total?`No alcanza: el total es ${money(total)}. Pon una cantidad igual o mayor.`:''};
+  for(const k in errs){const m=(tocado[k]||intento)&&plates.length?errs[k]:'';$('e-'+k).textContent=m;$(k).classList.toggle('bad',!!m);$(k).setAttribute('aria-invalid',m?'true':'false')}
   const send=$('send');
   send.href=(tel?`https://wa.me/${tel}`:'https://wa.me/')+'?text='+encodeURIComponent(msg);
   send.classList.toggle('off',!ok);send.setAttribute('aria-disabled',!ok);
@@ -495,9 +510,12 @@ function render(){
 }
 $('copiar').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(TAQ.datos_transferencia);$('copiar').textContent='Copiado ✓'}catch(e){$('copiar').textContent='Cópialos a mano'}setTimeout(()=>$('copiar').textContent='Copiar datos',2500)});
 $('send').addEventListener('click',e=>{
-  if(!TAQ)return;              // modo demo sin base: abre WhatsApp directo
+  if(!TAQ&&!$('send').classList.contains('off'))return;   // modo demo sin base: abre WhatsApp directo
   e.preventDefault();
-  if($('send').classList.contains('off')||enviando)return;
+  if($('send').classList.contains('off')||enviando){
+    if(!enviando){intento=true;render();const f=['nombre','telc','dir','cambio'].find(k=>$('e-'+k).textContent);if(f){$(f).scrollIntoView({block:'center',behavior:'smooth'});$(f).focus({preventScroll:true})}}
+    return;
+  }
   $('revBody').innerHTML=revFn();$('revErr').textContent='';$('revDlg').showModal();$('revH').focus();
 });
 $('revNo').addEventListener('click',()=>$('revDlg').close());
@@ -520,7 +538,7 @@ $('revSi').addEventListener('click',async()=>{
     $('okTxt').textContent=tr?'Haz tu transferencia y confirma tu pedido por WhatsApp con tu comprobante. Lo preparamos en cuanto confirmemos el pago.':'Ahora confírmalo por WhatsApp: se manda tu número de pedido con tus datos. Sin ese mensaje no lo podemos preparar.';
     $('okTrans').hidden=!tr;
     if(tr){$('okDatos').textContent=TAQ.datos_transferencia||'';$('okConc').textContent=`Pedido ${num} ${body.cliente}`.trim()}
-    guardarDatos();plates.length=0;cur={};$('nota').value='';$('cambio').value='';$('cambio').disabled=false;$('exacto').checked=false;render();
+    guardarDatos();plates.length=0;cur={};intento=false;delete tocado.cambio;$('nota').value='';$('cambio').value='';$('cambio').disabled=false;$('exacto').checked=false;render();
     $('revDlg').close();$('okCerrar').hidden=true;$('okDlg').showModal();
   }catch(err){$('revErr').textContent=err.message;$('hint').textContent=err.message}
   enviando=false;$('revSi').textContent='Enviar pedido a cocina';$('revSi').disabled=false;
