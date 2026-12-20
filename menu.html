@@ -154,6 +154,10 @@ input.bad{border-color:#d1242f!important;box-shadow:0 0 0 2px rgba(209,36,47,.18
 button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
 </style>
 
+<script>
+// Pinta con el último color conocido del negocio antes de dibujar, para que no parpadee el rosa
+try{const q=new URLSearchParams(location.search),sg=location.pathname.split('/').filter(x=>x&&!/\.html?$/i.test(x)),k='tcColor:'+(q.get('t')||sg[sg.length-1]||''),c=localStorage.getItem(k);if(/^#[0-9a-f]{6}$/i.test(c||''))document.documentElement.style.setProperty('--pink',c)}catch(e){}
+</script>
 <header class="pad"><div class="wrap">
   <div>
     <h1>Taquería El Güero</h1>
@@ -341,7 +345,7 @@ async function load(){
   try{
     const [t]=await sb('taquerias?select=*&slug=eq.'+encodeURIComponent(SLUG));
     if(!t)throw new Error('No existe la taquería '+SLUG);
-    TAQ=t;if(/^#[0-9a-f]{6}$/i.test(t.color||''))document.documentElement.style.setProperty('--pink',t.color);loadEspera();setInterval(loadEspera,60000);setInterval(render,60000);
+    TAQ=t;{const ok=/^#[0-9a-f]{6}$/i.test(t.color||'');document.documentElement.style.setProperty('--pink',ok?t.color:'#e5197a');try{ok?localStorage.setItem('tcColor:'+SLUG,t.color):localStorage.removeItem('tcColor:'+SLUG)}catch(e){}}loadEspera();setInterval(loadEspera,60000);setInterval(render,60000);
     if(t.abre&&t.cierra)document.querySelector('header p').textContent='Horario: '+h12(t.abre)+' a '+h12(t.cierra)+((t.dias_descanso||[]).length?' · descansamos '+t.dias_descanso.map(x=>DIAS[x]).join(' y '):'')+(SOLO?'':' · Arma tu pedido y mándalo por WhatsApp');
     else if(SOLO)document.querySelector('header p').textContent='';
     document.querySelector('header h1').textContent=t.nombre;document.title=t.nombre;

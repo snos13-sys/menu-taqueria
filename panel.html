@@ -342,6 +342,10 @@ body.rol-emp [data-t=hist],body.rol-emp [data-t=menu],body.rol-emp [data-t=cuent
 <style id="pageCss"></style>
 </head>
 <body>
+<script>
+// Si hay sesión guardada, pinta con el color del negocio antes de dibujar (sin parpadeo rosa)
+try{const c=localStorage.getItem('panelColor');if(localStorage.getItem('panelSes')&&/^#[0-9a-f]{6}$/i.test(c||'')){document.documentElement.style.setProperty('--pink',c);document.querySelector('meta[name=theme-color]')?.setAttribute('content',c)}}catch(e){}
+</script>
 <header class="top pad"><div class="wrap">
   <h1 id="titulo">Panel de la taquería</h1>
   <div style="display:flex;gap:8px;align-items:center"><button type="button" class="abre" id="bAbierto" hidden></button><button type="button" class="out" id="bHoyNo" hidden></button><button type="button" class="out" id="salir" hidden>Cerrar sesión</button></div>
@@ -769,7 +773,7 @@ async function avisoCuenta(){
   }catch(e){b.hidden=true}
 }
 // El panel se pinta con el color del negocio (los avisos rojo/naranja no cambian)
-function colorPanel(c){c=/^#[0-9a-f]{6}$/i.test(c||'')?c:'#e5197a';document.documentElement.style.setProperty('--pink',c);document.querySelector('meta[name=theme-color]')?.setAttribute('content',c)}
+function colorPanel(c){const ok=/^#[0-9a-f]{6}$/i.test(c||'');try{ok?localStorage.setItem('panelColor',c):localStorage.removeItem('panelColor')}catch(e){}c=ok?c:'#e5197a';document.documentElement.style.setProperty('--pink',c);document.querySelector('meta[name=theme-color]')?.setAttribute('content',c)}
 function llenarCuenta(t){colorPanel(t.color);
   $('tNom').value=t.nombre||'';$('tWa').value=t.whatsapp||'';$('tTpm').value=t.tacos_por_min??3;$('tBase').value=t.espera_base??5;
   $('tCorte').innerHTML=Array.from({length:24},(_,h)=>`<option value="${h}">${h===0?'12 a.m. (medianoche)':h<12?h+' a.m.':h===12?'12 p.m.':(h-12)+' p.m.'}</option>`).join('');$('tCorte').value=t.hora_corte??6;
