@@ -31,6 +31,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 .top .btn.gh{color:#fff;box-shadow:inset 0 0 0 1.5px #fff6}
 .msg{color:var(--mut);font-size:14px;margin:10px 0 0}.msg.err{color:var(--red);font-weight:600}.msg.ok{color:var(--green);font-weight:600}
 .code{font:800 28px Rubik,sans-serif;letter-spacing:8px;text-align:center}
+.qr2 svg,.qr2 img{display:block;width:100%;height:100%}
 .qr2{display:block;width:200px;height:200px;margin:12px auto;background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px}
 .secreto{font:600 13px ui-monospace,Menlo,monospace;word-break:break-all;background:var(--bg);padding:8px 10px;border-radius:10px;margin:6px 0 0}
 ol{padding-left:20px;margin:10px 0 0;color:var(--mut)}
@@ -89,7 +90,7 @@ dialog::backdrop{background:rgba(20,10,20,.55)}
       <li>En la app, agrega una cuenta y escanea este código.</li>
       <li>Escribe aquí el código de 6 números que te sale.</li>
     </ol>
-    <img class="qr2" id="altaQr" alt="Código QR para tu app de autenticación">
+    <div class="qr2" id="altaQr" role="img" aria-label="Código QR para tu app de autenticación"></div>
     <p class="msg" style="margin:0">¿No puedes escanear? Escribe esta clave en la app:</p>
     <p class="secreto" id="altaSecreto"></p>
     <label for="altaCode">Código de 6 números</label>
@@ -183,8 +184,19 @@ async function siguiente(){
   // primera vez: borra intentos sin terminar y da de alta la app
   for(const f of fs.filter(f=>f.status!=='verified')){try{await api('/auth/v1/factors/'+f.id,{method:'DELETE'})}catch(e){}}
   const e=await api('/auth/v1/factors',{method:'POST',body:JSON.stringify({factor_type:'totp',friendly_name:'tucomida admin'})});
-  factor=e.id;$('altaQr').src=e.totp.qr_code;$('altaSecreto').textContent=e.totp.secret;$('altaCode').value='';$('mAlta').textContent='';
+  factor=e.id;pintarQr(e.totp);$('altaSecreto').textContent=e.totp.secret;$('altaCode').value='';$('mAlta').textContent='';
   ver('fAlta');
+}
+// El QR se arma aquí mismo con la liga otpauth:// (la imagen que manda Supabase no se ve en Safari)
+const qrLib=()=>window.qrcode?Promise.resolve():new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js';sc.onload=res;sc.onerror=rej;document.head.append(sc)});
+async function pintarQr(t){
+  const box=$('altaQr');box.innerHTML='';
+  try{if(!t.uri)throw 0;await qrLib();const q=qrcode(0,'M');q.addData(t.uri);q.make();box.innerHTML=q.createSvgTag({cellSize:4,margin:2,scalable:true});return}catch(e){}
+  // respaldo: la imagen de Supabase, bien codificada
+  const raw=String(t.qr_code||''),i=raw.indexOf('<svg');
+  if(i>=0)box.innerHTML='<img alt="" src="data:image/svg+xml;charset=utf-8,'+encodeURIComponent(raw.slice(i))+'">';
+  else if(raw)box.innerHTML='<img alt="" src="'+raw.replace(/"/g,'%22')+'">';
+  else box.textContent='No se pudo mostrar el QR. Usa la clave de abajo.';
 }
 async function verificar(code,m){
   m.className='msg';m.textContent='Verificando…';
