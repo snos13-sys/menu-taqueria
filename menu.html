@@ -334,7 +334,7 @@ async function load(){
   try{
     const [t]=await sb('taquerias?select=*&slug=eq.'+encodeURIComponent(SLUG));
     if(!t)throw new Error('No existe la taquería '+SLUG);
-    TAQ=t;loadEspera();setInterval(loadEspera,60000);setInterval(render,60000);
+    TAQ=t;if(/^#[0-9a-f]{6}$/i.test(t.color||''))document.documentElement.style.setProperty('--pink',t.color);loadEspera();setInterval(loadEspera,60000);setInterval(render,60000);
     if(t.abre&&t.cierra)document.querySelector('header p').textContent='Horario: '+h12(t.abre)+' a '+h12(t.cierra)+((t.dias_descanso||[]).length?' · descansamos '+t.dias_descanso.map(x=>DIAS[x]).join(' y '):'')+(SOLO?'':' · Arma tu pedido y mándalo por WhatsApp');
     else if(SOLO)document.querySelector('header p').textContent='';
     document.querySelector('header h1').textContent=t.nombre;document.title=t.nombre;

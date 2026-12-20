@@ -184,6 +184,10 @@ img.thumb{border-style:solid}
 #toast button{border:0;border-radius:10px;font:800 14px Rubik,sans-serif;min-height:40px;padding:0 12px;cursor:pointer;background:var(--yel);color:#1d1320;flex:none}
 #impAviso button{border:0;border-radius:9px;font:800 13px Rubik,sans-serif;min-height:36px;padding:0 10px;cursor:pointer;background:var(--yel);color:#1d1320;flex:none}
 #qrp{display:none}
+.colores{display:flex;flex-wrap:wrap;gap:10px;margin:4px 0}
+.colores button{width:46px;height:46px;border-radius:50%;border:3px solid var(--card);background:var(--c);box-shadow:0 0 0 2px var(--line);cursor:pointer;color:#fff;font:800 18px Inter,sans-serif;display:grid;place-items:center}
+.colores button[aria-checked=true]{box-shadow:0 0 0 3px var(--ink)}
+.colores button[aria-checked=true]::after{content:"✓"}
 #cartaP{display:none}
 @media print{body.imp-carta>*:not(#cartaP){display:none!important}body.imp-carta{background:#fff!important}body.imp-carta #cartaP{display:block}}
 #cartaP{color:#1d1320;background:#fff;font-family:Inter,system-ui,sans-serif;font-size:10.5pt;line-height:1.3;-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -492,6 +496,10 @@ body.rol-emp [data-t=hist],body.rol-emp [data-t=menu],body.rol-emp [data-t=cuent
       <div class="logobox"><span id="logoPrev"></span><button class="lnkb" type="button" id="bLogo">Subir logo</button><button class="lnkb rojo" type="button" id="bLogoX" hidden>Quitar logo</button><span class="saved" id="sLogo"></span></div>
       <p class="msg">Sale arriba en tu menú de pedidos y en el de mesas.</p>
 
+      <label>Color de tu menú</label>
+      <div class="colores" id="tColor" role="radiogroup" aria-label="Color de tu menú"></div>
+      <p class="msg" id="tColorMsg">Se usa en el encabezado, los botones y los precios de tu menú. Dale "Guardar cambios" para aplicarlo.</p>
+
       <h3>Redes sociales</h3>
       <p class="msg" style="margin-top:0">Pega el link de tu página o tu usuario (ej. @eltacoguero). Las que dejes vacías no salen.</p>
       <div class="grid2" id="tRedes"></div>
@@ -728,7 +736,7 @@ function llenarCuenta(t){
   $('tAuto').checked=!!t.abre_auto;$('tAbre').value=(t.abre||'').slice(0,5);$('tCierra').value=(t.cierra||'').slice(0,5);drawDias(t.dias_descanso||[]);
   $('tDom').checked=t.acepta_domicilio!==false;$('tEnvio').value=t.costo_envio??'';$('tRepart').checked=!!t.envio_repartidor;
   $('tEf').checked=t.acepta_efectivo!==false;$('tTr').checked=!!t.acepta_transferencia;$('tDatos').value=t.datos_transferencia||'';$('tDatosBox').hidden=!$('tTr').checked;
-  $('tLogoTk').checked=!!t.logo_ticket;drawLogo();drawRedes();
+  $('tLogoTk').checked=!!t.logo_ticket;drawLogo();drawRedes();drawColores(t.color);
   $('tTicket').value=String(t.ticket_mm||58);$('tImp').value=t.imp_modo==='rawbt'?'rawbt':'navegador';$('tAvance').value=String(avanceTk());$('tLetra').value=letraTk();$('tEnc').value=t.ticket_encabezado||'';$('tPie').value=t.ticket_pie||'';
   const url=ligaNeg(t.slug);$('link').href=url;$('link').textContent=url;
 }
@@ -1467,7 +1475,7 @@ $('bTaq').addEventListener('click',async()=>{
   if($('tAuto').checked&&(!$('tAbre').value||!$('tCierra').value)){$('sTaq').className='saved err';$('sTaq').textContent='Para abrir solo, pon la hora en que abres y en que cierras';return}
   $('sTaq').className='saved';$('sTaq').textContent='Guardando…';
   const env=$('tEnvio').value.replace(/[^\d.]/g,'');
-  try{[taq]=await rest('taquerias?id=eq.'+taq.id,{method:'PATCH',headers:REP,body:JSON.stringify({nombre:$('tNom').value.trim(),whatsapp:$('tWa').value.replace(/\D/g,'')||null,tacos_por_min:+$('tTpm').value.replace(/[^\d.]/g,'')||3,espera_base:parseInt($('tBase').value)||0,hora_corte:+$('tCorte').value,acepta_domicilio:$('tDom').checked,costo_envio:env?+env:null,acepta_efectivo:$('tEf').checked,acepta_transferencia:$('tTr').checked,datos_transferencia:$('tDatos').value.trim()||null,dias_descanso:[...document.querySelectorAll('#tDias button.on')].map(b=>+b.dataset.d),abre_auto:$('tAuto').checked,abre:$('tAbre').value||null,cierra:$('tCierra').value||null,ticket_mm:+$('tTicket').value,ticket_encabezado:$('tEnc').value.trim()||null,ticket_pie:$('tPie').value.trim()||null,...('logo_ticket' in taq?{logo_ticket:$('tLogoTk').checked}:{}),...('envio_repartidor' in taq?{envio_repartidor:$('tRepart').checked}:{}),...('imp_modo' in taq?{imp_modo:$('tImp').value}:{}),...('redes' in taq?{redes:leerRedes()}:{})})});await guardarTiempos();$('titulo').textContent=taq.nombre;$('sTaq').textContent='Guardado ✓'}
+  try{[taq]=await rest('taquerias?id=eq.'+taq.id,{method:'PATCH',headers:REP,body:JSON.stringify({nombre:$('tNom').value.trim(),whatsapp:$('tWa').value.replace(/\D/g,'')||null,tacos_por_min:+$('tTpm').value.replace(/[^\d.]/g,'')||3,espera_base:parseInt($('tBase').value)||0,hora_corte:+$('tCorte').value,acepta_domicilio:$('tDom').checked,costo_envio:env?+env:null,acepta_efectivo:$('tEf').checked,acepta_transferencia:$('tTr').checked,datos_transferencia:$('tDatos').value.trim()||null,dias_descanso:[...document.querySelectorAll('#tDias button.on')].map(b=>+b.dataset.d),abre_auto:$('tAuto').checked,abre:$('tAbre').value||null,cierra:$('tCierra').value||null,ticket_mm:+$('tTicket').value,ticket_encabezado:$('tEnc').value.trim()||null,ticket_pie:$('tPie').value.trim()||null,...('logo_ticket' in taq?{logo_ticket:$('tLogoTk').checked}:{}),...('envio_repartidor' in taq?{envio_repartidor:$('tRepart').checked}:{}),...('imp_modo' in taq?{imp_modo:$('tImp').value}:{}),...('redes' in taq?{redes:leerRedes()}:{}),...('color' in taq?{color:$('tColor').querySelector('[aria-checked=true]')?.dataset.color||null}:{})})});await guardarTiempos();$('titulo').textContent=taq.nombre;$('sTaq').textContent='Guardado ✓'}
   catch(err){$('sTaq').className='saved err';$('sTaq').textContent=err.message}
 });
 
@@ -1868,6 +1876,13 @@ function drawRedes(){
   qrSvg(u).then(svg=>$('qrRedes').innerHTML=svg).catch(e=>$('qrRedes').textContent=e.message);
 }
 // Liga de cada negocio: tucomida.com.mx/<slug>/  (en pruebas locales, menu.html?t=<slug>)
+const COLORES=[['','Rosa (predeterminado)','#e5197a'],['#d32f2f','Rojo'],['#e65100','Naranja'],['#2e7d32','Verde'],['#00796b','Turquesa'],['#1565c0','Azul'],['#6a1b9a','Morado'],['#8e1b3a','Vino'],['#6d4c41','Café'],['#263238','Negro']];
+function drawColores(sel){
+  const box=$('tColor');if(!box)return;sel=sel||'';
+  box.innerHTML=COLORES.map(([v,n,c])=>`<button type="button" role="radio" data-color="${v}" style="--c:${c||v}" aria-label="${n}" title="${n}" aria-checked="${v===sel}"></button>`).join('');
+  if(!('color' in taq))$('tColorMsg').innerHTML='<span style="color:var(--red)">Para guardar el color, corre primero el SQL de color en Supabase.</span>';
+}
+$('tColor').addEventListener('click',e=>{const b=e.target.closest('button[data-color]');if(!b)return;$('tColor').querySelectorAll('button').forEach(x=>x.setAttribute('aria-checked',x===b));$('sTaq').className='saved';$('sTaq').textContent='Dale "Guardar cambios" para aplicar'});
 const ligaNeg=(slug,ver)=>location.protocol==='file:'?new URL('./menu.html?t='+encodeURIComponent(slug)+(ver?'&ver='+ver:''),location.href).href:new URL('./'+encodeURIComponent(slug)+'/'+(ver?'?ver='+ver:''),location.href).href;
 const redesUrl=()=>ligaNeg(taq.slug,'redes');
 const leerRedes=()=>{const o={};document.querySelectorAll('#tRedes [data-red]').forEach(i=>{const v=i.value.trim();if(v)o[i.dataset.red]=v});return o};
