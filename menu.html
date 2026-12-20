@@ -106,7 +106,8 @@ details{margin-top:14px;font-size:14px}
 summary{cursor:pointer;font-weight:600;min-height:32px}
 pre{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:13px;margin:8px 0 0}
 header .logo{width:150px;height:150px;object-fit:contain;justify-self:end;background:#fff;border-radius:24px;padding:8px}
-@media(max-width:620px){header .logo{width:96px;height:96px;border-radius:18px}}
+@media(max-width:900px){header .wrap:has(.logo){grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center}header .logo{order:-1;width:84px;height:84px;border-radius:18px;padding:5px;justify-self:start}}
+@media(max-width:420px){header .logo{width:68px;height:68px;border-radius:14px;padding:4px}header .wrap:has(.logo){gap:12px}}
 .mini{display:none}
 /* Menú para mesas (QR): solo ver */
 body.solo header{padding-bottom:1.4rem}
