@@ -1759,6 +1759,7 @@ function pagoRep(p){
   if(p.pago==='transferencia')return {arriba:'Transferencia',abajo:[ya>=tot?'PAGADO POR TRANSFERENCIA':'Pago por transferencia (por confirmar)']};
   if(p.pago!=='efectivo')return {arriba:p.pago||'Pendiente',abajo:[]};
   const ab=['Cobrar '+money(falta)];
+  if(!con&&!dom)return {arriba:'Efectivo',abajo:ab};   // para recoger: paga en el mostrador
   if(con>falta)ab.push('Paga con '+money(con),(dom?'Llevar cambio ':'Tener cambio ')+money(con-falta));
   else ab.push('Paga exacto');
   return {arriba:'Efectivo',abajo:ab};

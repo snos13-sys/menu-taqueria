@@ -641,14 +641,15 @@ function render(){
   if(!aT&&pago==='transferencia')pago='efectivo';if(!aE&&aT)pago='transferencia';
   $('efectivo').hidden=!aE;$('transferencia').hidden=!aT;$('pagoSeg').style.gridTemplateColumns=aE&&aT?'':'1fr';
   $('efectivo').classList.toggle('on',pago==='efectivo');$('transferencia').classList.toggle('on',pago==='transferencia');
-  $('cambioBox').hidden=pago!=='efectivo';
+  const pideCambio=pago==='efectivo'&&modo==='domicilio';   // para recoger se paga en el mostrador
+  $('cambioBox').hidden=!pideCambio;
   $('transBox').hidden=pago!=='transferencia'||!TAQ?.datos_transferencia;if(TAQ?.datos_transferencia)$('transDatos').textContent=TAQ.datos_transferencia;
 
   const telc=$('telc').value.replace(/\D/g,''),telOk=telc.length===10;
   const nombre=$('nombre').value.trim(),dir=$('dir').value.trim(),ref=$('ref').value.trim(),nota=$('nota').value.trim();
-  const cambio=+$('cambio').value.replace(/[^\d.]/g,'')||0,exacto=$('exacto').checked;
-  const pagoOk=pago!=='efectivo'||exacto||cambio>=total,pagoMsg=pago!=='efectivo'||exacto||cambio>=total?'':cambio?`Con cuánto pagas no puede ser menos que el total (${money(total)}).`:'Pon con cuánto pagas o marca "Pago exacto".';
-  const pagoTxt=pago==='transferencia'?'Pago: transferencia (mando comprobante). Entiendo que el pedido se prepara cuando confirmen mi pago.':'Pago: efectivo'+(exacto?', pago exacto':cambio?`, paga con ${money(cambio)}`:'');
+  const cambio=pideCambio?+$('cambio').value.replace(/[^\d.]/g,'')||0:0,exacto=pideCambio&&$('exacto').checked;
+  const pagoOk=!pideCambio||exacto||cambio>=total,pagoMsg=!pideCambio||exacto||cambio>=total?'':cambio?`Con cuánto pagas no puede ser menos que el total (${money(total)}).`:'Pon con cuánto pagas o marca "Pago exacto".';
+  const pagoTxt=pago==='transferencia'?'Pago: transferencia (mando comprobante). Entiendo que el pedido se prepara cuando confirmen mi pago.':'Pago: efectivo'+(!pideCambio?' al recoger':exacto?', pago exacto':cambio?`, paga con ${money(cambio)}`:'');
   const corto=num=>[`¡Hola! Confirmo mi pedido 🌮`,`*Pedido #${num}*`,
     `*Total: ${money(total)}*`+(modo==='domicilio'&&!envio?' + envío (lo define el repartidor)':''),'',
     `Nombre: ${nombre||'—'}`,...(telc?[`Tel: ${telc}`]:[]),
@@ -679,7 +680,7 @@ function render(){
   const errs={nombre:nombre?'':'Escribe tu nombre.',
     telc:!telc?'Escribe tu teléfono.':telc.length<10?(10-telc.length===1?'Falta 1 dígito':`Faltan ${10-telc.length} dígitos`)+': el teléfono lleva 10.':'',
     dir:modo==='domicilio'&&!dir?'Escribe tu dirección para llevarte el pedido.':'',
-    cambio:pago!=='efectivo'||exacto?'':!cambio?'Pon con cuánto pagas, o marca "Pago exacto".':cambio<total?`No alcanza: el total es ${money(total)}. Pon una cantidad igual o mayor.`:''};
+    cambio:!pideCambio||exacto?'':!cambio?'Pon con cuánto pagas, o marca "Pago exacto".':cambio<total?`No alcanza: el total es ${money(total)}. Pon una cantidad igual o mayor.`:''};
   for(const k in errs){const m=(tocado[k]||intento)&&plates.length?errs[k]:'';$('e-'+k).textContent=m;$(k).classList.toggle('bad',!!m);$(k).setAttribute('aria-invalid',m?'true':'false')}
   const send=$('send');
   send.href=(tel?`https://wa.me/${tel}`:'https://wa.me/')+'?text='+encodeURIComponent(msg);
@@ -704,7 +705,7 @@ $('revSi').addEventListener('click',async()=>{
   enviando=true;$('revSi').textContent='Enviando…';$('revSi').disabled=true;
   const body={slug:SLUG,cliente:$('nombre').value.trim(),telefono:$('telc').value.replace(/\D/g,''),tipo:modo,
     direccion:modo==='domicilio'?$('dir').value.trim():null,referencia:modo==='domicilio'?$('ref').value.trim():null,
-    pago,paga_con:pago==='efectivo'?($('exacto').checked?String(curTotal):$('cambio').value):null,nota:$('nota').value.trim()||null,
+    pago,paga_con:pago==='efectivo'&&modo==='domicilio'?($('exacto').checked?String(curTotal):$('cambio').value):null,nota:$('nota').value.trim()||null,
     platos:plates.map(p=>({nom:p.nom,opt:p.opt,items:p.items.map(x=>x.sel?{pid:x.i.pid,n:x.n,sel:x.sel,...(x.fijos&&x.fijos.length?{fijos:x.fijos}:{})}:{pid:x.i.pid,n:x.n,...(x.carne?{carne:x.carne}:{}),...(x.extras&&x.extras.length?{extras:x.extras}:{})})}))};
   try{
     const r=await fetch(SB_URL+'/rest/v1/rpc/crear_pedido',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({p:body})});
