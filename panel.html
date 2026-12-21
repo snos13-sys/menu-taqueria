@@ -73,6 +73,8 @@ h2{font-size:24px;margin:8px 0 12px}
 .vacio{color:var(--mut);font-size:17px;padding:30px 0}
 
 /* Tomar orden */
+.ped.compact .tag.pagadoTag{background:#1f7a45;color:#fff}
+.repTag{display:inline-block;margin:4px 0 2px;padding:3px 10px;border-radius:999px;background:#e8f0fb;color:#1d4f91;font-size:.85rem;font-weight:700}
 .orden{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:20px;align-items:start}
 @media(max-width:860px){.orden{grid-template-columns:1fr}}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
@@ -962,7 +964,9 @@ function subt(p){if(p.origen==='mesa')return 'Mesa';const s=['WhatsApp',p.tipo==
 const editable=p=>puedeEditar&&!(+p.pagado>0)&&['confirmar','pago','nuevo','plancha'].includes(p.estado);
 function totLinea(p){return `<div class="tot"><span>Total</span><span>${money(p.total)}${+p.envio>0?'':p.tipo==='domicilio'?' + envío':''}</span></div>${+p.envio>0?`<div class="sub">Incluye envío ${money(p.envio)}</div>`:''}
     ${+p.pagado>0?`<div class="sub">Ya pagó ${money(p.pagado)} · <b class="${p.total-p.pagado>0?'err':'ok'}">${p.total-p.pagado>0?'falta '+money(p.total-p.pagado):'pagado completo'}</b></div>`:''}`}
+const yaPagado=p=>+p.total>0&&(+p.pagado||0)>=+p.total;
 function botonPrincipal(p){
+  if(p.estado==='listo'&&yaPagado(p))return `<button class="btn" type="button" data-a="entregar">${p.tipo==='domicilio'?'Entregado':'Entregar y cerrar'}</button>`;
   const [a,t]=NEXT[p.estado];
   if((a==='cobrar'||a==='pagado')&&!cobra)return `<div class="nocobra">${a==='cobrar'?'Lo cobra el encargado':'El encargado confirma el pago'}</div>`;
   return `<button class="btn" type="button" data-a="${a}">${t}</button>`;
@@ -997,7 +1001,8 @@ function tarjeta(p){
 function compacta(p){
   const resumen=(p.platos||[]).flatMap(pl=>(pl.items||[]).map(x=>x.n+' '+x.nombre)).join(', ');
   return `<article class="ped listo compact" data-id="${p.id}">
-    <div class="hd"><h3>${numTxt(p)}${titulo(p)}</h3><span class="tag">${money(p.total-(+p.pagado||0))}</span></div>
+    <div class="hd"><h3>${numTxt(p)}${titulo(p)}</h3>${yaPagado(p)?'<span class="tag pagadoTag">Pagado</span>':`<span class="tag">${money(p.total-(+p.pagado||0))}</span>`}</div>
+    ${p.tipo==='domicilio'&&p.origen!=='mesa'?`<div class="repTag">🛵 Esperando repartidor${yaPagado(p)?'':' · cobra al regresar'}</div>`:''}
     <div class="resumen">${esc(resumen)}</div>
     ${totLinea(p)}
     <div class="acts">${botonPrincipal(p)}</div>
@@ -1022,6 +1027,7 @@ $('curso').addEventListener('click',async e=>{
   if(a==='comanda'||a==='ticket'){imprimir(p,a);return}
   if(a==='editar'){abrirEditor(p,'abierto');return}
   if(a==='cobrar'){cobrando=id;openCobro(card,p);return}
+  if(a==='entregar'){await setEstado(id,{estado:'entregado',platos:(p.platos||[]).map(pl=>pl.hecho?pl:{...pl,hecho:true,hecho_en:new Date().toISOString()})});await poll();return}
   if(a==='confirmado'){await setEstado(id,{estado:'nuevo'});await poll();return}
   if(a==='pagado'){const falta=Math.max(0,+p.total-(+p.pagado||0));const pagos=[...(p.pagos||[])];
     if(falta>0)pagos.push({monto:falta,pago:'transferencia',recibio:null,hora:new Date().toISOString(),por:quien()});
@@ -1169,7 +1175,9 @@ function abrirEditor(p,modo){
   ed={p,modo,platos:JSON.parse(JSON.stringify(p.platos||[]))};
   $('edT').textContent=`Editar ${p.numero?'#'+p.numero+' · ':''}${p.origen==='mesa'?nombreMesa(p.mesa):(p.cliente||'pedido')}`;
   $('edMotBox').hidden=modo!=='cerrado';$('edMot').value='';$('edMsg').textContent='';$('edMsg').className='msg';
-  $('edProd').innerHTML=prods.filter(x=>x.disponible&&(!esPq(x)||pqHoy(x))).map(x=>`<option value="${x.id}">${esc(x.nombre)} · ${money(x.precio)}</option>`).join('');
+  // agrupado por categoría, en el orden que el dueño les dio en Menú → Categorías
+  const dispE=prods.filter(x=>x.disponible&&(!esPq(x)||pqHoy(x))),csE=[...new Set([...catNombres(),...dispE.map(x=>x.categoria)])].filter(c=>dispE.some(x=>x.categoria===c));
+  $('edProd').innerHTML=csE.map(c=>`<optgroup label="${esc(c||'Otros')}">${dispE.filter(x=>x.categoria===c).map(x=>`<option value="${x.id}">${esc(x.nombre)} · ${money(x.precio)}</option>`).join('')}</optgroup>`).join('');
   drawEditor();$('edDlg').showModal();$('edT').focus();
 }
 const edEditable=pl=>ed.modo==='cerrado'||!pl.hecho;
@@ -1737,9 +1745,25 @@ async function bleAbrir(dev,intentos=4){
   for(const sv of await srv.getPrimaryServices()){for(const c of await sv.getCharacteristics()){if(c.properties.writeWithoutResponse||c.properties.write){ch=c;break}}if(ch)break}
   if(!ch)throw new Error('La impresora se conectó, pero no encontré por dónde mandarle datos. Puede que no acepte Bluetooth directo; usa RawBT.');
   bleDev=dev;bleChar=ch;try{localStorage.setItem('bleId',dev.id)}catch(e){}
-  dev.addEventListener('gattserverdisconnected',()=>{bleChar=null;pintaBle()},{once:true});
-  pintaBle();
+  dev.addEventListener('gattserverdisconnected',()=>{bleChar=null;pintaBle();bleReintentar()},{once:true});
+  bleCaidas=0;pintaBle();mantenerDespierto();
 }
+// Si la impresora se cae (Android apaga el Bluetooth cuando la pantalla duerme), reintenta sola
+let bleCaidas=0,bleReT=null;
+function bleReintentar(){
+  clearTimeout(bleReT);if(impConn()!=='ble'||!bleDev||bleOk())return;
+  const ms=Math.min(60000,3000*Math.pow(2,bleCaidas++));   // 3 s, 6 s, 12 s… hasta 1 min
+  bleReT=setTimeout(async()=>{if(bleOk())return;try{await bleAbrir(bleDev,2);toast('🖨 Impresora reconectada')}catch(e){bleReintentar()}},ms);
+}
+// En el equipo que imprime, no deja que se apague la pantalla (si se apaga, Android corta el Bluetooth)
+let wakeLk=null;
+async function mantenerDespierto(){
+  if(!('wakeLock' in navigator)||document.visibilityState!=='visible'||wakeLk)return;
+  if(!(taq&&taq.imp_modo==='rawbt'&&puedeDirecto()))return;
+  try{wakeLk=await navigator.wakeLock.request('screen');wakeLk.addEventListener('release',()=>{wakeLk=null})}catch(e){wakeLk=null}
+}
+document.addEventListener('click',()=>mantenerDespierto());
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;mantenerDespierto();if(impConn()==='ble'&&!bleOk()){bleCaidas=0;bleDev?bleReintentar():bleAuto()}});
 async function bleConectar(e){
   if(!navigator.bluetooth){avisar('Este navegador no tiene Bluetooth directo','Usa Chrome en Android, o escoge "Con la app RawBT".');return}
   // si ya se había vinculado antes, se conecta directo sin volver a mostrar la lista
@@ -1753,7 +1777,7 @@ async function bleAuto(){
   if(impConn()==='ble'&&navigator.bluetooth&&navigator.bluetooth.getDevices){
     try{const d=await dispositivoGuardado();if(d)await bleAbrir(d,6)}catch(e){}
   }
-  pintaBle();
+  pintaBle();mantenerDespierto();
 }
 async function bleEscribir(bytes){
   if(!bleOk()){if(bleDev)await bleAbrir(bleDev);else throw new Error('La impresora no está conectada.')}
