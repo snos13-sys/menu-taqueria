@@ -248,7 +248,7 @@ try{const q=new URLSearchParams(location.search),sg=location.pathname.split('/')
       <b>Datos para transferir</b>
       <pre id="transDatos"></pre>
       <button type="button" id="copiar">Copiar datos</button>
-      <p class="hint" style="margin:6px 0 0">Al mandar tu pedido te damos su número para que lo pongas en el concepto de la transferencia. Luego envía tu comprobante por WhatsApp; tu pedido se empieza a preparar cuando confirmemos el pago.</p>
+      <p class="hint" style="margin:6px 0 0" id="transHint">Al mandar tu pedido te damos su número para que lo pongas en el concepto de la transferencia. Luego envía tu comprobante por WhatsApp; tu pedido se empieza a preparar cuando confirmemos el pago.</p>
     </div>
 
     <label for="nota">Algo más (opcional)</label>
@@ -643,13 +643,14 @@ function render(){
   $('efectivo').classList.toggle('on',pago==='efectivo');$('transferencia').classList.toggle('on',pago==='transferencia');
   const pideCambio=pago==='efectivo'&&modo==='domicilio';   // para recoger se paga en el mostrador
   $('cambioBox').hidden=!pideCambio;
-  $('transBox').hidden=pago!=='transferencia'||!TAQ?.datos_transferencia;if(TAQ?.datos_transferencia)$('transDatos').textContent=TAQ.datos_transferencia;
+  $('transBox').hidden=pago!=='transferencia'||!TAQ?.datos_transferencia;
+  $('transHint').textContent=modo==='recoger'?'Puedes transferir al llegar por tu pedido o antes, si quieres. Pon tu número de pedido en el concepto.':'Al mandar tu pedido te damos su número para que lo pongas en el concepto de la transferencia. Luego envía tu comprobante por WhatsApp; tu pedido se empieza a preparar cuando confirmemos el pago.';if(TAQ?.datos_transferencia)$('transDatos').textContent=TAQ.datos_transferencia;
 
   const telc=$('telc').value.replace(/\D/g,''),telOk=telc.length===10;
   const nombre=$('nombre').value.trim(),dir=$('dir').value.trim(),ref=$('ref').value.trim(),nota=$('nota').value.trim();
   const cambio=pideCambio?+$('cambio').value.replace(/[^\d.]/g,'')||0:0,exacto=pideCambio&&$('exacto').checked;
   const pagoOk=!pideCambio||exacto||cambio>=total,pagoMsg=!pideCambio||exacto||cambio>=total?'':cambio?`Con cuánto pagas no puede ser menos que el total (${money(total)}).`:'Pon con cuánto pagas o marca "Pago exacto".';
-  const pagoTxt=pago==='transferencia'?'Pago: transferencia (mando comprobante). Entiendo que el pedido se prepara cuando confirmen mi pago.':'Pago: efectivo'+(!pideCambio?' al recoger':exacto?', pago exacto':cambio?`, paga con ${money(cambio)}`:'');
+  const pagoTxt=pago==='transferencia'?(modo==='recoger'?'Pago: transferencia al recoger':'Pago: transferencia (mando comprobante). Entiendo que el pedido se prepara cuando confirmen mi pago.'):'Pago: efectivo'+(!pideCambio?' al recoger':exacto?', pago exacto':cambio?`, paga con ${money(cambio)}`:'');
   const corto=num=>[`¡Hola! Confirmo mi pedido 🌮`,`*Pedido #${num}*`,
     `*Total: ${money(total)}*`+(modo==='domicilio'&&!envio?' + envío (lo define el repartidor)':''),'',
     `Nombre: ${nombre||'—'}`,...(telc?[`Tel: ${telc}`]:[]),
@@ -716,7 +717,7 @@ $('revSi').addEventListener('click',async()=>{
     $('okNum').textContent='#'+num;
     $('okWa').href=(tel?`https://wa.me/${tel}`:'https://wa.me/')+'?text='+encodeURIComponent(txt);
     const tr=pago==='transferencia';
-    $('okTxt').textContent=tr?'Haz tu transferencia y confirma tu pedido por WhatsApp con tu comprobante. Lo preparamos en cuanto confirmemos el pago.':'Ahora confírmalo por WhatsApp: se manda tu número de pedido con tus datos. Sin ese mensaje no lo podemos preparar.';
+    $('okTxt').textContent=tr&&modo==='recoger'?'Ahora confírmalo por WhatsApp. Puedes transferir al llegar por tu pedido; aquí abajo están los datos por si quieres adelantarlo.':tr?'Haz tu transferencia y confirma tu pedido por WhatsApp con tu comprobante. Lo preparamos en cuanto confirmemos el pago.':'Ahora confírmalo por WhatsApp: se manda tu número de pedido con tus datos. Sin ese mensaje no lo podemos preparar.';
     $('okTrans').hidden=!tr;
     if(tr){$('okDatos').textContent=TAQ.datos_transferencia||'';$('okConc').textContent=`Pedido ${num} ${body.cliente}`.trim()}
     guardarDatos();plates.length=0;cur={};curPq=[];curVar=[];intento=false;delete tocado.cambio;$('nota').value='';$('cambio').value='';$('cambio').disabled=false;$('exacto').checked=false;render();
