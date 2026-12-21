@@ -1088,6 +1088,14 @@ function itemPq(pr,sel,n=1,fijos=[]){
   sel.forEach(s=>{const c=prods.find(x=>x.id==s.pid);if(c)paq.push({pid:c.id,n:s.n,nombre:nomC(c,s.carne),t:c.plancha!==false,cat:c.categoria,...(s.carne?{carne:s.carne}:{})})});
   return {pid:pr.id,n,nombre:pr.nombre,precio:+pr.precio,t:paq.some(c=>c.t),cat:pr.categoria,paq};
 }
+// Mete un paquete a la lista: si ya hay uno igual (mismo paquete y mismo contenido), suma en ese renglón,
+// aunque esté tachado en cero; si no, va en renglón nuevo.
+const llavePq=x=>{const n=x.n||1;return x.pid+'|'+(x.paq||[]).map(c=>(c.n/n)+' '+c.nombre).sort().join(',')};
+function sumarPq(lista,nuevo){
+  const k=llavePq(nuevo),ex=lista.find(x=>Array.isArray(x.paq)&&x.pid===nuevo.pid&&(x.n?llavePq(x):llavePq({...x,n:1,paq:(x.paq||[])}))===k);
+  if(!ex){lista.push(nuevo);return}
+  const n0=ex.n,unit=(ex.paq||[]).map(c=>({...c,n:n0?c.n/n0:c.n}));ex.n=(n0||0)+nuevo.n;ex.paq=unit.map(c=>({...c,n:c.n*ex.n}));
+}
 let pqCb=null,pqAct=null,pqSel={},pqCar={};
 function pqUnidades(){
   const u=[];
@@ -1149,11 +1157,11 @@ $('edBody').addEventListener('click',e=>{const b=e.target.closest('button[data-d
     // paquete con cosas a escoger: cada uno se escoge aparte y se agrega como otro renglón
     if(d>0&&pr&&esPq(pr)&&pr.partes.some(q=>q.cat||(q.pid&&pideCarneP(prods.find(x=>x.id==q.pid))))){
       $('edDlg').close();
-      elegirPq(pr,nuevo=>{$('edDlg').showModal();pl.items.push(nuevo);if(ed.modo==='abierto'&&ed.p.estado==='listo')pl.hecho=false;drawEditor()});
+      elegirPq(pr,nuevo=>{$('edDlg').showModal();sumarPq(pl.items,nuevo);if(ed.modo==='abierto'&&ed.p.estado==='listo')pl.hecho=false;drawEditor()});
       $('pqDlg').addEventListener('close',()=>{if(!$('edDlg').open)$('edDlg').showModal()},{once:true});return}
     // paquete fijo (o al bajar): se multiplica lo que trae
     const n0=it.n||1,n1=Math.max(0,it.n+d);
-    if(n1>0)it.paq=it.paq.map(c=>({...c,n:Math.round(c.n/n0)*n1}));
+    it.paq=it.paq.map(c=>({...c,n:Math.round(c.n/n0)*(n1||1)}));   // en cero se queda con lo de uno
     it.n=n1;
   }else it.n=Math.max(0,it.n+d);
   drawEditor()});
@@ -1163,7 +1171,7 @@ $('edAdd').addEventListener('click',()=>{
   const meter=item=>{let k=k0;
     if(k==='nuevo'){ed.platos.push({nom:'',opt:optP(pr)&&ed.modo!=='cerrado'?'Con todo':'',items:[]});k=ed.platos.length-1}
     const pl=ed.platos[+k],ex=item?null:pl.items.find(x=>!x.paq&&((x.pid&&x.pid==pr.id)||x.nombre===pr.nombre));
-    if(item)pl.items.push(item);else if(ex)ex.n++;else pl.items.push({pid:pr.id,n:1,nombre:pr.nombre,precio:+pr.precio,t:pr.plancha!==false,cat:pr.categoria});
+    if(item&&Array.isArray(item.paq))sumarPq(pl.items,item);else if(item)pl.items.push(item);else if(ex)ex.n++;else pl.items.push({pid:pr.id,n:1,nombre:pr.nombre,precio:+pr.precio,t:pr.plancha!==false,cat:pr.categoria});
     if(ed.modo==='abierto'&&ed.p.estado==='listo')pl.hecho=false;
     drawEditor()};
   if(esPq(pr)){$('edDlg').close();elegirPq(pr,it=>{$('edDlg').showModal();meter(it)});$('pqDlg').addEventListener('close',()=>{if(!$('edDlg').open)$('edDlg').showModal()},{once:true});return}
@@ -1282,7 +1290,7 @@ function drawCarta(){
   drawRonda();
 }
 $('carta').addEventListener('click',e=>{const b=e.target.closest('button[data-id]');if(!b)return;const pr=byId(b.dataset.id);
-  if(esPq(pr)){if(+b.dataset.d<0){const k=curPq.map(x=>x.pid).lastIndexOf(pr.id);if(k>=0)curPq.splice(k,1);drawRonda()}else elegirPq(pr,it=>{curPq.push(it);drawRonda()});return}
+  if(esPq(pr)){if(+b.dataset.d<0){const k=curPq.map(x=>x.pid).lastIndexOf(pr.id);if(k>=0){const x=curPq[k];if(x.n>1){x.paq=x.paq.map(c=>({...c,n:c.n/x.n*(x.n-1)}));x.n--}else curPq.splice(k,1)}drawRonda()}else elegirPq(pr,it=>{sumarPq(curPq,it);drawRonda()});return}
   const meter=(it,simple)=>{if(simple){cur[pr.id]=(cur[pr.id]||0)+it.n}else{const k=curPq.find(x=>!x.paq&&x.nombre===it.nombre&&x.pid===it.pid);k?k.n+=it.n:curPq.push(it)}drawRonda()};
   if(b.dataset.ext){const ex=extrasP(pr);elegirOpc(pr,meter,ex.length===1?[ex[0].id]:[]);return}
   if(+b.dataset.d>0&&pideCarneP(pr)){elegirOpc(pr,meter);return}
