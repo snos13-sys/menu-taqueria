@@ -1068,13 +1068,25 @@ const edEditable=pl=>ed.modo==='cerrado'||!pl.hecho;
 function drawEditor(){
   $('edBody').innerHTML=ed.platos.map((pl,k)=>{const ok=edEditable(pl);return `<div class="edpl ${ok?'':'fijo'}">
     <div class="h"><span>Plato ${k+1}${pl.nom?' · '+esc(pl.nom):''}${ok?'':' · ya se entregó'}</span>${ok&&ed.modo!=='cerrado'?`<select data-k="${k}" data-f="opt" aria-label="Cómo los quieren"><option value="">—</option>${OPTS.map(o=>`<option ${pl.opt===o?'selected':''}>${o}</option>`).join('')}</select>`:''}</div>
-    ${(pl.items||[]).map((x,j)=>`<div class="edit ${x.n?'':'cero'}"><span>${esc(x.nombre)} · ${money(x.precio)}${x.paq?`<small class="subpq">${esc(subPq(x))}</small>`:''}</span>${ok?`<span class="qty"><button type="button" data-k="${k}" data-j="${j}" data-d="-1" aria-label="Quitar uno" ${x.n?'':'disabled'}>−</button><span>${x.n}</span><button type="button" data-k="${k}" data-j="${j}" data-d="1" aria-label="Agregar uno" ${x.paq?'hidden':''}>+</button></span>`:`<b>${x.n}</b>`}</div>`).join('')}${(pl.items||[]).some(x=>x.n)?'':'<p class="msg" style="margin:0">Plato vacío, se quita al guardar.</p>'}
+    ${(pl.items||[]).map((x,j)=>`<div class="edit ${x.n?'':'cero'}"><span>${esc(x.nombre)} · ${money(x.precio)}${x.paq?`<small class="subpq">${esc(subPq(x))}</small>`:''}</span>${ok?`<span class="qty"><button type="button" data-k="${k}" data-j="${j}" data-d="-1" aria-label="Quitar uno" ${x.n?'':'disabled'}>−</button><span>${x.n}</span><button type="button" data-k="${k}" data-j="${j}" data-d="1" aria-label="Agregar uno">+</button></span>`:`<b>${x.n}</b>`}</div>`).join('')}${(pl.items||[]).some(x=>x.n)?'':'<p class="msg" style="margin:0">Plato vacío, se quita al guardar.</p>'}
   </div>`}).join('');
   $('edPlato').innerHTML=ed.platos.map((pl,k)=>edEditable(pl)?`<option value="${k}">Plato ${k+1}</option>`:'').join('')+'<option value="nuevo">Plato nuevo</option>';
   $('edTot').textContent=money(edTotal());
 }
 const edTotal=()=>ed.platos.reduce((t,pl)=>t+sum(pl.items||[]),0)+(+ed.p.envio||0);
-$('edBody').addEventListener('click',e=>{const b=e.target.closest('button[data-d]');if(!b)return;const it=ed.platos[+b.dataset.k].items[+b.dataset.j];it.n=Math.max(0,it.n+ +b.dataset.d);
+$('edBody').addEventListener('click',e=>{const b=e.target.closest('button[data-d]');if(!b)return;const pl=ed.platos[+b.dataset.k],it=pl.items[+b.dataset.j],d=+b.dataset.d;
+  if(Array.isArray(it.paq)){
+    const pr=prods.find(x=>x.id==it.pid);
+    // paquete con cosas a escoger: cada uno se escoge aparte y se agrega como otro renglón
+    if(d>0&&pr&&esPq(pr)&&pr.partes.some(q=>q.cat)){
+      $('edDlg').close();
+      elegirPq(pr,nuevo=>{$('edDlg').showModal();pl.items.push(nuevo);if(ed.modo==='abierto'&&ed.p.estado==='listo')pl.hecho=false;drawEditor()});
+      $('pqDlg').addEventListener('close',()=>{if(!$('edDlg').open)$('edDlg').showModal()},{once:true});return}
+    // paquete fijo (o al bajar): se multiplica lo que trae
+    const n0=it.n||1,n1=Math.max(0,it.n+d);
+    if(n1>0)it.paq=it.paq.map(c=>({...c,n:Math.round(c.n/n0)*n1}));
+    it.n=n1;
+  }else it.n=Math.max(0,it.n+d);
   drawEditor()});
 $('edBody').addEventListener('change',e=>{const s=e.target.closest('select[data-f]');if(s)ed.platos[+s.dataset.k].opt=s.value});
 $('edAdd').addEventListener('click',()=>{
