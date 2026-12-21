@@ -66,6 +66,9 @@ h2{font-size:24px;margin:8px 0 12px}
 .seg button.on{background:var(--pink);border-color:var(--pink);color:#fff}
 .cambio{font:800 20px Rubik,sans-serif}
 .espera{background:var(--ink);color:var(--bg);border-radius:14px;padding:12px 16px;margin-bottom:14px;font:600 17px Inter,sans-serif}.espera b{font:800 22px Rubik,sans-serif}
+.esp1{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.espT{display:none;flex:none;border:1px solid currentColor;background:transparent;color:inherit;border-radius:10px;min-width:40px;min-height:36px;font:800 14px Inter,sans-serif;cursor:pointer}
+@media (max-width:700px){.espT{display:block}#espera.cerrado .sub2,#espera.cerrado .pend{display:none}#espera.cerrado .esp1{align-items:center}}
 .espera .sub2{font-size:14px;opacity:.8;margin-top:2px}.pend{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.pend span{background:var(--yel);color:#1d1320;border-radius:99px;padding:4px 12px;font:800 16px Rubik,sans-serif}.pend span.nt{background:transparent;color:var(--bg);border:1px solid currentColor;font-weight:600}
 .vacio{color:var(--mut);font-size:17px;padding:30px 0}
 
@@ -796,6 +799,10 @@ async function start(){
 }
 // Aviso de la cuenta (prueba, pago vencido, suspendida). Si el SQL del portal no se ha corrido, no hace nada.
 const SOPORTE='523122017425';
+// En celular el cuadro de pendientes sale encogido; se abre con un toque y se acuerda
+let esperaAbierta=false;try{esperaAbierta=localStorage.getItem('esperaAbierta')==='1'}catch(e){}
+$('espera').addEventListener('click',e=>{if(!e.target.closest('.espT'))return;esperaAbierta=!esperaAbierta;try{localStorage.setItem('esperaAbierta',esperaAbierta?'1':'0')}catch(err){}
+  $('espera').classList.toggle('cerrado',!esperaAbierta);const b=$('espera').querySelector('.espT');b.textContent=esperaAbierta?'▲':'▼';b.setAttribute('aria-expanded',esperaAbierta);b.setAttribute('aria-label',esperaAbierta?'Ocultar detalle':'Ver detalle')});
 async function avisoCuenta(){
   const b=$('cuentaBar');
   try{
@@ -934,7 +941,8 @@ async function poll(){
     enPlancha.forEach(p=>(p.platos||[]).filter(pl=>!pl.hecho).forEach(pl=>(pl.items||[]).flatMap(piezasDe).forEach(x=>{const k=x.nombre;cnt[k]=cnt[k]||{n:0,t:x.t!==false};cnt[k].n+=x.n})));
     const ls=Object.entries(cnt).sort((a,b)=>(b[1].t-a[1].t)||(b[1].n-a[1].n));
     const c=e=>activos.filter(p=>p.estado===e).length,nC=c('confirmar'),nE=c('pago'),nN=c('nuevo'),nP=c('plancha'),nL=c('listo');
-    $('espera').innerHTML=`<div>Pendientes: <b>${piezas}</b> piezas de plancha · espera para un pedido nuevo: <b>${min} min</b></div>
+    $('espera').classList.toggle('cerrado',!esperaAbierta);
+    $('espera').innerHTML=`<div class="esp1"><span>Pendientes: <b>${piezas}</b> piezas de plancha · espera para un pedido nuevo: <b>${min} min</b></span><button type="button" class="espT" aria-expanded="${esperaAbierta}" aria-label="${esperaAbierta?'Ocultar detalle':'Ver detalle'}">${esperaAbierta?'▲':'▼'}</button></div>
       <div class="sub2">${nC?nC+' por confirmar · ':''}${nE?nE+' esperando pago · ':''}${nN} nuevo${nN==1?'':'s'} · ${nP} en la plancha · ${nL} por cobrar</div>
       ${ls.length?`<div class="pend">${ls.map(([k,v])=>`<span class="${v.t?'':'nt'}">${v.n} ${esc(k)}</span>`).join('')}</div>`:''}`;
     if(!cobrando)drawCurso();
