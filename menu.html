@@ -53,7 +53,9 @@ body.conbar main{padding-bottom:90px}
 .pl{border-bottom:1px dashed var(--line);padding:8px 0}
 .pl header{all:unset;display:flex;justify-content:space-between;gap:8px;font-weight:600}
 .pl ul{list-style:none;margin:4px 0 0;padding:0;font-size:15px;color:var(--mut)}
-.pl li{display:flex;justify-content:space-between;gap:8px}
+.pl li{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.pl li>span:first-child,.rvi>span:first-child{flex:1;min-width:0}
+.pl li>span:last-child,.rvi>span:last-child{flex:none;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
 .pl button{background:none;border:0;color:var(--pink);font:600 14px Inter,sans-serif;cursor:pointer;padding:6px 0;min-height:32px}
 aside{position:sticky;top:16px;align-self:start;background:var(--card);border:2px solid var(--pink);border-radius:18px;padding:18px}
 aside h2{margin-top:0}
@@ -100,7 +102,7 @@ dialog::backdrop{background:rgba(20,10,20,.6)}
 .dpq{display:inline-block;margin-top:3px;font:700 12px Inter,sans-serif;color:var(--pink)}
 .rvp{padding:8px 0;border-bottom:1px dashed var(--line)}
 .rvp b{display:block;font:700 14px Inter,sans-serif;color:var(--mut);margin-bottom:2px}
-.rvi{display:flex;justify-content:space-between;gap:12px}
+.rvi{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
 .rvp .rvi span:first-child{font:600 17px Inter,sans-serif}
 .rvt{padding:8px 0;border-bottom:1px dashed var(--line)}
 .rvt .tot{font:800 20px Rubik,sans-serif;margin-top:2px}
