@@ -1072,6 +1072,12 @@ const catDe=x=>x.cat||prods.find(pr=>pr.id==x.pid||pr.nombre===x.nombre)?.catego
 const esPq=p=>Array.isArray(p?.partes)&&p.partes.length>0;
 // "con todo / sin verdura" solo si el producto tiene esa casilla (en paquetes, lo que trae adentro)
 const optP=pr=>!!pr&&(Array.isArray(pr.partes)&&pr.partes.length?pr.partes.some(q=>q.pid?prods.find(x=>x.id==q.pid)?.opciones:prods.some(x=>x.categoria===q.cat&&!(Array.isArray(x.partes)&&x.partes.length)&&x.opciones)):!!pr.opciones);
+// En el editor: el plato solo pregunta "con todo / sin verdura" si trae algo con esa casilla; si no, se limpia
+function platoConOpt(pl){
+  const hay=(pl.items||[]).some(x=>x.n&&optP(prods.find(p=>p.id==x.pid)));
+  if(ed&&ed.modo!=='cerrado'){if(hay&&!pl.opt)pl.opt=OPTS[0];if(!hay)pl.opt=''}
+  return hay;
+}
 const DIAS3=['dom','lun','mar','mié','jue','vie','sáb'];
 // días limitados = entre 1 y 6 marcados (0 o los 7 = todos los días)
 const diasLim=d=>{const n=new Set(d||[]).size;return n>0&&n<7};
@@ -1144,7 +1150,7 @@ function abrirEditor(p,modo){
 const edEditable=pl=>ed.modo==='cerrado'||!pl.hecho;
 function drawEditor(){
   $('edBody').innerHTML=ed.platos.map((pl,k)=>{const ok=edEditable(pl);return `<div class="edpl ${ok?'':'fijo'}">
-    <div class="h"><span>Plato ${k+1}${pl.nom?' · '+esc(pl.nom):''}${ok?'':' · ya se entregó'}</span>${ok&&ed.modo!=='cerrado'?`<select data-k="${k}" data-f="opt" aria-label="Cómo los quieren"><option value="">—</option>${OPTS.map(o=>`<option ${pl.opt===o?'selected':''}>${o}</option>`).join('')}</select>`:''}</div>
+    <div class="h"><span>Plato ${k+1}${pl.nom?' · '+esc(pl.nom):''}${ok?'':' · ya se entregó'}</span>${ok&&ed.modo!=='cerrado'&&platoConOpt(pl)?`<select data-k="${k}" data-f="opt" aria-label="Cómo los quieren">${OPTS.map(o=>`<option ${pl.opt===o?'selected':''}>${o}</option>`).join('')}</select>`:''}</div>
     ${(pl.items||[]).map((x,j)=>`<div class="edit ${x.n?'':'cero'}"><span>${esc(x.nombre)} · ${money(x.precio)}${x.paq?`<small class="subpq">${esc(subPq(x))}</small>`:''}</span>${ok?`<span class="qty"><button type="button" data-k="${k}" data-j="${j}" data-d="-1" aria-label="Quitar uno" ${x.n?'':'disabled'}>−</button><span>${x.n}</span><button type="button" data-k="${k}" data-j="${j}" data-d="1" aria-label="Agregar uno">+</button></span>`:`<b>${x.n}</b>`}</div>`).join('')}${(pl.items||[]).some(x=>x.n)?'':'<p class="msg" style="margin:0">Plato vacío, se quita al guardar.</p>'}
   </div>`}).join('');
   $('edPlato').innerHTML=ed.platos.map((pl,k)=>edEditable(pl)?`<option value="${k}">Plato ${k+1}</option>`:'').join('')+'<option value="nuevo">Plato nuevo</option>';
