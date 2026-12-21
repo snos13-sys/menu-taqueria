@@ -165,10 +165,10 @@ img.thumb{border-style:solid}
 .extb{margin-top:4px;border:1px dashed var(--pink);background:transparent;color:var(--pink);border-radius:99px;padding:3px 10px;font:700 12.5px Inter,sans-serif;cursor:pointer;display:inline-block}
 .pqcar{display:grid;gap:8px}.pqcar label{display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:600}
 .pqcar select{max-width:60%;min-height:40px}
-.extrow{display:grid;grid-template-columns:2fr 1fr 1.4fr auto auto auto;gap:8px;align-items:center;padding:10px 0;border-bottom:1px dashed var(--line)}
+.extrow{display:grid;grid-template-columns:2fr .8fr 1.2fr 1.4fr auto auto auto;gap:8px;align-items:center;padding:10px 0;border-bottom:1px dashed var(--line)}
 .extrow details{grid-column:1/-1;font-size:14px}.extrow details summary{cursor:pointer;color:var(--mut);font-weight:600}
 .extrow .solo{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:6px}
-.extadd{display:grid;grid-template-columns:2fr 1fr 1.4fr auto;gap:8px;align-items:end;margin-top:12px}
+.extadd{display:grid;grid-template-columns:2fr .8fr 1.2fr 1.4fr auto;gap:8px;align-items:end;margin-top:12px}
 @media (max-width:700px){.extrow,.extadd{grid-template-columns:1fr 1fr}.extrow>button,.extadd>button{grid-column:auto}}
 .carnesel{min-height:38px;font-size:14px}
 .catrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0;border-bottom:1px dashed var(--line)}
@@ -488,12 +488,13 @@ try{const c=localStorage.getItem('panelColor');if(localStorage.getItem('panelSes
    </div>
    <div class="mpane" data-m="extras" hidden>
     <h2>Extras</h2>
-    <p class="msg" style="margin-top:-6px">Lo que se le agrega a un producto y sube su precio, como "Queso asadero +$7". Al pedir, sale como renglón aparte: "2 Pastor con queso asadero".</p>
+    <p class="msg" style="margin-top:-6px">Lo que se le agrega a un producto y sube su precio. El <b>nombre</b> es lo que ve el cliente al escoger ("Queso para volcán +$5"); <b>en el ticket</b> es como sale en la comanda y el ticket ("Volcán de suadero con <b>queso</b>"). Si lo dejas vacío, sale el nombre.</p>
     <div class="card">
       <div id="extList"></div>
       <form id="fExt" class="extadd">
         <div><label for="exNom">Nombre</label><input id="exNom" placeholder="Ej. Queso asadero" maxlength="60" required></div>
         <div><label for="exPre">Precio extra</label><input id="exPre" inputmode="decimal" placeholder="Ej. 7" required></div>
+        <div id="exCortoB"><label for="exCorto">En el ticket</label><input id="exCorto" maxlength="40" placeholder="Ej. queso"></div>
         <div><label for="exCat">Para la categoría</label><select id="exCat"></select></div>
         <button class="btn alt">Agregar</button>
       </form>
@@ -1058,6 +1059,8 @@ let ed=null;
 const catDe=x=>x.cat||prods.find(pr=>pr.id==x.pid||pr.nombre===x.nombre)?.categoria||'Otros';
 /* ---------- Paquetes ---------- */
 const esPq=p=>Array.isArray(p?.partes)&&p.partes.length>0;
+// "con todo / sin verdura" solo si el producto tiene esa casilla (en paquetes, lo que trae adentro)
+const optP=pr=>!!pr&&(Array.isArray(pr.partes)&&pr.partes.length?pr.partes.some(q=>q.pid?prods.find(x=>x.id==q.pid)?.opciones:prods.some(x=>x.categoria===q.cat&&!(Array.isArray(x.partes)&&x.partes.length)&&x.opciones)):!!pr.opciones);
 const DIAS3=['dom','lun','mar','mié','jue','vie','sáb'];
 // días limitados = entre 1 y 6 marcados (0 o los 7 = todos los días)
 const diasLim=d=>{const n=new Set(d||[]).size;return n>0&&n<7};
@@ -1147,7 +1150,7 @@ $('edBody').addEventListener('change',e=>{const s=e.target.closest('select[data-
 $('edAdd').addEventListener('click',()=>{
   const pr=byId($('edProd').value);if(!pr)return;const k0=$('edPlato').value;
   const meter=item=>{let k=k0;
-    if(k==='nuevo'){ed.platos.push({nom:'',opt:pr.plancha!==false&&ed.modo!=='cerrado'?'Con todo':'',items:[]});k=ed.platos.length-1}
+    if(k==='nuevo'){ed.platos.push({nom:'',opt:optP(pr)&&ed.modo!=='cerrado'?'Con todo':'',items:[]});k=ed.platos.length-1}
     const pl=ed.platos[+k],ex=item?null:pl.items.find(x=>!x.paq&&((x.pid&&x.pid==pr.id)||x.nombre===pr.nombre));
     if(item)pl.items.push(item);else if(ex)ex.n++;else pl.items.push({pid:pr.id,n:1,nombre:pr.nombre,precio:+pr.precio,t:pr.plancha!==false,cat:pr.categoria});
     if(ed.modo==='abierto'&&ed.p.estado==='listo')pl.hecho=false;
@@ -1276,7 +1279,7 @@ $('carta').addEventListener('click',e=>{const b=e.target.closest('button[data-id
   cur[b.dataset.id]=Math.max(0,(cur[b.dataset.id]||0)+ +b.dataset.d);drawRonda()});
 $('bPlato').addEventListener('click',()=>{
   const its=curItems();if(!its.length)return;
-  ronda.push({nom:$('pNom').value.trim(),opt:its.some(x=>x.p.opciones||x.p.plancha!==false)?$('pOpt').value:'',items:its.map(x=>x.it?x.it:({pid:x.p.id,n:x.n,nombre:x.p.nombre,precio:+x.p.precio,t:x.p.plancha!==false,cat:x.p.categoria}))});
+  ronda.push({nom:$('pNom').value.trim(),opt:its.some(x=>optP(x.p))?$('pOpt').value:'',items:its.map(x=>x.it?x.it:({pid:x.p.id,n:x.n,nombre:x.p.nombre,precio:+x.p.precio,t:x.p.plancha!==false,cat:x.p.categoria}))});
   cur={};curPq=[];$('pNom').value='';$('pOpt').selectedIndex=0;drawRonda();
 });
 $('platos').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(b){ronda.splice(+b.dataset.k,1);drawRonda()}});
@@ -1865,14 +1868,16 @@ const minPieza=x=>{const pr=prods.find(p=>p.id==x.pid),c=cats.find(c=>c.nombre==
 let extras=[],extrasOk=false;
 async function loadExtras(){try{extras=await rest('extras?select=*&order=orden,id&taqueria_id=eq.'+taq.id);extrasOk=true}catch(e){extras=[];extrasOk=false}}
 const extMsg=(t,err)=>{$('mExt').className='msg'+(err?' err':'');$('mExt').textContent=t};
+const extCorto=()=>!extras.length||extras.some(x=>'corto' in x);
 function drawExtras(){
-  $('fExt').hidden=!extrasOk;
+  $('fExt').hidden=!extrasOk;$('exCortoB').hidden=!extCorto();
   if(!extrasOk){$('extList').innerHTML='<p class="msg err" style="margin:0">Para dar de alta extras, corre primero el SQL de carne y extras en Supabase.</p>';return}
   const cs=catNombres();$('exCat').innerHTML=cs.map(c=>`<option>${esc(c)}</option>`).join('');
   $('extList').innerHTML=extras.length?extras.map((x,i)=>{const ps=prods.filter(p=>p.categoria===x.categoria&&p.id&&!esPq(p)),sel=x.productos||[];
     return `<div class="extrow" data-i="${i}">
       <input data-f="nombre" value="${esc(x.nombre)}" aria-label="Nombre del extra">
       <input data-f="precio" inputmode="decimal" value="${esc(x.precio)}" aria-label="Precio extra">
+      ${'corto' in x?`<input data-f="corto" value="${esc(x.corto||'')}" maxlength="40" placeholder="En ticket: ej. queso" aria-label="Cómo sale en el ticket">`:''}
       <select data-f="categoria" aria-label="Categoría">${(cs.includes(x.categoria)?cs:[...cs,x.categoria]).map(c=>`<option ${c===x.categoria?'selected':''}>${esc(c)}</option>`).join('')}</select>
       <label class="chk" style="margin:0"><input type="checkbox" data-f="disponible" ${x.disponible!==false?'checked':''}>Hay</label>
       <button class="btn sm" type="button" data-a="guardar">Guardar</button>
@@ -1885,8 +1890,8 @@ function drawExtras(){
 $('fExt').addEventListener('submit',async e=>{
   e.preventDefault();const nombre=$('exNom').value.trim(),precio=+String($('exPre').value).replace(/[^0-9.]/g,'');
   if(!nombre||!(precio>=0)||$('exPre').value.trim()===''){extMsg('Pon el nombre y el precio.',true);return}
-  try{const [x]=await rest('extras',{method:'POST',headers:REP,body:JSON.stringify({taqueria_id:taq.id,nombre,precio,categoria:$('exCat').value,orden:extras.length+1})});
-    extras.push(x);$('exNom').value='';$('exPre').value='';extMsg('Agregado ✓');drawExtras();drawCarta()}
+  try{const [x]=await rest('extras',{method:'POST',headers:REP,body:JSON.stringify({taqueria_id:taq.id,nombre,precio,categoria:$('exCat').value,orden:extras.length+1,...(extCorto()&&$('exCorto').value.trim()?{corto:$('exCorto').value.trim()}:{})})});
+    extras.push(x);$('exNom').value='';$('exPre').value='';$('exCorto').value='';extMsg('Agregado ✓');drawExtras();drawCarta()}
   catch(err){extMsg(err.message,true)}
 });
 $('extList').addEventListener('change',e=>{const s=e.target.closest('select[data-f=categoria]');if(!s)return;const r=s.closest('[data-i]');r.querySelectorAll('[data-solo]').forEach(x=>x.checked=false)});
@@ -1895,7 +1900,7 @@ $('extList').addEventListener('click',async e=>{
   if(b.dataset.a==='borrar'){if(!await confirmar(`¿Borrar el extra "${x.nombre}"?`,'Los pedidos de antes no cambian.','Sí, borrar',true))return;
     try{await rest('extras?id=eq.'+x.id,{method:'DELETE'});extras.splice(extras.indexOf(x),1);drawExtras();drawCarta();extMsg('Extra borrado')}catch(err){extMsg(err.message,true)}return}
   const g=k=>r.querySelector(`[data-f="${k}"]`),cat=g('categoria').value;
-  const d={nombre:g('nombre').value.trim(),precio:+String(g('precio').value).replace(/[^0-9.]/g,''),categoria:cat,disponible:g('disponible').checked,
+  const d={...(g('corto')?{corto:g('corto').value.trim()||null}:{}),nombre:g('nombre').value.trim(),precio:+String(g('precio').value).replace(/[^0-9.]/g,''),categoria:cat,disponible:g('disponible').checked,
     productos:cat===x.categoria?[...r.querySelectorAll('[data-solo]:checked')].map(c=>+c.dataset.solo):[]};
   if(!d.nombre||!(d.precio>=0)){extMsg('Pon el nombre y el precio.',true);return}
   if(!d.productos.length)d.productos=null;
@@ -1908,7 +1913,7 @@ const carnesP=pr=>{const c=carneDeCat(pr.categoria);return c?prods.filter(x=>x.c
 const pideCarneP=pr=>!!pr&&!esPq(pr)&&carnesP(pr).length>0;
 const extrasP=pr=>!pr||esPq(pr)?[]:extras.filter(e=>e.disponible!==false&&e.categoria===pr.categoria&&(!(e.productos||[]).length||e.productos.includes(pr.id)));
 function itemOpc(pr,n,carne,exs){
-  return {pid:pr.id,n,nombre:pr.nombre+(carne?' de '+carne.nombre.toLowerCase():'')+(exs.length?' con '+exs.map(e=>e.nombre.toLowerCase()).join(' y '):''),
+  return {pid:pr.id,n,nombre:pr.nombre+(carne?' de '+carne.nombre.toLowerCase():'')+(exs.length?' con '+exs.map(e=>((e.corto||'').trim()||e.nombre).toLowerCase()).join(' y '):''),
     precio:+pr.precio+exs.reduce((t,e)=>t+ +e.precio,0),t:pr.plancha!==false,cat:pr.categoria,...(carne?{carne:carne.id}:{}),...(exs.length?{extras:exs.map(e=>e.id)}:{})};
 }
 let opcPr=null,opcN=1,opcCarne=null,opcExt=new Set(),opcCb=null;

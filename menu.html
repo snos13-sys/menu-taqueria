@@ -376,7 +376,7 @@ async function load(){
     const rows=await sb('productos?select=*&disponible=eq.true&order=orden,id&taqueria_id=eq.'+t.id);
     let orden=[];try{orden=await sb('categorias?select=nombre,foto,orden,carne_de&order=orden,id&taqueria_id=eq.'+t.id)}catch(e){try{orden=await sb('categorias?select=nombre,foto,orden&order=orden,id&taqueria_id=eq.'+t.id)}catch(e2){}}
     CARNE_DE={};orden.forEach(c=>{if((c.carne_de||'').trim())CARNE_DE[c.nombre]=c.carne_de.trim()});
-    try{EXT=await sb('extras?select=id,nombre,precio,categoria,productos,orden&disponible=eq.true&order=orden,id&taqueria_id=eq.'+t.id)}catch(e){EXT=[]}
+    try{EXT=await sb('extras?select=*&disponible=eq.true&order=orden,id&taqueria_id=eq.'+t.id)}catch(e){EXT=[]}
     const cats=orden.map(c=>({cat:c.nombre,foto:c.foto||'',items:[]}));
     rows.forEach(r=>{let c=cats.find(x=>x.cat==r.categoria);if(!c){c={cat:r.categoria,items:[]};cats.push(c)}
       const pq=Array.isArray(r.partes)&&r.partes.length?r.partes:null;
@@ -535,7 +535,7 @@ $('opcSi').addEventListener('click',()=>{
   if($('opcSi').disabled)return;
   const it=opcIt,carne=opcCarne?all.find(a=>a.pid===opcCarne):null,ex=extrasDe(it).filter(e=>opcExt.has(e.id));
   if(!carne&&!ex.length){cur[it.id]=(cur[it.id]||0)+opcN;$('opcDlg').close();render();return}
-  const nmx=it.n+(carne?' de '+carne.n.toLowerCase():'')+(ex.length?' con '+ex.map(e=>e.nombre.toLowerCase()).join(' y '):'');
+  const nmx=it.n+(carne?' de '+carne.n.toLowerCase():'')+(ex.length?' con '+ex.map(e=>((e.corto||'').trim()||e.nombre).toLowerCase()).join(' y '):'');
   const key=it.pid+'|'+(carne?carne.pid:'')+'|'+ex.map(e=>e.id).sort().join(',');
   const prev=curVar.find(x=>x.key===key);
   if(prev)prev.n+=opcN;else curVar.push({i:it,n:opcN,key,carne:carne?carne.pid:null,extras:ex.map(e=>e.id),nm:nmx,pu:it.p+ex.reduce((t,e)=>t+ +e.precio,0)});
@@ -543,7 +543,9 @@ $('opcSi').addEventListener('click',()=>{
 });
 $('agregar').addEventListener('click',()=>{
   const items=curItems();if(!items.length)return;
-  const hasOpt=items.some(x=>x.i.opt||x.i.pl);
+  // "con todo / sin verdura" solo si algo del plato tiene esa casilla (en paquetes, lo que trae adentro)
+  const optDe=i=>i.pq?i.pq.some(q=>q.pid?(prodDe(q.pid)||{}).opt:all.some(a=>a.cat===q.cat&&!a.pq&&a.opt)):i.opt;
+  const hasOpt=items.some(x=>optDe(x.i));
   plates.push({nom:$('pNom').value.trim(),opt:hasOpt?$('pOpt').value:'',items});
   cur={};curPq=[];curVar=[];$('pNom').value='';$('pOpt').selectedIndex=0;render();
 });
