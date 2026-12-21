@@ -481,7 +481,7 @@ if(SOLO){
 $('pOpt').innerHTML=OPTS.map(x=>`<option>${x}</option>`).join('');
 $('menu').innerHTML=M.map(c=>`<h2>${esc(c.cat)}</h2>`+c.items.map(i=>`
  <div class="item">
-  <div><h3>${esc(i.n)}</h3><small>${i.d?esc(i.d)+' · ':''}<span class="price">${money(i.p)}</span></small>${i.pq&&diasLim(i.dias)?`<br><span class="dpq">Hoy sí hay · solo ${diasTxt(i.dias)}</span>`:''}${!i.pq&&pideCarne(i)?`<br><span class="dpq">Escoges la carne</span>`:''}${!i.pq&&!pideCarne(i)&&extrasDe(i).length?`<br><button type="button" class="extb" data-id="${i.id}" data-d="0" data-ext="1">${extrasDe(i).length===1?'+ Con '+esc(extrasDe(i)[0].nombre.toLowerCase())+' (+'+money(extrasDe(i)[0].precio)+')':'+ Con extras'}</button>`:''}</div>
+  <div><h3>${esc(i.n)}</h3><small>${i.d?esc(i.d)+' · ':''}<span class="price">${money(i.p)}</span></small>${i.pq&&diasLim(i.dias)?`<br><span class="dpq">Hoy sí hay · solo ${diasTxt(i.dias)}</span>`:''}${!i.pq&&pideCarne(i)?`<br><span class="dpq">Escoges la carne</span>`:''}${!i.pq&&!pideCarne(i)&&extrasDe(i).length?`<br><button type="button" class="extb" data-id="${i.id}" data-d="0" data-ext="1">${extrasDe(i).length===1?'+ Con '+esc(exN(extrasDe(i)[0]).toLowerCase())+' (+'+money(extrasDe(i)[0].precio)+')':'+ Con extras'}</button>`:''}</div>
   <div class="qty"><button type="button" data-id="${i.id}" data-d="-1" aria-label="Quitar ${esc(i.n)}">−</button><b id="q-${i.id}">0</b><button type="button" data-id="${i.id}" data-d="1" aria-label="Agregar ${esc(i.n)}">+</button></div>
  </div>`).join('')).join('');
 render();
@@ -493,6 +493,8 @@ const nCur=id=>byId(id)?.pq?curPq.filter(x=>x.i.id===id).length:(cur[id]||0)+cur
 const carnesDe=i=>{const c=CARNE_DE[i.cat];return c?all.filter(a=>a.cat===c&&!a.pq):[]};
 const pideCarne=i=>!!CARNE_DE[i.cat]&&carnesDe(i).length>0;
 const extrasDe=i=>EXT.filter(e=>e.categoria===i.cat&&(!(e.productos||[]).length||e.productos.includes(i.pid)));
+// Al escoger se muestra el nombre corto del extra ("Queso"); el largo es para identificarlo en el panel
+const exN=e=>{const c=(e.corto||'').trim();return c?c[0].toUpperCase()+c.slice(1):e.nombre};
 const pu=x=>x.pu??x.i.p, nm=x=>x.nm??x.i.n;
 const selTxt=x=>x.det?x.det:x.sel?x.i.pq.filter(q=>q.pid).map(q=>{const r=all.find(a=>a.pid==q.pid);return q.n+' '+(r?r.n:'')}).concat(x.sel.map(s=>s.n+' '+(all.find(a=>a.pid==s.pid)||{}).n)).join(', '):'';
 const sum=items=>items.reduce((t,x)=>t+x.n*pu(x),0);
@@ -515,7 +517,7 @@ function abrirOpc(it,conCarne){
   if(!pideCarne(it)&&ex.length===1)opcExt.add(ex[0].id);
   $('opcH').textContent=it.n+' · '+money(it.p);
   $('opcBody').innerHTML=(cs.length?`<p class="opcl">¿De qué carne?</p><div class="opcg" role="radiogroup" aria-label="Carne">${cs.map(c=>`<button type="button" role="radio" aria-checked="false" data-carne="${c.pid}">${esc(c.n)}</button>`).join('')}</div>`:'')
-    +(ex.length?`<p class="opcl">Extras</p>${ex.map(e=>`<label class="opcx"><input type="checkbox" data-ext="${e.id}" ${opcExt.has(e.id)?'checked':''}><span>${esc(e.nombre)}</span><b>+${money(e.precio)}</b></label>`).join('')}`:'')
+    +(ex.length?`<p class="opcl">Extras</p>${ex.map(e=>`<label class="opcx"><input type="checkbox" data-ext="${e.id}" ${opcExt.has(e.id)?'checked':''}><span>${esc(exN(e))}</span><b>+${money(e.precio)}</b></label>`).join('')}`:'')
     +`<div class="opcn"><span>¿Cuántos?</span><span class="qty"><button type="button" data-n="-1" aria-label="Uno menos">−</button><b id="opcN">1</b><button type="button" data-n="1" aria-label="Uno más">+</button></span></div>`;
   opcDraw();$('opcDlg').showModal();$('opcH').focus();
 }
@@ -594,9 +596,9 @@ function pqDraw(){
   $('pqCarG').hidden=!us.length&&!gx.length;$('pqCarT').textContent=us.length?'¿De qué carne?':'¿Cómo los quieres?';
   $('pqCar').innerHTML=us.map(u=>{cuenta[u.r.pid]=(cuenta[u.r.pid]||0)+1;const tot=us.filter(x=>x.r.pid===u.r.pid).length,ex=exPq(u.r),sx=pqUx[u.key]||new Set();
     return `<div class="pqu"><label><span>${esc(u.r.n)}${tot>1?' '+cuenta[u.r.pid]:''}</span><select data-car="${u.key}"><option value="">Escoge…</option>${carnesDe(u.r).map(c=>`<option value="${c.pid}" ${pqCar[u.key]==c.pid?'selected':''}>${esc(c.n)}</option>`).join('')}</select></label>
-      ${ex.map(e=>`<label class="pqx"><input type="checkbox" data-ux="${u.key}" data-ext="${e.id}" ${sx.has(e.id)?'checked':''}>${esc(e.nombre)} <b>+${money(e.precio)}</b></label>`).join('')}</div>`}).join('')
+      ${ex.map(e=>`<label class="pqx"><input type="checkbox" data-ux="${u.key}" data-ext="${e.id}" ${sx.has(e.id)?'checked':''}>${esc(exN(e))} <b>+${money(e.precio)}</b></label>`).join('')}</div>`}).join('')
     +gx.map(g=>{const tot=g.f+g.s,cs=pqCnt[g.r.pid]||{},usados=Object.values(cs).reduce((t,v)=>t+v,0);
-      return exPq(g.r).map(e=>`<div class="pqr"><span>${esc(g.r.n)} con ${esc(e.nombre.toLowerCase())} <b>+${money(e.precio)}</b></span><span class="qty"><button type="button" data-cnt="${g.r.pid}" data-ext="${e.id}" data-d="-1" ${cs[e.id]?'':'disabled'} aria-label="Uno menos">−</button><b>${cs[e.id]||0}</b><button type="button" data-cnt="${g.r.pid}" data-ext="${e.id}" data-d="1" ${usados<tot?'':'disabled'} aria-label="Uno más">+</button></span></div>`).join('')}).join('');
+      return exPq(g.r).map(e=>`<div class="pqr"><span>${esc(g.r.n)} con ${esc(exN(e).toLowerCase())} <b>+${money(e.precio)}</b></span><span class="qty"><button type="button" data-cnt="${g.r.pid}" data-ext="${e.id}" data-d="-1" ${cs[e.id]?'':'disabled'} aria-label="Uno menos">−</button><b>${cs[e.id]||0}</b><button type="button" data-cnt="${g.r.pid}" data-ext="${e.id}" data-d="1" ${usados<tot?'':'disabled'} aria-label="Uno más">+</button></span></div>`).join('')}).join('');
   const falta=us.filter(u=>!pqCar[u.key]).length;
   if(us.length){$('pqCarS').textContent=falta?`Faltan ${falta}`:'✓ Listo';$('pqCarS').className=falta?'':'ok'}else $('pqCarS').textContent='';
   if(falta)ok=false;

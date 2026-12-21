@@ -1142,9 +1142,9 @@ function pqDraw(){
   const us=pqUnidades(),gx=pqConExtras(),cuenta={};$('pqCarG').hidden=!us.length&&!gx.length;$('pqCarT').textContent=us.length?'¿De qué carne?':'¿Cómo los quieres?';
   $('pqCar').innerHTML=us.map(u=>{cuenta[u.r.id]=(cuenta[u.r.id]||0)+1;const tot=us.filter(x=>x.r.id===u.r.id).length,ex=exPqP(u.r),sx=pqUx[u.key]||new Set();
     return `<div class="pqu"><label><span>${esc(u.r.nombre)}${tot>1?' '+cuenta[u.r.id]:''}</span><select data-car="${u.key}"><option value="">Escoge…</option>${carnesP(u.r).map(c=>`<option value="${c.id}" ${pqCar[u.key]==c.id?'selected':''}>${esc(c.nombre)}</option>`).join('')}</select></label>
-      ${ex.map(e=>`<label class="pqx"><input type="checkbox" data-ux="${u.key}" data-ext="${e.id}" ${sx.has(e.id)?'checked':''}>${esc(e.nombre)} <b>+${money(e.precio)}</b></label>`).join('')}</div>`}).join('')
+      ${ex.map(e=>`<label class="pqx"><input type="checkbox" data-ux="${u.key}" data-ext="${e.id}" ${sx.has(e.id)?'checked':''}>${esc(exN(e))} <b>+${money(e.precio)}</b></label>`).join('')}</div>`}).join('')
     +gx.map(g=>{const tot=g.f+g.s,cs=pqCnt[g.r.id]||{},usados=Object.values(cs).reduce((t,v)=>t+v,0);
-      return exPqP(g.r).map(e=>`<div class="pqr"><span>${esc(g.r.nombre)} con ${esc(e.nombre.toLowerCase())} <b>+${money(e.precio)}</b></span><span class="qty"><button type="button" data-cnt="${g.r.id}" data-ext="${e.id}" data-d="-1" ${cs[e.id]?'':'disabled'} aria-label="Uno menos">−</button><span>${cs[e.id]||0}</span><button type="button" data-cnt="${g.r.id}" data-ext="${e.id}" data-d="1" ${usados<tot?'':'disabled'} aria-label="Uno más">+</button></span></div>`).join('')}).join('');
+      return exPqP(g.r).map(e=>`<div class="pqr"><span>${esc(g.r.nombre)} con ${esc(exN(e).toLowerCase())} <b>+${money(e.precio)}</b></span><span class="qty"><button type="button" data-cnt="${g.r.id}" data-ext="${e.id}" data-d="-1" ${cs[e.id]?'':'disabled'} aria-label="Uno menos">−</button><span>${cs[e.id]||0}</span><button type="button" data-cnt="${g.r.id}" data-ext="${e.id}" data-d="1" ${usados<tot?'':'disabled'} aria-label="Uno más">+</button></span></div>`).join('')}).join('');
   const falta=us.filter(u=>!pqCar[u.key]).length;if(us.length){$('pqCarS').textContent=falta?`Faltan ${falta}`:'✓ Listo';$('pqCarS').className=falta?'':'ok'}else $('pqCarS').textContent='';if(falta)ok=false;
   const ex=pqExtra();$('pqSi').disabled=!ok;$('pqSi').textContent='Agregar'+(ex?' · '+money(+pqAct.pr.precio+ex):'');$('pqMsg').className='msg';$('pqMsg').textContent=ok?'':'Escoge lo que falta.';
 }
@@ -1316,7 +1316,7 @@ $('mlist').addEventListener('click',e=>{
 function drawCarta(){
   const disp=prods.filter(p=>p.disponible&&(!esPq(p)||pqHoy(p))),cs=catNombres().filter(c=>disp.some(p=>p.categoria===c));
   $('carta').innerHTML=cs.map(c=>`<h3 class="cat">${esc(c)}</h3><div class="items">${disp.filter(p=>p.categoria===c).map(p=>`
-    <div class="it"><div><b>${esc(p.nombre)}</b><small>${money(p.precio)}</small>${esPq(p)?`<span class="pqdet">${esc(descPq(p))}</span>`:''}${pideCarneP(p)?'<span class="pqdet">Escoges la carne</span>':''}${!pideCarneP(p)&&extrasP(p).length?`<button type="button" class="extb" data-id="${p.id}" data-d="0" data-ext="1">${extrasP(p).length===1?'+ Con '+esc(extrasP(p)[0].nombre.toLowerCase()):'+ Con extras'}</button>`:''}</div>
+    <div class="it"><div><b>${esc(p.nombre)}</b><small>${money(p.precio)}</small>${esPq(p)?`<span class="pqdet">${esc(descPq(p))}</span>`:''}${pideCarneP(p)?'<span class="pqdet">Escoges la carne</span>':''}${!pideCarneP(p)&&extrasP(p).length?`<button type="button" class="extb" data-id="${p.id}" data-d="0" data-ext="1">${extrasP(p).length===1?'+ Con '+esc(exN(extrasP(p)[0]).toLowerCase()):'+ Con extras'}</button>`:''}</div>
     <div class="qty"><button type="button" data-id="${p.id}" data-d="-1" aria-label="Quitar ${esc(p.nombre)}">−</button><span id="oq-${p.id}">0</span><button type="button" data-id="${p.id}" data-d="1" aria-label="Agregar ${esc(p.nombre)}">+</button></div></div>`).join('')}</div>`).join('');
   drawRonda();
 }
@@ -1971,6 +1971,8 @@ $('extList').addEventListener('click',async e=>{
 });
 
 /* ---------- Carne y extras al tomar orden ---------- */
+// Al escoger se muestra el nombre corto del extra ("Queso"); el largo es para identificarlo en el panel
+const exN=e=>{const c=(e.corto||'').trim();return c?c[0].toUpperCase()+c.slice(1):e.nombre};
 const carneDeCat=cat=>{const c=cats.find(x=>x.nombre===cat);return c&&(c.carne_de||'').trim()||''};
 const carnesP=pr=>{const c=carneDeCat(pr.categoria);return c?prods.filter(x=>x.categoria===c&&x.disponible&&!esPq(x)):[]};
 const pideCarneP=pr=>!!pr&&!esPq(pr)&&carnesP(pr).length>0;
@@ -1985,7 +1987,7 @@ function elegirOpc(pr,cb,pre){
   const cs=carnesP(pr),ex=extrasP(pr);
   $('opcH').textContent=pr.nombre+' · '+money(pr.precio);
   $('opcBody').innerHTML=(cs.length?`<p class="opcl">¿De qué carne?</p><div class="opcg" role="radiogroup" aria-label="Carne">${cs.map(c=>`<button type="button" role="radio" aria-checked="false" data-carne="${c.id}">${esc(c.nombre)}</button>`).join('')}</div>`:'')
-    +(ex.length?`<p class="opcl">Extras</p>${ex.map(e=>`<label class="opcx"><input type="checkbox" data-ext="${e.id}" ${opcExt.has(e.id)?'checked':''}><span>${esc(e.nombre)}</span><b>+${money(e.precio)}</b></label>`).join('')}`:'')
+    +(ex.length?`<p class="opcl">Extras</p>${ex.map(e=>`<label class="opcx"><input type="checkbox" data-ext="${e.id}" ${opcExt.has(e.id)?'checked':''}><span>${esc(exN(e))}</span><b>+${money(e.precio)}</b></label>`).join('')}`:'')
     +`<div class="opcn"><span>¿Cuántos?</span><span class="qty"><button type="button" data-n="-1" aria-label="Uno menos">−</button><span id="opcN">1</span><button type="button" data-n="1" aria-label="Uno más">+</button></span></div>`;
   opcDraw();$('opcDlg').showModal();$('opcH').focus();
 }
