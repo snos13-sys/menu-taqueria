@@ -769,6 +769,7 @@ $('fLogin').addEventListener('submit',async e=>{
 $('salir').addEventListener('click',()=>logout(''));
 function logout(m){ses=null;keep();if(typeof colorPanel==='function')colorPanel(null);$('cuentaBar').hidden=true;clearInterval(timer);['tabs','salir','bAbierto','bHoyNo','estado','t-curso','t-orden','t-hist','t-menu','t-cuenta'].forEach(id=>$(id).hidden=true);$('login').hidden=false;$('titulo').textContent='Panel de la taquería';$('mLogin').className='msg err';$('mLogin').textContent=m}
 
+let arrancado=false;   // se pone en true cuando ya cargó todo (antes no se dibujan extras)
 async function start(){
   if(!ses){logout('');return}
   try{
@@ -786,7 +787,7 @@ async function start(){
     $('titulo').textContent=t.nombre+(esDueno()?'':' · '+miNombre);
     llenarCuenta(t);setTimeout(bleAuto,0);if(esDueno())avisoCuenta();
     prods=await rest('productos?select=*&order=orden,id&taqueria_id=eq.'+t.id);
-    await loadCats();await loadExtras();if(esDueno()){drawCats();drawQr();drawExtras()}
+    await loadCats();await loadExtras();arrancado=true;if(esDueno()){drawCats();drawQr();drawExtras()}
     if(t.logo)new Image().src=t.logo;
     $('pOpt').innerHTML=OPTS.map(x=>`<option>${x}</option>`).join('');
     drawMenu();drawCarta();show(tab);
@@ -1834,7 +1835,7 @@ cfgShow(cfgP);
 let menuP='productos',pFil='';try{menuP=localStorage.getItem('menuP')||'productos'}catch(e){}
 function menuShow(pn){menuP=pn;try{localStorage.setItem('menuP',pn)}catch(e){}
   document.querySelectorAll('#menuTabs button').forEach(b=>{b.classList.toggle('on',b.dataset.m===pn);b.setAttribute('aria-selected',b.dataset.m===pn)});
-  document.querySelectorAll('#t-menu .mpane').forEach(x=>x.hidden=x.dataset.m!==pn);if(pn==='extras'&&typeof drawExtras==='function')drawExtras()}
+  document.querySelectorAll('#t-menu .mpane').forEach(x=>x.hidden=x.dataset.m!==pn);if(pn==='extras'&&arrancado)drawExtras()}
 $('menuTabs').addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(b)menuShow(b.dataset.m)});
 menuShow(menuP);
 function drawFiltro(){
