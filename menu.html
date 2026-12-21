@@ -86,6 +86,16 @@ dialog::backdrop{background:rgba(20,10,20,.6)}
 .pqg h4 small{font:700 14px Inter,sans-serif;color:var(--mut)}.pqg h4 small.ok{color:var(--green)}
 .pqr{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 0;font:600 16px Inter,sans-serif}
 .pqfix{margin:8px 0 0;font:600 15px Inter,sans-serif;color:var(--mut)}
+.opcl{margin:14px 0 8px;font:800 16px Rubik,sans-serif}
+.opcg{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
+.opcg button{min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 15px Inter,sans-serif;cursor:pointer}
+.opcg button[aria-checked=true]{background:var(--pink);border-color:var(--pink);color:#fff}
+.opcx{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;margin-bottom:8px;font:600 15px Inter,sans-serif;cursor:pointer}
+.opcx input{width:22px;height:22px;flex:none;accent-color:var(--pink)}.opcx span{flex:1}
+.opcn{display:flex;justify-content:space-between;align-items:center;margin:16px 0 4px;font:700 16px Inter,sans-serif}
+.extb{margin-top:6px;border:1px dashed var(--pink);background:transparent;color:var(--pink);border-radius:99px;padding:5px 12px;font:700 13px Inter,sans-serif;cursor:pointer}
+.pqcar{margin:8px 0 0;display:grid;gap:8px}.pqcar label{display:flex;align-items:center;justify-content:space-between;gap:10px;font:600 15px Inter,sans-serif}
+.pqcar select{min-height:42px;border-radius:10px;border:1px solid var(--line);padding:0 10px;font:600 15px Inter,sans-serif;background:var(--bg);color:var(--ink);max-width:60%}
 .subpq{display:block;font:500 13px Inter,sans-serif;color:var(--mut)}
 .dpq{display:inline-block;margin-top:3px;font:700 12px Inter,sans-serif;color:var(--pink)}
 .rvp{padding:8px 0;border-bottom:1px dashed var(--line)}
@@ -258,6 +268,14 @@ try{const q=new URLSearchParams(location.search),sg=location.pathname.split('/')
   </aside>
 </div></main>
 
+<dialog id="opcDlg" aria-labelledby="opcH">
+  <p class="okh" id="opcH" tabindex="-1" style="outline:none"></p>
+  <div id="opcBody"></div>
+  <p class="rverr" id="opcErr" role="status"></p>
+  <button type="button" class="wa" id="opcSi" style="width:100%;border:0;cursor:pointer">Agregar al plato</button>
+  <button type="button" class="lnk" id="opcNo">Cancelar</button>
+</dialog>
+
 <dialog id="pqDlg" aria-labelledby="pqH">
   <p class="okh" id="pqH" tabindex="-1" style="outline:none"></p>
   <div id="pqBody"></div>
@@ -334,6 +352,7 @@ function redUrl(k,v){v=String(v||'').trim();if(!v)return '';if(/^https?:\/\//i.t
   const u=v.replace(/^@/,'');return {facebook:'https://facebook.com/',instagram:'https://instagram.com/',tiktok:'https://www.tiktok.com/@',x:'https://x.com/'}[k]?({facebook:'https://facebook.com/',instagram:'https://instagram.com/',tiktok:'https://www.tiktok.com/@',x:'https://x.com/'}[k]+encodeURIComponent(u)):''}
 const tocado={};let intento=false;
 let all=[],TAQ=null,ESPERA=null,msgFn=null,revFn=null,enviando=false,curTotal=0;
+let CARNE_DE={},EXT=[],curVar=[];
 let cur={},curPq=[],plates=[],modo='recoger',pago='efectivo';
 const $=s=>document.getElementById(s);
 const money=n=>'$'+n.toLocaleString('es-MX');
@@ -353,7 +372,9 @@ async function load(){
     document.querySelector('.demo').hidden=true;
     if(t.whatsapp&&!$('tel').value)$('tel').value=t.whatsapp;
     const rows=await sb('productos?select=*&disponible=eq.true&order=orden,id&taqueria_id=eq.'+t.id);
-    let orden=[];try{orden=await sb('categorias?select=nombre,foto,orden&order=orden,id&taqueria_id=eq.'+t.id)}catch(e){}
+    let orden=[];try{orden=await sb('categorias?select=nombre,foto,orden,carne_de&order=orden,id&taqueria_id=eq.'+t.id)}catch(e){try{orden=await sb('categorias?select=nombre,foto,orden&order=orden,id&taqueria_id=eq.'+t.id)}catch(e2){}}
+    CARNE_DE={};orden.forEach(c=>{if((c.carne_de||'').trim())CARNE_DE[c.nombre]=c.carne_de.trim()});
+    try{EXT=await sb('extras?select=id,nombre,precio,categoria,productos,orden&disponible=eq.true&order=orden,id&taqueria_id=eq.'+t.id)}catch(e){EXT=[]}
     const cats=orden.map(c=>({cat:c.nombre,foto:c.foto||'',items:[]}));
     rows.forEach(r=>{let c=cats.find(x=>x.cat==r.categoria);if(!c){c={cat:r.categoria,items:[]};cats.push(c)}
       const pq=Array.isArray(r.partes)&&r.partes.length?r.partes:null;
@@ -457,41 +478,94 @@ if(SOLO){
 $('pOpt').innerHTML=OPTS.map(x=>`<option>${x}</option>`).join('');
 $('menu').innerHTML=M.map(c=>`<h2>${esc(c.cat)}</h2>`+c.items.map(i=>`
  <div class="item">
-  <div><h3>${esc(i.n)}</h3><small>${i.d?esc(i.d)+' · ':''}<span class="price">${money(i.p)}</span></small>${i.pq&&diasLim(i.dias)?`<br><span class="dpq">Hoy sí hay · solo ${diasTxt(i.dias)}</span>`:''}</div>
+  <div><h3>${esc(i.n)}</h3><small>${i.d?esc(i.d)+' · ':''}<span class="price">${money(i.p)}</span></small>${i.pq&&diasLim(i.dias)?`<br><span class="dpq">Hoy sí hay · solo ${diasTxt(i.dias)}</span>`:''}${!i.pq&&pideCarne(i)?`<br><span class="dpq">Escoges la carne</span>`:''}${!i.pq&&!pideCarne(i)&&extrasDe(i).length?`<br><button type="button" class="extb" data-id="${i.id}" data-d="0" data-ext="1">${extrasDe(i).length===1?'+ Con '+esc(extrasDe(i)[0].nombre.toLowerCase())+' (+'+money(extrasDe(i)[0].precio)+')':'+ Con extras'}</button>`:''}</div>
   <div class="qty"><button type="button" data-id="${i.id}" data-d="-1" aria-label="Quitar ${esc(i.n)}">−</button><b id="q-${i.id}">0</b><button type="button" data-id="${i.id}" data-d="1" aria-label="Agregar ${esc(i.n)}">+</button></div>
  </div>`).join('')).join('');
 render();
 }
 const byId=id=>all.find(i=>i.id==id);
-const curItems=()=>[...Object.entries(cur).filter(([,n])=>n).map(([id,n])=>({i:byId(id),n})),...curPq];
-const nCur=id=>byId(id)?.pq?curPq.filter(x=>x.i.id===id).length:(cur[id]||0);
-const selTxt=x=>x.sel?x.i.pq.filter(q=>q.pid).map(q=>{const r=all.find(a=>a.pid==q.pid);return q.n+' '+(r?r.n:'')}).concat(x.sel.map(s=>s.n+' '+(all.find(a=>a.pid==s.pid)||{}).n)).join(', '):'';
-const sum=items=>items.reduce((t,x)=>t+x.n*x.i.p,0);
+const curItems=()=>[...Object.entries(cur).filter(([,n])=>n).map(([id,n])=>({i:byId(id),n})),...curVar,...curPq];
+const nCur=id=>byId(id)?.pq?curPq.filter(x=>x.i.id===id).length:(cur[id]||0)+curVar.filter(x=>x.i.id===id).reduce((t,x)=>t+x.n,0);
+// carne y extras
+const carnesDe=i=>{const c=CARNE_DE[i.cat];return c?all.filter(a=>a.cat===c&&!a.pq):[]};
+const pideCarne=i=>!!CARNE_DE[i.cat]&&carnesDe(i).length>0;
+const extrasDe=i=>EXT.filter(e=>e.categoria===i.cat&&(!(e.productos||[]).length||e.productos.includes(i.pid)));
+const pu=x=>x.pu??x.i.p, nm=x=>x.nm??x.i.n;
+const selTxt=x=>x.det?x.det:x.sel?x.i.pq.filter(q=>q.pid).map(q=>{const r=all.find(a=>a.pid==q.pid);return q.n+' '+(r?r.n:'')}).concat(x.sel.map(s=>s.n+' '+(all.find(a=>a.pid==s.pid)||{}).n)).join(', '):'';
+const sum=items=>items.reduce((t,x)=>t+x.n*pu(x),0);
 const pieces=items=>items.reduce((t,x)=>t+x.n,0);
 
 $('menu').addEventListener('click',e=>{
   const b=e.target.closest('button[data-id]');if(!b)return;
   const id=b.dataset.id,it=byId(id);
   if(it&&it.pq){if(+b.dataset.d<0){const k=curPq.map(x=>x.i.id).lastIndexOf(id);if(k>=0)curPq.splice(k,1);render()}else abrirPq(it);return}
+  if(b.dataset.ext){abrirOpc(it,false);return}
+  if(+b.dataset.d>0&&pideCarne(it)){abrirOpc(it,true);return}
+  if(+b.dataset.d<0&&!cur[id]){const k=curVar.map(x=>x.i.id).lastIndexOf(id);if(k>=0){curVar[k].n--;if(!curVar[k].n)curVar.splice(k,1)}render();return}
   cur[id]=Math.max(0,(cur[id]||0)+ +b.dataset.d);render();
+});
+/* ---------- Carne y extras ---------- */
+let opcIt=null,opcN=1,opcCarne=null,opcExt=new Set();
+function abrirOpc(it,conCarne){
+  opcIt=it;opcN=1;opcCarne=null;opcExt=new Set();
+  const cs=pideCarne(it)?carnesDe(it):[],ex=extrasDe(it);
+  if(!pideCarne(it)&&ex.length===1)opcExt.add(ex[0].id);
+  $('opcH').textContent=it.n+' · '+money(it.p);
+  $('opcBody').innerHTML=(cs.length?`<p class="opcl">¿De qué carne?</p><div class="opcg" role="radiogroup" aria-label="Carne">${cs.map(c=>`<button type="button" role="radio" aria-checked="false" data-carne="${c.pid}">${esc(c.n)}</button>`).join('')}</div>`:'')
+    +(ex.length?`<p class="opcl">Extras</p>${ex.map(e=>`<label class="opcx"><input type="checkbox" data-ext="${e.id}" ${opcExt.has(e.id)?'checked':''}><span>${esc(e.nombre)}</span><b>+${money(e.precio)}</b></label>`).join('')}`:'')
+    +`<div class="opcn"><span>¿Cuántos?</span><span class="qty"><button type="button" data-n="-1" aria-label="Uno menos">−</button><b id="opcN">1</b><button type="button" data-n="1" aria-label="Uno más">+</button></span></div>`;
+  opcDraw();$('opcDlg').showModal();$('opcH').focus();
+}
+function opcDraw(){
+  const ok=!pideCarne(opcIt)||opcCarne;
+  const unit=opcIt.p+extrasDe(opcIt).filter(e=>opcExt.has(e.id)).reduce((t,e)=>t+ +e.precio,0);
+  $('opcN').textContent=opcN;$('opcBody').querySelector('[data-n="-1"]').disabled=opcN<=1;
+  $('opcSi').disabled=!ok;$('opcSi').style.opacity=ok?'':'.45';$('opcSi').textContent='Agregar al plato · '+money(unit*opcN);
+  $('opcErr').textContent=ok?'':'Escoge la carne.';
+}
+$('opcBody').addEventListener('click',e=>{
+  const c=e.target.closest('[data-carne]');if(c){opcCarne=+c.dataset.carne;$('opcBody').querySelectorAll('[data-carne]').forEach(x=>x.setAttribute('aria-checked',x===c));opcDraw();return}
+  const n=e.target.closest('[data-n]');if(n){opcN=Math.max(1,Math.min(50,opcN+ +n.dataset.n));opcDraw()}
+});
+$('opcBody').addEventListener('change',e=>{const x=e.target.closest('[data-ext]');if(!x)return;x.checked?opcExt.add(+x.dataset.ext):opcExt.delete(+x.dataset.ext);opcDraw()});
+$('opcNo').addEventListener('click',()=>$('opcDlg').close());
+$('opcSi').addEventListener('click',()=>{
+  if($('opcSi').disabled)return;
+  const it=opcIt,carne=opcCarne?all.find(a=>a.pid===opcCarne):null,ex=extrasDe(it).filter(e=>opcExt.has(e.id));
+  if(!carne&&!ex.length){cur[it.id]=(cur[it.id]||0)+opcN;$('opcDlg').close();render();return}
+  const nmx=it.n+(carne?' de '+carne.n.toLowerCase():'')+(ex.length?' con '+ex.map(e=>e.nombre.toLowerCase()).join(' y '):'');
+  const key=it.pid+'|'+(carne?carne.pid:'')+'|'+ex.map(e=>e.id).sort().join(',');
+  const prev=curVar.find(x=>x.key===key);
+  if(prev)prev.n+=opcN;else curVar.push({i:it,n:opcN,key,carne:carne?carne.pid:null,extras:ex.map(e=>e.id),nm:nmx,pu:it.p+ex.reduce((t,e)=>t+ +e.precio,0)});
+  $('opcDlg').close();render();
 });
 $('agregar').addEventListener('click',()=>{
   const items=curItems();if(!items.length)return;
   const hasOpt=items.some(x=>x.i.opt||x.i.pl);
   plates.push({nom:$('pNom').value.trim(),opt:hasOpt?$('pOpt').value:'',items});
-  cur={};curPq=[];$('pNom').value='';$('pOpt').selectedIndex=0;render();
+  cur={};curPq=[];curVar=[];$('pNom').value='';$('pOpt').selectedIndex=0;render();
 });
-$('vaciar').addEventListener('click',()=>{cur={};curPq=[];render();});
+$('vaciar').addEventListener('click',()=>{cur={};curPq=[];curVar=[];render();});
 /* ---------- Paquetes: escoger lo que lleva ---------- */
-let pqAct=null,pqSel={};
+let pqAct=null,pqSel={},pqCar={};
+const prodDe=pid=>all.find(a=>a.pid==pid);
 function abrirPq(it){
   const fijos=it.pq.filter(q=>q.pid),req={};it.pq.filter(q=>q.cat).forEach(q=>req[q.cat]=(req[q.cat]||0)+q.n);
-  if(!Object.keys(req).length){curPq.push({i:it,n:1,sel:[]});render();return}
-  pqAct={it,req};pqSel={};
+  const fijCarne=fijos.some(q=>{const r=prodDe(q.pid);return r&&pideCarne(r)});
+  if(!Object.keys(req).length&&!fijCarne){curPq.push({i:it,n:1,sel:[]});render();return}
+  pqAct={it,req};pqSel={};pqCar={};
   $('pqH').textContent=it.n+' · '+money(it.p);
   $('pqBody').innerHTML=Object.entries(req).map(([c,n])=>`<div class="pqg"><h4>Escoge ${n} de ${esc(c)} <small data-c="${esc(c)}"></small></h4>${all.filter(a=>a.cat===c&&!a.pq).map(a=>`<div class="pqr"><span>${esc(a.n)}</span><span class="qty"><button type="button" data-pq="${a.pid}" data-d="-1" aria-label="Quitar ${esc(a.n)}">−</button><b id="pq-${a.pid}">0</b><button type="button" data-pq="${a.pid}" data-d="1" aria-label="Agregar ${esc(a.n)}">+</button></span></div>`).join('')}</div>`).join('')
-    +(fijos.length?`<p class="pqfix">Ya incluye: ${fijos.map(q=>q.n+' '+esc((all.find(a=>a.pid==q.pid)||{}).n||'')).join(', ')}</p>`:'');
+    +(fijos.length?`<p class="pqfix">Ya incluye: ${fijos.map(q=>q.n+' '+esc((prodDe(q.pid)||{}).n||'')).join(', ')}</p>`:'')
+    +`<div class="pqg" id="pqCarG" hidden><h4>¿De qué carne? <small id="pqCarS"></small></h4><div class="pqcar" id="pqCar"></div></div>`;
   pqDraw();$('pqDlg').showModal();$('pqH').focus();
+}
+// cada pieza que pide carne lleva su propio selector: f = fija del paquete, s = escogida
+function pqUnidades(){
+  const u=[];
+  pqAct.it.pq.filter(q=>q.pid).forEach(q=>{const r=prodDe(q.pid);if(r&&pideCarne(r))for(let k=0;k<q.n;k++)u.push({key:'f'+r.pid+'_'+k,r,fijo:true})});
+  Object.entries(pqSel).forEach(([pid,n])=>{const r=prodDe(pid);if(r&&pideCarne(r))for(let k=0;k<n;k++)u.push({key:'s'+r.pid+'_'+k,r,fijo:false})});
+  return u;
 }
 function pqDraw(){
   let ok=true;
@@ -502,11 +576,26 @@ function pqDraw(){
       document.querySelector(`button[data-pq="${a.pid}"][data-d="-1"]`).disabled=!pqSel[a.pid];
       document.querySelector(`button[data-pq="${a.pid}"][data-d="1"]`).disabled=lleva>=n});
   }
+  const us=pqUnidades();$('pqCarG').hidden=!us.length;
+  const cuenta={};
+  $('pqCar').innerHTML=us.map(u=>{cuenta[u.r.pid]=(cuenta[u.r.pid]||0)+1;const tot=us.filter(x=>x.r.pid===u.r.pid).length;
+    return `<label><span>${esc(u.r.n)}${tot>1?' '+cuenta[u.r.pid]:''}</span><select data-car="${u.key}"><option value="">Escoge…</option>${carnesDe(u.r).map(c=>`<option value="${c.pid}" ${pqCar[u.key]==c.pid?'selected':''}>${esc(c.n)}</option>`).join('')}</select></label>`}).join('');
+  const falta=us.filter(u=>!pqCar[u.key]).length;
+  if(us.length){$('pqCarS').textContent=falta?`Faltan ${falta}`:'✓ Listo';$('pqCarS').className=falta?'':'ok'}
+  if(falta)ok=false;
   $('pqSi').disabled=!ok;$('pqSi').style.opacity=ok?'':'.45';$('pqErr').textContent=ok?'':'Escoge lo que falta para agregarlo.';
 }
 $('pqBody').addEventListener('click',e=>{const b=e.target.closest('button[data-pq]');if(!b)return;const id=b.dataset.pq;pqSel[id]=Math.max(0,(pqSel[id]||0)+ +b.dataset.d);pqDraw()});
+$('pqBody').addEventListener('change',e=>{const x=e.target.closest('[data-car]');if(!x)return;pqCar[x.dataset.car]=x.value?+x.value:null;pqDraw()});
 $('pqNo').addEventListener('click',()=>$('pqDlg').close());
-$('pqSi').addEventListener('click',()=>{if($('pqSi').disabled)return;curPq.push({i:pqAct.it,n:1,sel:Object.entries(pqSel).filter(([,n])=>n).map(([pid,n])=>({pid:+pid,n}))});$('pqDlg').close();render()});
+$('pqSi').addEventListener('click',()=>{if($('pqSi').disabled)return;
+  const us=pqUnidades(),agrupa=lst=>{const m={};lst.forEach(x=>{const k=x.pid+'|'+(x.carne||'');m[k]=m[k]?{...m[k],n:m[k].n+x.n}:{...x}});return Object.values(m)};
+  const sel=agrupa(Object.entries(pqSel).filter(([,n])=>n).flatMap(([pid,n])=>{const r=prodDe(pid);
+    return r&&pideCarne(r)?us.filter(u=>!u.fijo&&u.r.pid==pid).map(u=>({pid:+pid,n:1,carne:pqCar[u.key]})):[{pid:+pid,n}]}));
+  const fijos=agrupa(us.filter(u=>u.fijo).map(u=>({pid:u.r.pid,n:1,carne:pqCar[u.key]})));
+  const nom=x=>{const r=prodDe(x.pid),c=x.carne?prodDe(x.carne):null;return x.n+' '+(r?r.n:'')+(c?' de '+c.n.toLowerCase():'')};
+  const det=[...pqAct.it.pq.filter(q=>q.pid&&!fijos.some(f=>f.pid==q.pid)).map(q=>({pid:q.pid,n:q.n})),...fijos,...sel].map(nom).join(', ');
+  curPq.push({i:pqAct.it,n:1,sel,fijos,det});$('pqDlg').close();render()});
 $('lines').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(b){plates.splice(+b.dataset.k,1);render();}});
 ['recoger','domicilio'].forEach(m=>$(m).addEventListener('click',()=>{modo=m;render();}));
 ['efectivo','transferencia'].forEach(m=>$(m).addEventListener('click',()=>{pago=m;render();}));
@@ -534,7 +623,7 @@ function render(){
   const L=$('lines');
   if(!plates.length)L.innerHTML='<p class="empty">Todavía no agregas ningún plato.</p>';
   else L.innerHTML=plates.map((p,k)=>`<div class="pl"><header><span>Plato ${k+1}${p.nom?' · '+esc(p.nom):''}${p.opt?' · '+esc(p.opt.toLowerCase()):''}</span><span>${money(sum(p.items))}</span></header>
-    <ul>${p.items.map(x=>`<li><span>${x.n} ${esc(x.i.n)}${x.sel?`<span class="subpq">${esc(selTxt(x))}</span>`:''}</span><span>${money(x.n*x.i.p)}</span></li>`).join('')}</ul>
+    <ul>${p.items.map(x=>`<li><span>${x.n} ${esc(nm(x))}${x.sel?`<span class="subpq">${esc(selTxt(x))}</span>`:''}</span><span>${money(x.n*pu(x))}</span></li>`).join('')}</ul>
     <button type="button" data-k="${k}">Quitar plato</button></div>`).join('');
   const sub=plates.reduce((t,p)=>t+sum(p.items),0);
   const aD=!TAQ||TAQ.acepta_domicilio!==false;if(!aD)modo='recoger';$('domicilio').hidden=!aD;$('soloRecoger').hidden=aD;$('entregaSeg').style.gridTemplateColumns=aD?'':'1fr';
@@ -563,7 +652,7 @@ function render(){
     ...(modo==='domicilio'&&ref?[`Referencia: ${ref}`]:[]),pagoTxt].join('\n');
   const msgDe=num=>TAQ&&num?corto(num):[`¡Hola! Quiero hacer un pedido 🌮`,...(num?[`*Pedido #${num}*`]:[]),
     ...plates.flatMap((p,k)=>['',`*Plato ${k+1}*${p.nom?' — '+p.nom:''}${p.opt?' ('+p.opt.toLowerCase()+')':''}`,
-      ...p.items.map(x=>`• ${x.n} ${x.i.n} — ${money(x.n*x.i.p)}`+(x.sel?` (${selTxt(x)})`:''))]),
+      ...p.items.map(x=>`• ${x.n} ${nm(x)} — ${money(x.n*pu(x))}`+(x.sel?` (${selTxt(x)})`:''))]),
     ...(ESPERA!=null?['',`Espera aprox: ${ESPERA} min`]:[]),
     '',...(envio?[`Pedido: ${money(sub)}`,`Envío: ${money(envio)}`]:[]),`*Total: ${money(total)}*`+(modo==='domicilio'&&!envio?' + envío (lo define el repartidor)':''),'',
     `Nombre: ${nombre||'—'}`,
@@ -574,7 +663,7 @@ function render(){
     ...(nota?[`Nota: ${nota}`]:[]),
     ...(num?['',`Pedido #${num} registrado. Si quieres cambiar algo, avísanos por aquí.`]:[])].join('\n');
   const msg=msgDe(null);msgFn=msgDe;
-  revFn=()=>`<div class="rv">${plates.map((p,k)=>`<div class="rvp"><b>Plato ${k+1}${p.nom?' · '+esc(p.nom):''}${p.opt?' · '+esc(p.opt.toLowerCase()):''}</b>${p.items.map(x=>`<div class="rvi"><span>${x.n} ${esc(x.i.n)}${x.sel?`<span class="subpq">${esc(selTxt(x))}</span>`:''}</span><span>${money(x.n*x.i.p)}</span></div>`).join('')}</div>`).join('')}
+  revFn=()=>`<div class="rv">${plates.map((p,k)=>`<div class="rvp"><b>Plato ${k+1}${p.nom?' · '+esc(p.nom):''}${p.opt?' · '+esc(p.opt.toLowerCase()):''}</b>${p.items.map(x=>`<div class="rvi"><span>${x.n} ${esc(nm(x))}${x.sel?`<span class="subpq">${esc(selTxt(x))}</span>`:''}</span><span>${money(x.n*pu(x))}</span></div>`).join('')}</div>`).join('')}
     <div class="rvt">${envio?`<div class="rvi"><span>Pedido</span><span>${money(sub)}</span></div><div class="rvi"><span>Envío</span><span>${money(envio)}</span></div>`:''}<div class="rvi tot"><span>Total</span><span>${money(total)}</span></div>${modo==='domicilio'&&!envio?'<small>Más envío, lo define el repartidor.</small>':''}</div>
     <div class="rvd"><div>👤 ${esc(nombre)} · ${esc(telc)}</div><div>${modo==='domicilio'?'🛵 A domicilio: '+esc(dir)+(ref?' ('+esc(ref)+')':''):'🏃 Para recoger'}</div><div>💵 ${esc(pagoTxt.replace(/^Pago: /,'').replace(/ \(mando.*$/,''))}</div>${nota?`<div>📝 ${esc(nota)}</div>`:''}</div></div>`;
   $('preview').textContent=TAQ?corto('(se asigna al enviar)'):msg;
@@ -612,7 +701,7 @@ $('revSi').addEventListener('click',async()=>{
   const body={slug:SLUG,cliente:$('nombre').value.trim(),telefono:$('telc').value.replace(/\D/g,''),tipo:modo,
     direccion:modo==='domicilio'?$('dir').value.trim():null,referencia:modo==='domicilio'?$('ref').value.trim():null,
     pago,paga_con:pago==='efectivo'?($('exacto').checked?String(curTotal):$('cambio').value):null,nota:$('nota').value.trim()||null,
-    platos:plates.map(p=>({nom:p.nom,opt:p.opt,items:p.items.map(x=>x.sel?{pid:x.i.pid,n:x.n,sel:x.sel}:{pid:x.i.pid,n:x.n})}))};
+    platos:plates.map(p=>({nom:p.nom,opt:p.opt,items:p.items.map(x=>x.sel?{pid:x.i.pid,n:x.n,sel:x.sel,...(x.fijos&&x.fijos.length?{fijos:x.fijos}:{})}:{pid:x.i.pid,n:x.n,...(x.carne?{carne:x.carne}:{}),...(x.extras&&x.extras.length?{extras:x.extras}:{})})}))};
   try{
     const r=await fetch(SB_URL+'/rest/v1/rpc/crear_pedido',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({p:body})});
     const j=await r.json().catch(()=>null);
@@ -625,7 +714,7 @@ $('revSi').addEventListener('click',async()=>{
     $('okTxt').textContent=tr?'Haz tu transferencia y confirma tu pedido por WhatsApp con tu comprobante. Lo preparamos en cuanto confirmemos el pago.':'Ahora confírmalo por WhatsApp: se manda tu número de pedido con tus datos. Sin ese mensaje no lo podemos preparar.';
     $('okTrans').hidden=!tr;
     if(tr){$('okDatos').textContent=TAQ.datos_transferencia||'';$('okConc').textContent=`Pedido ${num} ${body.cliente}`.trim()}
-    guardarDatos();plates.length=0;cur={};curPq=[];intento=false;delete tocado.cambio;$('nota').value='';$('cambio').value='';$('cambio').disabled=false;$('exacto').checked=false;render();
+    guardarDatos();plates.length=0;cur={};curPq=[];curVar=[];intento=false;delete tocado.cambio;$('nota').value='';$('cambio').value='';$('cambio').disabled=false;$('exacto').checked=false;render();
     $('revDlg').close();$('okCerrar').hidden=true;$('okDlg').showModal();
   }catch(err){$('revErr').textContent=err.message;$('hint').textContent=err.message}
   enviando=false;$('revSi').textContent='Enviar pedido a cocina';$('revSi').disabled=false;
