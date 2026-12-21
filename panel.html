@@ -168,6 +168,7 @@ img.thumb{border-style:solid}
 .extb{margin-top:4px;border:1px dashed var(--pink);background:transparent;color:var(--pink);border-radius:99px;padding:3px 10px;font:700 12.5px Inter,sans-serif;cursor:pointer;display:inline-block}
 .pqcar{display:grid;gap:8px}.pqcar label{display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:600}
 .pqcar select{max-width:60%;min-height:40px}
+.pqu{display:grid;gap:4px;padding-bottom:6px;border-bottom:1px dashed var(--line)}.pqx{justify-content:flex-start!important;gap:8px!important;font-weight:500!important;font-size:14px}.pqx input{width:20px;height:20px}
 .extrow{display:grid;grid-template-columns:2fr .8fr 1.2fr 1.4fr auto auto auto;gap:8px;align-items:center;padding:10px 0;border-bottom:1px dashed var(--line)}
 .extrow details{grid-column:1/-1;font-size:14px}.extrow details summary{cursor:pointer;color:var(--mut);font-weight:600}
 .extrow .solo{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:6px}
@@ -1087,12 +1088,15 @@ const pqHoy=p=>!diasLim(p.dias)||p.dias.includes(new Date(Date.now()-(+taq.hora_
 const piezasDe=x=>Array.isArray(x.paq)?x.paq:[x];
 const subPq=x=>Array.isArray(x.paq)?x.paq.map(c=>c.n+' '+c.nombre).join(', '):'';
 function itemPq(pr,sel,n=1,fijos=[]){
-  const paq=[],nomC=(c,carne)=>{const m=carne?prods.find(x=>x.id==carne):null;return c.nombre+(m?' de '+m.nombre.toLowerCase():'')};
-  pr.partes.filter(q=>q.pid).forEach(q=>{const c=prods.find(x=>x.id==q.pid);if(!c)return;const fs=fijos.filter(f=>f.pid==c.id);
-    if(fs.length)fs.forEach(f=>paq.push({pid:c.id,n:f.n,nombre:nomC(c,f.carne),t:c.plancha!==false,cat:c.categoria,carne:f.carne}));
-    else paq.push({pid:c.id,n:q.n*n,nombre:c.nombre,t:c.plancha!==false,cat:c.categoria})});
-  sel.forEach(s=>{const c=prods.find(x=>x.id==s.pid);if(c)paq.push({pid:c.id,n:s.n,nombre:nomC(c,s.carne),t:c.plancha!==false,cat:c.categoria,...(s.carne?{carne:s.carne}:{})})});
-  return {pid:pr.id,n,nombre:pr.nombre,precio:+pr.precio,t:paq.some(c=>c.t),cat:pr.categoria,paq};
+  const conEx=pr.con_extras!==false;
+  const nomC=x=>{const c=prods.find(p=>p.id==x.pid),m=x.carne?prods.find(p=>p.id==x.carne):null,ex=conEx?(x.extras||[]).map(id=>extras.find(e=>e.id==id)).filter(Boolean):[];
+    return {nombre:c.nombre+(m?' de '+m.nombre.toLowerCase():'')+(ex.length?' con '+ex.map(e=>((e.corto||'').trim()||e.nombre).toLowerCase()).join(' y '):''),extra:ex.reduce((t,e)=>t+ +e.precio,0)}};
+  const paq=[];let extra=0;
+  const pieza=x=>{const c=prods.find(p=>p.id==x.pid);if(!c)return;const nn=nomC(x);extra+=nn.extra*x.n;
+    paq.push({pid:c.id,n:x.n,nombre:nn.nombre,t:c.plancha!==false,cat:c.categoria,...(x.carne?{carne:x.carne}:{}),...(conEx&&(x.extras||[]).length?{extras:x.extras}:{})})};
+  pr.partes.filter(q=>q.pid).forEach(q=>{const fs=fijos.filter(f=>f.pid==q.pid);if(fs.length)fs.forEach(pieza);else pieza({pid:q.pid,n:q.n*n})});
+  sel.forEach(pieza);
+  return {pid:pr.id,n,nombre:pr.nombre,precio:+pr.precio+extra/n,t:paq.some(c=>c.t),cat:pr.categoria,paq};
 }
 // Mete un paquete a la lista: si ya hay uno igual (mismo paquete y mismo contenido), suma en ese renglón,
 // aunque esté tachado en cero; si no, va en renglón nuevo.
@@ -1102,22 +1106,31 @@ function sumarPq(lista,nuevo){
   if(!ex){lista.push(nuevo);return}
   const n0=ex.n,unit=(ex.paq||[]).map(c=>({...c,n:n0?c.n/n0:c.n}));ex.n=(n0||0)+nuevo.n;ex.paq=unit.map(c=>({...c,n:c.n*ex.n}));
 }
-let pqCb=null,pqAct=null,pqSel={},pqCar={};
+let pqCb=null,pqAct=null,pqSel={},pqCar={},pqUx={},pqCnt={};
+const exPqP=r=>pqAct&&pqAct.pr.con_extras===false?[]:extrasP(r);
+function pqPiezas(){
+  const m={};const add=(id,n,fijo)=>{const r=prods.find(x=>x.id==id);if(!r)return;m[id]=m[id]||{r,f:0,s:0};m[id][fijo?'f':'s']+=n};
+  pqAct.pr.partes.filter(q=>q.pid).forEach(q=>add(q.pid,q.n,true));Object.entries(pqSel).forEach(([id,n])=>n&&add(+id,n,false));
+  return Object.values(m);
+}
 function pqUnidades(){
-  const u=[];
-  pqAct.pr.partes.filter(q=>q.pid).forEach(q=>{const r=prods.find(x=>x.id==q.pid);if(pideCarneP(r))for(let k=0;k<q.n;k++)u.push({key:'f'+r.id+'_'+k,r,fijo:true})});
-  Object.entries(pqSel).forEach(([pid,n])=>{const r=prods.find(x=>x.id==pid);if(pideCarneP(r))for(let k=0;k<n;k++)u.push({key:'s'+r.id+'_'+k,r,fijo:false})});
+  const u=[];pqPiezas().filter(g=>pideCarneP(g.r)).forEach(g=>{for(let k=0;k<g.f;k++)u.push({key:'f'+g.r.id+'_'+k,r:g.r,fijo:true});for(let k=0;k<g.s;k++)u.push({key:'s'+g.r.id+'_'+k,r:g.r,fijo:false})});
   return u;
 }
+const pqConExtras=()=>pqPiezas().filter(g=>!pideCarneP(g.r)&&exPqP(g.r).length);
 function elegirPq(pr,cb){
   const req={};pr.partes.filter(q=>q.cat).forEach(q=>req[q.cat]=(req[q.cat]||0)+q.n);
-  const fijCarne=pr.partes.some(q=>q.pid&&pideCarneP(prods.find(x=>x.id==q.pid)));
-  if(!Object.keys(req).length&&!fijCarne){cb(itemPq(pr,[]));return}
-  pqCb=cb;pqAct={pr,req};pqSel={};pqCar={};
+  const fijOpc=pr.partes.some(q=>{if(!q.pid)return false;const r=prods.find(x=>x.id==q.pid);return pideCarneP(r)||(pr.con_extras!==false&&extrasP(r).length)});
+  if(!Object.keys(req).length&&!fijOpc){cb(itemPq(pr,[]));return}
+  pqCb=cb;pqAct={pr,req};pqSel={};pqCar={};pqUx={};pqCnt={};
   const fijos=pr.partes.filter(q=>q.pid).map(q=>q.n+' '+(prods.find(x=>x.id==q.pid)?.nombre||'')).join(', ');
   $('pqH').textContent=pr.nombre+' · '+money(pr.precio);
-  $('pqBody').innerHTML=Object.entries(req).map(([c,n])=>`<div class="pqg"><h4>Escoge ${n} de ${esc(c)} <small data-c="${esc(c)}"></small></h4>${prods.filter(a=>a.categoria===c&&a.disponible&&!esPq(a)).map(a=>`<div class="pqr"><span>${esc(a.nombre)}</span><span class="qty"><button type="button" data-pq="${a.id}" data-d="-1" aria-label="Quitar ${esc(a.nombre)}">−</button><span id="pqq-${a.id}">0</span><button type="button" data-pq="${a.id}" data-d="1" aria-label="Agregar ${esc(a.nombre)}">+</button></span></div>`).join('')}</div>`).join('')+(fijos?`<p class="msg">Ya incluye: ${esc(fijos)}</p>`:'')+`<div class="pqg" id="pqCarG" hidden><h4>¿De qué carne? <small id="pqCarS"></small></h4><div class="pqcar" id="pqCar"></div></div>`;
+  $('pqBody').innerHTML=Object.entries(req).map(([c,n])=>`<div class="pqg"><h4>Escoge ${n} de ${esc(c)} <small data-c="${esc(c)}"></small></h4>${prods.filter(a=>a.categoria===c&&a.disponible&&!esPq(a)).map(a=>`<div class="pqr"><span>${esc(a.nombre)}</span><span class="qty"><button type="button" data-pq="${a.id}" data-d="-1" aria-label="Quitar ${esc(a.nombre)}">−</button><span id="pqq-${a.id}">0</span><button type="button" data-pq="${a.id}" data-d="1" aria-label="Agregar ${esc(a.nombre)}">+</button></span></div>`).join('')}</div>`).join('')+(fijos?`<p class="msg">Ya incluye: ${esc(fijos)}</p>`:'')+`<div class="pqg" id="pqCarG" hidden><h4><span id="pqCarT">¿De qué carne?</span> <small id="pqCarS"></small></h4><div class="pqcar" id="pqCar"></div></div>`;
   pqDraw();$('pqDlg').showModal();$('pqH').focus();
+}
+function pqExtra(){
+  let t=0;const pe=id=>+(extras.find(e=>e.id==id)||{}).precio||0;
+  Object.values(pqUx).forEach(sx=>sx.forEach(id=>t+=pe(id)));Object.values(pqCnt).forEach(cs=>Object.entries(cs).forEach(([id,k])=>t+=k*pe(id)));return t;
 }
 function pqDraw(){
   let ok=true;
@@ -1126,19 +1139,31 @@ function pqDraw(){
     const sm=[...$('pqBody').querySelectorAll('small[data-c]')].find(x=>x.dataset.c===c);sm.textContent=ll===n?'✓ Listo':`Llevas ${ll} de ${n}`;sm.className=ll===n?'ok':'';if(ll!==n)ok=false;
     ls.forEach(a=>{$('pqq-'+a.id).textContent=pqSel[a.id]||0;$('pqBody').querySelector(`[data-pq="${a.id}"][data-d="-1"]`).disabled=!pqSel[a.id];$('pqBody').querySelector(`[data-pq="${a.id}"][data-d="1"]`).disabled=ll>=n});
   }
-  const us=pqUnidades(),cuenta={};$('pqCarG').hidden=!us.length;
-  $('pqCar').innerHTML=us.map(u=>{cuenta[u.r.id]=(cuenta[u.r.id]||0)+1;const tot=us.filter(x=>x.r.id===u.r.id).length;
-    return `<label><span>${esc(u.r.nombre)}${tot>1?' '+cuenta[u.r.id]:''}</span><select data-car="${u.key}"><option value="">Escoge…</option>${carnesP(u.r).map(c=>`<option value="${c.id}" ${pqCar[u.key]==c.id?'selected':''}>${esc(c.nombre)}</option>`).join('')}</select></label>`}).join('');
-  const falta=us.filter(u=>!pqCar[u.key]).length;if(us.length){$('pqCarS').textContent=falta?`Faltan ${falta}`:'✓ Listo';$('pqCarS').className=falta?'':'ok'}if(falta)ok=false;
-  $('pqSi').disabled=!ok;$('pqMsg').className='msg';$('pqMsg').textContent=ok?'':'Escoge lo que falta.';
+  const us=pqUnidades(),gx=pqConExtras(),cuenta={};$('pqCarG').hidden=!us.length&&!gx.length;$('pqCarT').textContent=us.length?'¿De qué carne?':'¿Cómo los quieres?';
+  $('pqCar').innerHTML=us.map(u=>{cuenta[u.r.id]=(cuenta[u.r.id]||0)+1;const tot=us.filter(x=>x.r.id===u.r.id).length,ex=exPqP(u.r),sx=pqUx[u.key]||new Set();
+    return `<div class="pqu"><label><span>${esc(u.r.nombre)}${tot>1?' '+cuenta[u.r.id]:''}</span><select data-car="${u.key}"><option value="">Escoge…</option>${carnesP(u.r).map(c=>`<option value="${c.id}" ${pqCar[u.key]==c.id?'selected':''}>${esc(c.nombre)}</option>`).join('')}</select></label>
+      ${ex.map(e=>`<label class="pqx"><input type="checkbox" data-ux="${u.key}" data-ext="${e.id}" ${sx.has(e.id)?'checked':''}>${esc(e.nombre)} <b>+${money(e.precio)}</b></label>`).join('')}</div>`}).join('')
+    +gx.map(g=>{const tot=g.f+g.s,cs=pqCnt[g.r.id]||{},usados=Object.values(cs).reduce((t,v)=>t+v,0);
+      return exPqP(g.r).map(e=>`<div class="pqr"><span>${esc(g.r.nombre)} con ${esc(e.nombre.toLowerCase())} <b>+${money(e.precio)}</b></span><span class="qty"><button type="button" data-cnt="${g.r.id}" data-ext="${e.id}" data-d="-1" ${cs[e.id]?'':'disabled'} aria-label="Uno menos">−</button><span>${cs[e.id]||0}</span><button type="button" data-cnt="${g.r.id}" data-ext="${e.id}" data-d="1" ${usados<tot?'':'disabled'} aria-label="Uno más">+</button></span></div>`).join('')}).join('');
+  const falta=us.filter(u=>!pqCar[u.key]).length;if(us.length){$('pqCarS').textContent=falta?`Faltan ${falta}`:'✓ Listo';$('pqCarS').className=falta?'':'ok'}else $('pqCarS').textContent='';if(falta)ok=false;
+  const ex=pqExtra();$('pqSi').disabled=!ok;$('pqSi').textContent='Agregar'+(ex?' · '+money(+pqAct.pr.precio+ex):'');$('pqMsg').className='msg';$('pqMsg').textContent=ok?'':'Escoge lo que falta.';
 }
-$('pqBody').addEventListener('change',e=>{const x=e.target.closest('[data-car]');if(!x)return;pqCar[x.dataset.car]=x.value?+x.value:null;pqDraw()});
-$('pqBody').addEventListener('click',e=>{const b=e.target.closest('button[data-pq]');if(!b)return;pqSel[b.dataset.pq]=Math.max(0,(pqSel[b.dataset.pq]||0)+ +b.dataset.d);pqDraw()});
+$('pqBody').addEventListener('change',e=>{
+  const x=e.target.closest('[data-car]');if(x){pqCar[x.dataset.car]=x.value?+x.value:null;pqDraw();return}
+  const u=e.target.closest('[data-ux]');if(u){const st=pqUx[u.dataset.ux]=pqUx[u.dataset.ux]||new Set();u.checked?st.add(+u.dataset.ext):st.delete(+u.dataset.ext);pqDraw()}});
+$('pqBody').addEventListener('click',e=>{
+  const c=e.target.closest('button[data-cnt]');if(c){const id=c.dataset.cnt,ex=+c.dataset.ext;pqCnt[id]=pqCnt[id]||{};pqCnt[id][ex]=Math.max(0,(pqCnt[id][ex]||0)+ +c.dataset.d);pqDraw();return}
+  const b=e.target.closest('button[data-pq]');if(!b)return;const id=b.dataset.pq;pqSel[id]=Math.max(0,(pqSel[id]||0)+ +b.dataset.d);
+  const g=pqPiezas().find(x=>x.r.id==id);if(pqCnt[id]){let tot=g?g.f+g.s:0;for(const k in pqCnt[id]){pqCnt[id][k]=Math.min(pqCnt[id][k],tot);tot-=pqCnt[id][k]}}
+  pqDraw()});
 $('pqNo').addEventListener('click',()=>$('pqDlg').close());
 $('pqSi').addEventListener('click',()=>{
-  const us=pqUnidades(),agrupa=l=>{const m={};l.forEach(x=>{const k=x.pid+'|'+(x.carne||'');m[k]=m[k]?{...m[k],n:m[k].n+x.n}:{...x}});return Object.values(m)};
-  const sel=agrupa(Object.entries(pqSel).filter(([,n])=>n).flatMap(([pid,n])=>{const r=prods.find(x=>x.id==pid);return pideCarneP(r)?us.filter(u=>!u.fijo&&u.r.id==pid).map(u=>({pid:+pid,n:1,carne:pqCar[u.key]})):[{pid:+pid,n}]}));
-  const fijos=agrupa(us.filter(u=>u.fijo).map(u=>({pid:u.r.id,n:1,carne:pqCar[u.key]})));
+  const us=pqUnidades(),agrupa=l=>{const m={};l.forEach(x=>{const k=x.pid+'|'+(x.carne||'')+'|'+(x.extras||[]).slice().sort().join(',');m[k]=m[k]?{...m[k],n:m[k].n+x.n}:{...x}});return Object.values(m).map(x=>{const o={pid:x.pid,n:x.n};if(x.carne)o.carne=x.carne;if(x.extras&&x.extras.length)o.extras=x.extras;return o})};
+  const piezas=[];us.forEach(u=>piezas.push({pid:u.r.id,n:1,carne:pqCar[u.key],extras:[...(pqUx[u.key]||[])],fijo:u.fijo}));
+  pqConExtras().forEach(g=>{const cs=pqCnt[g.r.id]||{},l=[];Object.entries(cs).forEach(([id,k])=>{for(let i=0;i<k;i++)l.push([+id])});const tot=g.f+g.s;while(l.length<tot)l.push([]);l.forEach((ex,i)=>piezas.push({pid:g.r.id,n:1,extras:ex,fijo:i<g.f}))});
+  const conOpc=new Set(piezas.map(x=>x.pid));
+  const sel=agrupa([...piezas.filter(x=>!x.fijo),...Object.entries(pqSel).filter(([id,n])=>n&&!conOpc.has(+id)).map(([id,n])=>({pid:+id,n}))]);
+  const fijos=agrupa(piezas.filter(x=>x.fijo));
   $('pqDlg').close();pqCb&&pqCb(itemPq(pqAct.pr,sel,1,fijos))});
 function abrirEditor(p,modo){
   ed={p,modo,platos:JSON.parse(JSON.stringify(p.platos||[]))};
@@ -1161,7 +1186,7 @@ $('edBody').addEventListener('click',e=>{const b=e.target.closest('button[data-d
   if(Array.isArray(it.paq)){
     const pr=prods.find(x=>x.id==it.pid);
     // paquete con cosas a escoger: cada uno se escoge aparte y se agrega como otro renglón
-    if(d>0&&pr&&esPq(pr)&&pr.partes.some(q=>q.cat||(q.pid&&pideCarneP(prods.find(x=>x.id==q.pid))))){
+    if(d>0&&pr&&esPq(pr)&&pr.partes.some(q=>q.cat||(q.pid&&(pideCarneP(prods.find(x=>x.id==q.pid))||(pr.con_extras!==false&&extrasP(prods.find(x=>x.id==q.pid)).length))))){
       $('edDlg').close();
       elegirPq(pr,nuevo=>{$('edDlg').showModal();sumarPq(pl.items,nuevo);if(ed.modo==='abierto'&&ed.p.estado==='listo')pl.hecho=false;drawEditor()});
       $('pqDlg').addEventListener('close',()=>{if(!$('edDlg').open)$('edDlg').showModal()},{once:true});return}
@@ -1551,6 +1576,7 @@ function drawMenu(){
       <b>¿Qué incluye el paquete?</b>
       <div class="pqrows">${(esPq(p)?p.partes:[]).map(pqRowHtml).join('')}</div>
       <div><button class="btn gh" type="button" data-a="pqmas">+ Agregar algo al paquete</button></div>
+      ${'con_extras' in p||!p.id?`<label class="chk" style="margin:0"><input type="checkbox" class="pqconex" ${p.con_extras!==false?'checked':''}>Permitir extras (ej. queso) en lo que trae el paquete</label>`:''}
       <b>¿Qué días se vende?</b>
       <label class="chk"><input type="checkbox" class="pqtodos" ${diasLim(p.dias)?'':'checked'}>Todos los días</label>
       <div class="pqdias" ${diasLim(p.dias)?'':'hidden'}>${[1,2,3,4,5,6,0].map(d=>`<button type="button" data-dia="${d}" class="${(p.dias||[]).includes(d)?'on':''}" aria-pressed="${(p.dias||[]).includes(d)}">${DIAS3[d]}</button>`).join('')}</div>
@@ -1578,7 +1604,8 @@ function readPq(el){
   if(!el.querySelector('.pqchk').checked)return {partes:null,dias:null};
   const partes=[...el.querySelectorAll('.pqrow')].map(r=>{const n=Math.max(1,parseInt(r.querySelector('.pqn').value)||1),t=r.querySelector('.pqt').value,v=r.querySelector('.pqv').value;return t==='pid'?{pid:+v,n}:{cat:v,n}}).filter(q=>q.pid||q.cat);
   const dias=el.querySelector('.pqtodos').checked?[]:[...el.querySelectorAll('.pqdias button.on')].map(b=>+b.dataset.dia);
-  return {partes,dias:diasLim(dias)?dias:null};
+  const cx=el.querySelector('.pqconex');
+  return {partes,dias:diasLim(dias)?dias:null,...(cx&&prods.some(x=>x.id&&'con_extras' in x)?{con_extras:cx.checked}:{})};
 }
 const read=el=>{const o={};const nueva=el.querySelector('.catnew');el.querySelectorAll('[data-f]').forEach(i=>{o[i.dataset.f]=i.type==='checkbox'?i.checked:i.value.trim()});o.precio=+String(o.precio).replace(/[^\d.]/g,'')||0;o.descripcion=o.descripcion||null;
   if(o.categoria==='__nueva'){const n=nueva.value.trim();o.categoria=catNombres().find(c=>c.toLowerCase()===n.toLowerCase())||n}
@@ -1896,11 +1923,21 @@ async function loadExtras(){try{extras=await rest('extras?select=*&order=orden,i
 const extMsg=(t,err)=>{$('mExt').className='msg'+(err?' err':'');$('mExt').textContent=t};
 const extCorto=()=>!extras.length||extras.some(x=>'corto' in x);
 function drawExtras(){
+  // lo que estabas escribiendo en otros extras (sin guardar) no se pierde al redibujar
+  const sucios={};document.querySelectorAll('#extList .extrow[data-sucio]').forEach(r=>{
+    sucios[r.dataset.id]={v:[...r.querySelectorAll('[data-f]')].map(e=>[e.dataset.f,e.type==='checkbox'?e.checked:e.value]),solo:[...r.querySelectorAll('[data-solo]:checked')].map(e=>e.dataset.solo),open:r.querySelector('details')?.open}});
+  drawExtras0();
+  document.querySelectorAll('#extList .extrow').forEach(r=>{const g=sucios[r.dataset.id];if(!g)return;r.dataset.sucio='1';
+    g.v.forEach(([f,v])=>{const e=r.querySelector(`[data-f="${f}"]`);if(e){if(e.type==='checkbox')e.checked=v;else e.value=v}});
+    r.querySelectorAll('[data-solo]').forEach(e=>e.checked=g.solo.includes(e.dataset.solo));if(g.open)r.querySelector('details').open=true});
+}
+$('extList').addEventListener('input',e=>{const r=e.target.closest('.extrow');if(r)r.dataset.sucio='1'});
+function drawExtras0(){
   $('fExt').hidden=!extrasOk;$('exCortoB').hidden=!extCorto();
   if(!extrasOk){$('extList').innerHTML='<p class="msg err" style="margin:0">Para dar de alta extras, corre primero el SQL de carne y extras en Supabase.</p>';return}
   const cs=catNombres();$('exCat').innerHTML=cs.map(c=>`<option>${esc(c)}</option>`).join('');
   $('extList').innerHTML=extras.length?extras.map((x,i)=>{const ps=prods.filter(p=>p.categoria===x.categoria&&p.id&&!esPq(p)),sel=x.productos||[];
-    return `<div class="extrow" data-i="${i}">
+    return `<div class="extrow" data-i="${i}" data-id="${x.id}">
       <input data-f="nombre" value="${esc(x.nombre)}" aria-label="Nombre del extra">
       <input data-f="precio" inputmode="decimal" value="${esc(x.precio)}" aria-label="Precio extra">
       ${'corto' in x?`<input data-f="corto" value="${esc(x.corto||'')}" maxlength="40" placeholder="En ticket: ej. queso" aria-label="Cómo sale en el ticket">`:''}
@@ -1930,7 +1967,7 @@ $('extList').addEventListener('click',async e=>{
     productos:cat===x.categoria?[...r.querySelectorAll('[data-solo]:checked')].map(c=>+c.dataset.solo):[]};
   if(!d.nombre||!(d.precio>=0)){extMsg('Pon el nombre y el precio.',true);return}
   if(!d.productos.length)d.productos=null;
-  try{[extras[extras.indexOf(x)]]=await rest('extras?id=eq.'+x.id,{method:'PATCH',headers:REP,body:JSON.stringify(d)});drawExtras();drawCarta();extMsg('Guardado ✓')}catch(err){extMsg(err.message,true)}
+  try{[extras[extras.indexOf(x)]]=await rest('extras?id=eq.'+x.id,{method:'PATCH',headers:REP,body:JSON.stringify(d)});delete r.dataset.sucio;drawExtras();drawCarta();extMsg(`"${d.nombre}" guardado ✓`)}catch(err){extMsg(err.message,true)}
 });
 
 /* ---------- Carne y extras al tomar orden ---------- */

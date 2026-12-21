@@ -96,7 +96,8 @@ dialog::backdrop{background:rgba(20,10,20,.6)}
 .opcx input{width:22px;height:22px;flex:none;accent-color:var(--pink)}.opcx span{flex:1}
 .opcn{display:flex;justify-content:space-between;align-items:center;margin:16px 0 4px;font:700 16px Inter,sans-serif}
 .extb{margin-top:6px;border:1px dashed var(--pink);background:transparent;color:var(--pink);border-radius:99px;padding:5px 12px;font:700 13px Inter,sans-serif;cursor:pointer}
-.pqcar{margin:8px 0 0;display:grid;gap:8px}.pqcar label{display:flex;align-items:center;justify-content:space-between;gap:10px;font:600 15px Inter,sans-serif}
+.pqcar{margin:8px 0 0;display:grid;gap:8px}
+.pqu{display:grid;gap:4px;padding-bottom:6px;border-bottom:1px dashed var(--line)}.pqx{display:flex!important;justify-content:flex-start!important;gap:8px!important;font:500 14px Inter,sans-serif!important}.pqx input{width:20px;height:20px;accent-color:var(--pink)}.pqcar label{display:flex;align-items:center;justify-content:space-between;gap:10px;font:600 15px Inter,sans-serif}
 .pqcar select{min-height:42px;border-radius:10px;border:1px solid var(--line);padding:0 10px;font:600 15px Inter,sans-serif;background:var(--bg);color:var(--ink);max-width:60%}
 .subpq{display:block;font:500 13px Inter,sans-serif;color:var(--mut)}
 .dpq{display:inline-block;margin-top:3px;font:700 12px Inter,sans-serif;color:var(--pink)}
@@ -381,7 +382,7 @@ async function load(){
     rows.forEach(r=>{let c=cats.find(x=>x.cat==r.categoria);if(!c){c={cat:r.categoria,items:[]};cats.push(c)}
       const pq=Array.isArray(r.partes)&&r.partes.length?r.partes:null;
       if(pq&&diasLim(r.dias)&&!r.dias.includes(diaTurno()))return;   // paquete que no se vende hoy
-      c.items.push({id:'p'+r.id,pid:r.id,cat:r.categoria,n:r.nombre,d:r.descripcion||'',p:+r.precio||0,opt:!!r.opciones,pl:r.plancha!==false,foto:r.foto||'',pq,dias:r.dias||[]})});
+      c.items.push({id:'p'+r.id,pid:r.id,cat:r.categoria,n:r.nombre,d:r.descripcion||'',p:+r.precio||0,opt:!!r.opciones,pl:r.plancha!==false,foto:r.foto||'',pq,dias:r.dias||[],conEx:r.con_extras!==false})});
     // un paquete solo se muestra si todo lo que lleva está disponible
     const disp=rows.filter(r=>!(Array.isArray(r.partes)&&r.partes.length));
     cats.forEach(c=>c.items=c.items.filter(i=>!i.pq||i.pq.every(x=>x.pid?disp.some(r=>r.id==x.pid):disp.some(r=>r.categoria===x.cat))));
@@ -551,26 +552,35 @@ $('agregar').addEventListener('click',()=>{
 });
 $('vaciar').addEventListener('click',()=>{cur={};curPq=[];curVar=[];render();});
 /* ---------- Paquetes: escoger lo que lleva ---------- */
-let pqAct=null,pqSel={},pqCar={};
+let pqAct=null,pqSel={},pqCar={},pqUx={},pqCnt={};
 const prodDe=pid=>all.find(a=>a.pid==pid);
+const pzTxt=x=>{const r=prodDe(x.pid),c=x.carne?prodDe(x.carne):null,ex=(x.extras||[]).map(id=>EXT.find(e=>e.id==id)).filter(Boolean);
+  return x.n+' '+(r?r.n:'')+(c?' de '+c.n.toLowerCase():'')+(ex.length?' con '+ex.map(e=>((e.corto||'').trim()||e.nombre).toLowerCase()).join(' y '):'')};
 function abrirPq(it){
   const fijos=it.pq.filter(q=>q.pid),req={};it.pq.filter(q=>q.cat).forEach(q=>req[q.cat]=(req[q.cat]||0)+q.n);
-  const fijCarne=fijos.some(q=>{const r=prodDe(q.pid);return r&&pideCarne(r)});
-  if(!Object.keys(req).length&&!fijCarne){curPq.push({i:it,n:1,sel:[]});render();return}
-  pqAct={it,req};pqSel={};pqCar={};
+  const fijOpc=fijos.some(q=>{const r=prodDe(q.pid);return r&&(pideCarne(r)||exPq(r,it).length)});
+  if(!Object.keys(req).length&&!fijOpc){curPq.push({i:it,n:1,sel:[]});render();return}
+  pqAct={it,req};pqSel={};pqCar={};pqUx={};pqCnt={};
   $('pqH').textContent=it.n+' · '+money(it.p);
   $('pqBody').innerHTML=Object.entries(req).map(([c,n])=>`<div class="pqg"><h4>Escoge ${n} de ${esc(c)} <small data-c="${esc(c)}"></small></h4>${all.filter(a=>a.cat===c&&!a.pq).map(a=>`<div class="pqr"><span>${esc(a.n)}</span><span class="qty"><button type="button" data-pq="${a.pid}" data-d="-1" aria-label="Quitar ${esc(a.n)}">−</button><b id="pq-${a.pid}">0</b><button type="button" data-pq="${a.pid}" data-d="1" aria-label="Agregar ${esc(a.n)}">+</button></span></div>`).join('')}</div>`).join('')
     +(fijos.length?`<p class="pqfix">Ya incluye: ${fijos.map(q=>q.n+' '+esc((prodDe(q.pid)||{}).n||'')).join(', ')}</p>`:'')
-    +`<div class="pqg" id="pqCarG" hidden><h4>¿De qué carne? <small id="pqCarS"></small></h4><div class="pqcar" id="pqCar"></div></div>`;
+    +`<div class="pqg" id="pqCarG" hidden><h4><span id="pqCarT">¿Cómo los quieres?</span> <small id="pqCarS"></small></h4><div class="pqcar" id="pqCar"></div></div>`;
   pqDraw();$('pqDlg').showModal();$('pqH').focus();
 }
-// cada pieza que pide carne lleva su propio selector: f = fija del paquete, s = escogida
+// extras que se pueden escoger dentro del paquete (si el paquete los permite)
+const exPq=(r,it=pqAct&&pqAct.it)=>it&&it.conEx===false?[]:extrasDe(r);
+// cuántas piezas lleva de cada producto (fijas y escogidas)
+function pqPiezas(){
+  const m={};const add=(pid,n,fijo)=>{const r=prodDe(pid);if(!r)return;m[pid]=m[pid]||{r,f:0,s:0};m[pid][fijo?'f':'s']+=n};
+  pqAct.it.pq.filter(q=>q.pid).forEach(q=>add(q.pid,q.n,true));Object.entries(pqSel).forEach(([pid,n])=>n&&add(+pid,n,false));
+  return Object.values(m);
+}
+// piezas con carne: una fila por pieza (carne + extras); sin carne pero con extras: contador por extra
 function pqUnidades(){
-  const u=[];
-  pqAct.it.pq.filter(q=>q.pid).forEach(q=>{const r=prodDe(q.pid);if(r&&pideCarne(r))for(let k=0;k<q.n;k++)u.push({key:'f'+r.pid+'_'+k,r,fijo:true})});
-  Object.entries(pqSel).forEach(([pid,n])=>{const r=prodDe(pid);if(r&&pideCarne(r))for(let k=0;k<n;k++)u.push({key:'s'+r.pid+'_'+k,r,fijo:false})});
+  const u=[];pqPiezas().filter(g=>pideCarne(g.r)).forEach(g=>{for(let k=0;k<g.f;k++)u.push({key:'f'+g.r.pid+'_'+k,r:g.r,fijo:true});for(let k=0;k<g.s;k++)u.push({key:'s'+g.r.pid+'_'+k,r:g.r,fijo:false})});
   return u;
 }
+const pqConExtras=()=>pqPiezas().filter(g=>!pideCarne(g.r)&&exPq(g.r).length);
 function pqDraw(){
   let ok=true;
   for(const [c,n] of Object.entries(pqAct.req)){
@@ -580,26 +590,50 @@ function pqDraw(){
       document.querySelector(`button[data-pq="${a.pid}"][data-d="-1"]`).disabled=!pqSel[a.pid];
       document.querySelector(`button[data-pq="${a.pid}"][data-d="1"]`).disabled=lleva>=n});
   }
-  const us=pqUnidades();$('pqCarG').hidden=!us.length;
-  const cuenta={};
-  $('pqCar').innerHTML=us.map(u=>{cuenta[u.r.pid]=(cuenta[u.r.pid]||0)+1;const tot=us.filter(x=>x.r.pid===u.r.pid).length;
-    return `<label><span>${esc(u.r.n)}${tot>1?' '+cuenta[u.r.pid]:''}</span><select data-car="${u.key}"><option value="">Escoge…</option>${carnesDe(u.r).map(c=>`<option value="${c.pid}" ${pqCar[u.key]==c.pid?'selected':''}>${esc(c.n)}</option>`).join('')}</select></label>`}).join('');
+  const us=pqUnidades(),gx=pqConExtras(),cuenta={};
+  $('pqCarG').hidden=!us.length&&!gx.length;$('pqCarT').textContent=us.length?'¿De qué carne?':'¿Cómo los quieres?';
+  $('pqCar').innerHTML=us.map(u=>{cuenta[u.r.pid]=(cuenta[u.r.pid]||0)+1;const tot=us.filter(x=>x.r.pid===u.r.pid).length,ex=exPq(u.r),sx=pqUx[u.key]||new Set();
+    return `<div class="pqu"><label><span>${esc(u.r.n)}${tot>1?' '+cuenta[u.r.pid]:''}</span><select data-car="${u.key}"><option value="">Escoge…</option>${carnesDe(u.r).map(c=>`<option value="${c.pid}" ${pqCar[u.key]==c.pid?'selected':''}>${esc(c.n)}</option>`).join('')}</select></label>
+      ${ex.map(e=>`<label class="pqx"><input type="checkbox" data-ux="${u.key}" data-ext="${e.id}" ${sx.has(e.id)?'checked':''}>${esc(e.nombre)} <b>+${money(e.precio)}</b></label>`).join('')}</div>`}).join('')
+    +gx.map(g=>{const tot=g.f+g.s,cs=pqCnt[g.r.pid]||{},usados=Object.values(cs).reduce((t,v)=>t+v,0);
+      return exPq(g.r).map(e=>`<div class="pqr"><span>${esc(g.r.n)} con ${esc(e.nombre.toLowerCase())} <b>+${money(e.precio)}</b></span><span class="qty"><button type="button" data-cnt="${g.r.pid}" data-ext="${e.id}" data-d="-1" ${cs[e.id]?'':'disabled'} aria-label="Uno menos">−</button><b>${cs[e.id]||0}</b><button type="button" data-cnt="${g.r.pid}" data-ext="${e.id}" data-d="1" ${usados<tot?'':'disabled'} aria-label="Uno más">+</button></span></div>`).join('')}).join('');
   const falta=us.filter(u=>!pqCar[u.key]).length;
-  if(us.length){$('pqCarS').textContent=falta?`Faltan ${falta}`:'✓ Listo';$('pqCarS').className=falta?'':'ok'}
+  if(us.length){$('pqCarS').textContent=falta?`Faltan ${falta}`:'✓ Listo';$('pqCarS').className=falta?'':'ok'}else $('pqCarS').textContent='';
   if(falta)ok=false;
-  $('pqSi').disabled=!ok;$('pqSi').style.opacity=ok?'':'.45';$('pqErr').textContent=ok?'':'Escoge lo que falta para agregarlo.';
+  const extra=pqExtra();
+  $('pqSi').disabled=!ok;$('pqSi').style.opacity=ok?'':'.45';$('pqSi').textContent='Agregar al plato'+(extra?' · '+money(pqAct.it.p+extra):'');$('pqErr').textContent=ok?'':'Escoge lo que falta para agregarlo.';
 }
-$('pqBody').addEventListener('click',e=>{const b=e.target.closest('button[data-pq]');if(!b)return;const id=b.dataset.pq;pqSel[id]=Math.max(0,(pqSel[id]||0)+ +b.dataset.d);pqDraw()});
-$('pqBody').addEventListener('change',e=>{const x=e.target.closest('[data-car]');if(!x)return;pqCar[x.dataset.car]=x.value?+x.value:null;pqDraw()});
+function pqExtra(){
+  let t=0;const pe=id=>+(EXT.find(e=>e.id==id)||{}).precio||0;
+  Object.values(pqUx).forEach(sx=>sx.forEach(id=>t+=pe(id)));
+  Object.values(pqCnt).forEach(cs=>Object.entries(cs).forEach(([id,k])=>t+=k*pe(id)));
+  return t;
+}
+$('pqBody').addEventListener('click',e=>{
+  const c=e.target.closest('button[data-cnt]');
+  if(c){const pid=c.dataset.cnt,id=+c.dataset.ext;pqCnt[pid]=pqCnt[pid]||{};pqCnt[pid][id]=Math.max(0,(pqCnt[pid][id]||0)+ +c.dataset.d);pqDraw();return}
+  const b=e.target.closest('button[data-pq]');if(!b)return;const id=b.dataset.pq;pqSel[id]=Math.max(0,(pqSel[id]||0)+ +b.dataset.d);
+  // si bajó la cantidad, que los contadores de extras no pasen del total
+  const g=pqPiezas().find(x=>x.r.pid==id);if(pqCnt[id]){let tot=g?g.f+g.s:0;for(const k in pqCnt[id]){pqCnt[id][k]=Math.min(pqCnt[id][k],tot);tot-=pqCnt[id][k]}}
+  pqDraw()});
+$('pqBody').addEventListener('change',e=>{
+  const x=e.target.closest('[data-car]');if(x){pqCar[x.dataset.car]=x.value?+x.value:null;pqDraw();return}
+  const u=e.target.closest('[data-ux]');if(u){const s=pqUx[u.dataset.ux]=pqUx[u.dataset.ux]||new Set();u.checked?s.add(+u.dataset.ext):s.delete(+u.dataset.ext);pqDraw()}
+});
 $('pqNo').addEventListener('click',()=>$('pqDlg').close());
 $('pqSi').addEventListener('click',()=>{if($('pqSi').disabled)return;
-  const us=pqUnidades(),agrupa=lst=>{const m={};lst.forEach(x=>{const k=x.pid+'|'+(x.carne||'');m[k]=m[k]?{...m[k],n:m[k].n+x.n}:{...x}});return Object.values(m)};
-  const sel=agrupa(Object.entries(pqSel).filter(([,n])=>n).flatMap(([pid,n])=>{const r=prodDe(pid);
-    return r&&pideCarne(r)?us.filter(u=>!u.fijo&&u.r.pid==pid).map(u=>({pid:+pid,n:1,carne:pqCar[u.key]})):[{pid:+pid,n}]}));
-  const fijos=agrupa(us.filter(u=>u.fijo).map(u=>({pid:u.r.pid,n:1,carne:pqCar[u.key]})));
-  const nom=x=>{const r=prodDe(x.pid),c=x.carne?prodDe(x.carne):null;return x.n+' '+(r?r.n:'')+(c?' de '+c.n.toLowerCase():'')};
-  const det=[...pqAct.it.pq.filter(q=>q.pid&&!fijos.some(f=>f.pid==q.pid)).map(q=>({pid:q.pid,n:q.n})),...fijos,...sel].map(nom).join(', ');
-  curPq.push({i:pqAct.it,n:1,sel,fijos,det});$('pqDlg').close();render()});
+  const us=pqUnidades(),agrupa=lst=>{const m={};lst.forEach(x=>{const k=x.pid+'|'+(x.carne||'')+'|'+(x.extras||[]).slice().sort().join(',');m[k]=m[k]?{...m[k],n:m[k].n+x.n}:{...x}});return Object.values(m).map(x=>{const o={pid:x.pid,n:x.n};if(x.carne)o.carne=x.carne;if(x.extras&&x.extras.length)o.extras=x.extras;return o})};
+  const piezas=[];   // {pid,n,carne,extras,fijo}
+  us.forEach(u=>piezas.push({pid:u.r.pid,n:1,carne:pqCar[u.key],extras:[...(pqUx[u.key]||[])],fijo:u.fijo}));
+  pqConExtras().forEach(g=>{const cs=pqCnt[g.r.pid]||{},lista=[];Object.entries(cs).forEach(([id,k])=>{for(let i=0;i<k;i++)lista.push([+id])});
+    const tot=g.f+g.s;while(lista.length<tot)lista.push([]);
+    lista.forEach((ex,i)=>piezas.push({pid:g.r.pid,n:1,extras:ex,fijo:i<g.f}))});
+  const conOpc=new Set(piezas.map(x=>x.pid));
+  const sel=agrupa([...piezas.filter(x=>!x.fijo),...Object.entries(pqSel).filter(([pid,n])=>n&&!conOpc.has(+pid)).map(([pid,n])=>({pid:+pid,n}))]);
+  const fijos=agrupa(piezas.filter(x=>x.fijo));
+  const det=[...pqAct.it.pq.filter(q=>q.pid&&!fijos.some(f=>f.pid==q.pid)).map(q=>({pid:q.pid,n:q.n})),...fijos,...sel].map(pzTxt).join(', ');
+  const extra=pqExtra();
+  curPq.push({i:pqAct.it,n:1,sel,fijos,det,...(extra?{pu:pqAct.it.p+extra}:{})});$('pqDlg').close();render()});
 $('lines').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(b){plates.splice(+b.dataset.k,1);render();}});
 ['recoger','domicilio'].forEach(m=>$(m).addEventListener('click',()=>{modo=m;render();}));
 ['efectivo','transferencia'].forEach(m=>$(m).addEventListener('click',()=>{pago=m;render();}));
