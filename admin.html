@@ -62,6 +62,37 @@ dialog::backdrop{background:rgba(20,10,20,.55)}
 .dlgb{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}
 .listo{background:#e3f6eb;border-radius:12px;padding:12px;margin-top:14px;white-space:pre-wrap;font-size:14.5px}
 [hidden]{display:none!important}
+/* ---------- Material para mesa (QR + NFC para acrílico) ---------- */
+#mat{display:none}
+.matrow{display:flex;gap:10px;align-items:center}
+.matrow input{flex:1}
+.chk{display:flex;gap:8px;align-items:center;margin-top:12px;font-size:15px}.chk input{width:auto;min-height:0}
+.matprev{display:flex;justify-content:center;margin-top:14px;background:#efe9f1;border-radius:14px;padding:12px;overflow:hidden}
+.pz{width:var(--w);height:var(--h);font-size:var(--em);background:#fff;color:#1d1320;display:flex;flex-direction:column;overflow:hidden;font-family:Inter,system-ui,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.pz .pcab{background:var(--c);color:#fff;display:flex;align-items:center;gap:.4em;padding:.5em .6em;min-height:2.6em}
+.pz .pcab img{width:1.8em;height:1.8em;border-radius:50%;object-fit:cover;background:#fff;flex:none;border:.06em solid #fff}
+.pz .pcab b{font:800 .66em/1.1 Rubik,sans-serif;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pz .ptit{text-align:center;margin:.55em .4em 0;line-height:1.05}
+.pz .ptit small{display:block;font:600 .5em Inter,sans-serif;color:#6b5d6e}
+.pz .ptit b{display:block;font:800 1.1em Rubik,sans-serif;color:var(--c)}
+.pz .pcue{flex:1;display:flex;align-items:center;justify-content:center;gap:.4em;padding:0 .45em}
+.pz .pqr{width:5.8em;height:5.8em;flex:none}.pz .pqr svg{width:100%;height:100%;display:block}
+.pz .pnfc{display:flex;flex-direction:column;align-items:center;gap:.25em;color:var(--c);text-align:center;width:2.7em}
+.pz .pnfc svg{width:2.4em;height:2.4em}
+.pz .pnfc span{font:700 .4em/1.2 Inter,sans-serif;color:#1d1320}
+.pz .ppie{text-align:center;padding:.3em .4em .45em;border-top:.04em solid #e9e0ec;margin:0 .5em}
+.pz .ppie span{display:block;font:600 .36em/1.3 Inter,sans-serif;color:#6b5d6e}
+.pz .ppie b{display:block;font:700 .4em/1.3 Inter,sans-serif;color:#1d1320;overflow-wrap:anywhere}
+.hoja{position:relative;overflow:hidden;break-after:page;page-break-after:always;background:#fff}
+.hoja:last-child{break-after:auto;page-break-after:auto}
+.hoja .grid{position:absolute;display:grid}
+.hoja .mk{position:absolute;background:#999}
+@media print{
+  body{background:#fff!important}
+  body>*:not(#mat){display:none!important}
+  #mat{display:block}
+}
+
 @media (max-width:760px){.res{grid-template-columns:repeat(2,1fr)}.ed{grid-template-columns:1fr}}
 </style>
 </head>
@@ -140,6 +171,31 @@ dialog::backdrop{background:rgba(20,10,20,.55)}
     </div>
   </form>
 </dialog>
+
+<dialog id="dMat" aria-labelledby="hMat">
+  <h2 id="hMat">Material para mesa</h2>
+  <p class="msg" style="margin:0" id="matNeg"></p>
+  <label for="matTam">Tamaño del acrílico</label>
+  <select id="matTam">
+    <option value="10x15">10 × 15 cm · salen 2 por hoja</option>
+    <option value="7.5x10">7.5 × 10 cm (chico) · salen 6 por hoja</option>
+    <option value="13x18">13 × 18 cm · salen 2 por hoja</option>
+    <option value="15x21">15 × 21 cm (grande) · sale 1 por hoja</option>
+  </select>
+  <label for="matN">¿Cuántas piezas?</label>
+  <input id="matN" type="number" min="1" max="60" value="2">
+  <label class="chk"><input type="checkbox" id="matDoble" checked>Doble cara (cada hoja sale dos veces: frente y vuelta)</label>
+  <div class="matprev" id="matPrev"></div>
+  <label for="matLiga">Liga para grabar en la etiqueta NFC</label>
+  <div class="matrow"><input id="matLiga" readonly><button class="btn gh sm" type="button" id="matCopiar">Copiar</button></div>
+  <p class="msg" id="matMsg">Al imprimir: tamaño carta, márgenes "Ninguno" y escala 100%. Corta por las marquitas de las orillas.</p>
+  <div class="dlgb">
+    <button class="btn gh" type="button" id="matCerrar">Cerrar</button>
+    <button class="btn" type="button" id="matImp">Imprimir</button>
+  </div>
+</dialog>
+<div id="mat"></div>
+<style id="matPage"></style>
 
 <script>
 const SB_URL='https://uubxakmpmiekwwfzmvga.supabase.co';
@@ -249,6 +305,7 @@ function dibujar(){
         <button class="btn ok sm" type="button" data-a="pago">Pagó 1 mes</button>
         ${n.estado==='suspendida'?'<button class="btn sm" type="button" data-a="reactivar">Reactivar</button>':'<button class="btn mal sm" type="button" data-a="suspender">Suspender</button>'}
         <button class="btn gh sm" type="button" data-a="editar" aria-expanded="false">Editar</button>
+        <button class="btn gh sm" type="button" data-a="material">Material para mesa</button>
       </div>
       <div class="ed" hidden>
         <div><label>Estado</label><select data-f="estado"><option value="prueba">Prueba</option><option value="activa">Pagando</option><option value="suspendida">Suspendido</option></select></div>
@@ -268,6 +325,7 @@ async function guardar(n,estado,vence,notas,card){
 }
 $('lista').addEventListener('click',async e=>{
   const b=e.target.closest('button[data-a]');if(!b)return;const card=b.closest('[data-id]'),n=negs.find(x=>String(x.id)===card.dataset.id);
+  if(b.dataset.a==='material')return abrirMaterial(n);
   if(b.dataset.a==='editar'){const ed=card.querySelector('.ed');ed.hidden=!ed.hidden;b.setAttribute('aria-expanded',!ed.hidden);return}
   if(b.dataset.a==='pago'){
     const base=n.vence&&diasA(n.vence)>0?new Date(n.vence+'T00:00:00'):hoy0(),v=new Date(base);v.setMonth(v.getMonth()+1);
@@ -277,6 +335,52 @@ $('lista').addEventListener('click',async e=>{
   if(b.dataset.a==='suspender'){if(!confirm(`¿Suspender ${n.nombre}? Su menú deja de recibir pedidos y el dueño ve el aviso en su panel.`))return;return guardar(n,'suspendida',n.vence,n.notas,card)}
   if(b.dataset.a==='reactivar')return guardar(n,'activa',n.vence,n.notas,card);
   if(b.dataset.a==='guardar'){const g=k=>card.querySelector(`[data-f="${k}"]`).value;return guardar(n,g('estado'),g('vence'),g('notas'),card)}
+});
+
+/* ---------- Material para mesa: QR del menú + NFC, para acrílico ---------- */
+// Medidas en mm. Hoja carta (215.9 × 279.4). "land" = la hoja va acostada para que quepan más.
+const TAM={'7.5x10':{w:75,h:100,cols:3,rows:2,land:true},'10x15':{w:100,h:150,cols:2,rows:1,land:false},'13x18':{w:130,h:180,cols:2,rows:1,land:true},'15x21':{w:150,h:210,cols:1,rows:1,land:false}};
+const NFC_SVG='<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="3" width="42" height="42" rx="11" stroke-width="2.6"/><path d="M15 19.5a6 6 0 0 1 0 9"/><path d="M20.5 15a12.5 12.5 0 0 1 0 18"/><path d="M26 10.5a19 19 0 0 1 0 27"/></svg>';
+let matN=null,matT=null;
+const ligaMenu=n=>`${SITIO}/${encodeURIComponent(n.slug)}/?ver=menu`;
+function piezaHtml(n,t,w,h){
+  const c=(t&&t.color)||'#e5197a',u=ligaMenu(n);
+  const q=qrcode(0,'M');q.addData(u);q.make();
+  return `<div class="pz" style="--w:${w}mm;--h:${h}mm;--em:${Math.min(w/10,h/14)}mm;--c:${esc(c)}">
+    <div class="pcab">${t&&t.logo?`<img src="${esc(t.logo)}" alt="">`:''}<b>${esc(n.nombre)}</b></div>
+    <div class="ptit"><small>Checa nuestro</small><b>menú aquí</b></div>
+    <div class="pcue"><div class="pqr">${q.createSvgTag({cellSize:4,margin:1,scalable:true,alt:''})}</div>
+      <div class="pnfc">${NFC_SVG}<span>Acerca tu celular</span></div></div>
+    <div class="ppie"><span>Escanea el código o acerca tu celular</span><b>tucomida.com.mx/${esc(n.slug)}</b></div>
+  </div>`;
+}
+async function abrirMaterial(n){
+  matN=n;matT=null;$('matNeg').textContent=n.nombre;$('matLiga').value=ligaMenu(n);$('matMsg').className='msg';
+  $('matPrev').innerHTML='<p class="msg">Cargando…</p>';$('dMat').showModal();
+  try{await qrLib();const r=await api(`/rest/v1/taquerias?select=logo,color&id=eq.${n.id}`);matT=(Array.isArray(r)?r[0]:r)||{}}catch(e){matT={}}
+  $('matN').value=TAM[$('matTam').value].cols*TAM[$('matTam').value].rows;matPrev();
+}
+function matPrev(){
+  if(!matN||!window.qrcode)return;const T=TAM[$('matTam').value],k=Math.min(1,250/(T.h*3.78));   // vista previa de unos 250px de alto
+  $('matPrev').innerHTML=`<div style="width:${T.w*3.78*k}px;height:${T.h*3.78*k}px"><div style="transform:scale(${k});transform-origin:0 0;box-shadow:0 2px 10px #0002">${piezaHtml(matN,matT,T.w,T.h)}</div></div>`;
+}
+$('matTam').addEventListener('change',()=>{const T=TAM[$('matTam').value];$('matN').value=T.cols*T.rows;matPrev()});
+$('matCerrar').addEventListener('click',()=>$('dMat').close());
+$('matCopiar').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('matLiga').value);$('matMsg').className='msg ok';$('matMsg').textContent='Liga copiada ✓ Grábala en la etiqueta con la app NFC Tools.'}catch(e){$('matLiga').select()}});
+function hojaHtml(T,cuantas){
+  const PW=T.land?279.4:215.9,PH=T.land?215.9:279.4,GW=T.cols*T.w,GH=T.rows*T.h,ox=(PW-GW)/2,oy=(PH-GH)/2;
+  const pz=piezaHtml(matN,matT,T.w,T.h),blanco=`<div style="width:${T.w}mm;height:${T.h}mm"></div>`;
+  let mk='';const L=Math.min(5,Math.max(2,Math.min(ox,oy)-1.5)),g=1.2;   // marquitas de corte afuera de las piezas
+  for(let i=0;i<=T.cols;i++){const x=ox+i*T.w;mk+=`<i class="mk" style="left:${x-.1}mm;top:${oy-g-L}mm;width:.2mm;height:${L}mm"></i><i class="mk" style="left:${x-.1}mm;top:${oy+GH+g}mm;width:.2mm;height:${L}mm"></i>`}
+  for(let j=0;j<=T.rows;j++){const y=oy+j*T.h;mk+=`<i class="mk" style="top:${y-.1}mm;left:${ox-g-L}mm;height:.2mm;width:${L}mm"></i><i class="mk" style="top:${y-.1}mm;left:${ox+GW+g}mm;height:.2mm;width:${L}mm"></i>`}
+  return `<div class="hoja" style="width:${PW}mm;height:${PH}mm">${mk}<div class="grid" style="left:${ox}mm;top:${oy}mm;grid-template-columns:repeat(${T.cols},${T.w}mm)">${Array.from({length:T.cols*T.rows},(_,i)=>i<cuantas?pz:blanco).join('')}</div></div>`;
+}
+$('matImp').addEventListener('click',async()=>{
+  if(!matN)return;const T=TAM[$('matTam').value],por=T.cols*T.rows,n=Math.max(1,Math.min(60,parseInt($('matN').value)||por)),doble=$('matDoble').checked;
+  let h='';for(let i=0;i<n;i+=por){const s=hojaHtml(T,Math.min(por,n-i));h+=s+(doble?s:'')}   // la vuelta es igual y va centrada: cae justo detrás
+  $('mat').innerHTML=h;$('matPage').textContent=`@page{size:letter ${T.land?'landscape':'portrait'};margin:0}`;
+  await Promise.all([...$('mat').querySelectorAll('img')].map(im=>im.complete?0:new Promise(r=>{im.onload=im.onerror=r;setTimeout(r,4000)})));
+  $('dMat').close();setTimeout(()=>window.print(),50);
 });
 
 /* ---------- Nuevo negocio ---------- */
