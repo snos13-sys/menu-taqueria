@@ -1460,7 +1460,9 @@ function fondoCarta(est,ac,ios=esIPhone){
     cantina:`radial-gradient(ellipse at 50% 45%,transparent 55%,rgba(110,70,25,.28)) ${P},radial-gradient(circle at 30% 20%,rgba(110,70,25,.07) 0 1px,transparent 1.5px) 0 0/6mm 6mm,#efe2c2`};
   return F[est]?`@media print{html{background:${F[est]}!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}body,body.imp-carta{background:transparent!important}}`:'';
 }
-const limpiarImp=()=>{document.body.classList.remove('imp-tk','imp-rep','imp-qr','imp-carta');[...document.body.classList].filter(c=>c.startsWith('carta-')).forEach(c=>document.body.classList.remove(c));$('pageCss').textContent=''};
+// En iPhone la impresión toma el ancho de la pantalla del teléfono: para la carta se pide un ancho de hoja carta (816 px) y se regresa al terminar
+const vpMeta=document.querySelector('meta[name=viewport]'),vpOrig=vpMeta?vpMeta.content:'';
+const limpiarImp=()=>{if(vpMeta&&vpMeta.content!==vpOrig)vpMeta.content=vpOrig;document.body.classList.remove('imp-tk','imp-rep','imp-qr','imp-carta');[...document.body.classList].filter(c=>c.startsWith('carta-')).forEach(c=>document.body.classList.remove(c));$('pageCss').textContent=''};
 // en Android pasa algo parecido: Chrome avisa que ya imprimió mientras todavía arma la vista previa
 const esIOS=/iP(hone|ad|od)|Android/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 window.addEventListener('afterprint',()=>{if(!esIOS){limpiarImp();return}setTimeout(()=>document.addEventListener('pointerdown',limpiarImp,{once:true,capture:true}),300)});
@@ -2489,7 +2491,9 @@ async function imprimirCarta(){
     limpiarImp();const est=$('cartaEst').value;$('cartaP').className=est?'est-'+est:'';
     [...document.body.classList].filter(c=>c.startsWith('carta-')).forEach(c=>document.body.classList.remove(c));if(est)document.body.classList.add('carta-est','carta-'+est);
     document.body.style.setProperty('--ac',$('cartaP').style.getPropertyValue('--ac'));
-    $('pageCss').textContent='@page{size:letter;margin:'+(est?'0':'10mm')+'}'+fondoCarta(est,$('cartaP').style.getPropertyValue('--ac')||'#e5197a');document.body.classList.add('imp-carta');window.print();
+    $('pageCss').textContent='@page{size:letter;margin:'+(est?'0':'10mm')+'}'+fondoCarta(est,$('cartaP').style.getPropertyValue('--ac')||'#e5197a');document.body.classList.add('imp-carta');
+    if(esIPhone&&vpMeta){vpMeta.content='width=816';await new Promise(r=>setTimeout(r,400))}
+    window.print();
   }catch(e){avisar('No se pudo armar la carta',e.message)}
   b.disabled=false;b.textContent='Imprimir carta';
 }
