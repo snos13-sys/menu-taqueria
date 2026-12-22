@@ -1227,7 +1227,7 @@ $('edAdd').addEventListener('click',()=>{
   const pr=byId($('edProd').value);if(!pr)return;const k0=$('edPlato').value;
   const meter=item=>{let k=k0;
     if(k==='nuevo'){ed.platos.push({nom:'',opt:optP(pr)&&ed.modo!=='cerrado'?'Con todo':'',items:[]});k=ed.platos.length-1}
-    const pl=ed.platos[+k],ex=item?null:pl.items.find(x=>!x.paq&&((x.pid&&x.pid==pr.id)||x.nombre===pr.nombre));
+    const pl=ed.platos[+k],ex=item?null:pl.items.find(x=>!x.paq&&!x.extras?.length&&!x.carne&&x.nombre===pr.nombre&&(!x.pid||x.pid==pr.id));   // solo se junta con el mismo producto sin extras ("Pastor" no se suma a "Pastor con queso")
     if(item&&Array.isArray(item.paq))sumarPq(pl.items,item);else if(item)pl.items.push(item);else if(ex)ex.n++;else pl.items.push({pid:pr.id,n:1,nombre:pr.nombre,precio:+pr.precio,t:pr.plancha!==false,cat:pr.categoria});
     if(ed.modo==='abierto'&&ed.p.estado==='listo')pl.hecho=false;
     drawEditor()};
@@ -1314,9 +1314,10 @@ let mesa='',cur={},curPq=[],ronda=[];
 const byId=id=>prods.find(p=>p.id==id);
 const curItems=()=>[...Object.entries(cur).filter(([,n])=>n).map(([id,n])=>({n,p:byId(id)})),...curPq.map(it=>({n:it.n,p:byId(it.pid),it}))];
 const sum=its=>its.reduce((t,x)=>t+x.n*(+x.precio||+x.p?.precio||0),0);
-const mesaAbierta=m=>activos.find(p=>p.origen==='mesa'&&String(p.mesa).toLowerCase()===String(m).toLowerCase());
+// una cuenta que quedó del turno anterior no ocupa la mesa hoy: se cobra aparte desde "Turno anterior"
+const mesaAbierta=(m,todas)=>activos.find(p=>p.origen==='mesa'&&(todas||pTurno(p)>=turnoHoy())&&String(p.mesa).toLowerCase()===String(m).toLowerCase());
 function drawMesas(){
-  const abiertas=activos.filter(p=>p.origen==='mesa').map(p=>String(p.mesa));
+  const abiertas=activos.filter(p=>p.origen==='mesa'&&pTurno(p)>=turnoHoy()).map(p=>String(p.mesa));
   const nums=[...new Set([...(taq.mesas||[]),...abiertas])];
   $('mesas').innerHTML=nums.map(m=>`<button type="button" data-m="${esc(m)}" class="${m===mesa?'on':''} ${abiertas.includes(m)?'abierta':''}">${esc(m)}</button>`).join('');
   const ab=mesa&&mesaAbierta(mesa);
@@ -1344,7 +1345,7 @@ $('fMesa').addEventListener('submit',e=>{
 });
 $('mlist').addEventListener('click',e=>{
   const b=e.target.closest('button[data-k]');if(!b)return;const ms=[...(taq.mesas||[])],m=ms[+b.dataset.k];
-  if(mesaAbierta(m)){$('mMesas').className='msg err';$('mMesas').textContent='La mesa '+m+' tiene cuenta abierta; ciérrala antes de quitarla.';return}
+  if(mesaAbierta(m,true)){$('mMesas').className='msg err';$('mMesas').textContent='La mesa '+m+' tiene cuenta abierta; ciérrala antes de quitarla.';return}
   ms.splice(+b.dataset.k,1);saveMesas(ms,'Mesa '+m+' quitada ✓');
 });
 function drawCarta(){
