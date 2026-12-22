@@ -247,6 +247,37 @@ img.thumb{border-style:solid}
 #cartaP .cf div{text-align:center;font-size:9pt;color:#6b5d6e}
 #cartaP .cf svg{width:26mm;height:26mm;display:block;margin:0 auto 1mm}
 #cartaP .cf b{display:block;color:#1d1320;font:800 11pt Rubik,sans-serif}
+/* Diseños de la carta: todos toman el color del negocio (--ac) */
+#cartaP.est-pizarron,#cartaP.est-kraft,#cartaP.est-marco{box-sizing:border-box;min-height:279mm;padding:12mm}
+#cartaP.est-pizarron{--tx:#f4f0e6;--mu:#c9c3b6;--ln:rgba(255,255,255,.22);color:var(--tx);background:radial-gradient(ellipse at 20% 15%,rgba(255,255,255,.08),transparent 55%),radial-gradient(ellipse at 80% 85%,rgba(255,255,255,.05),transparent 50%),#262a2e}
+#cartaP.est-pizarron .ch{border-bottom:2pt dashed color-mix(in srgb,var(--ac) 55%,#fff)}
+#cartaP.est-pizarron .ch img{background:#fff;border-radius:3mm;padding:1.5mm}
+#cartaP.est-pizarron .ch h1{color:var(--tx);letter-spacing:.5pt}
+#cartaP.est-pizarron .ch p,#cartaP.est-pizarron .pd,#cartaP.est-pizarron .cf div{color:var(--mu)}
+#cartaP.est-pizarron h2{color:color-mix(in srgb,var(--ac) 55%,#fff);border-bottom-color:var(--ln)}
+#cartaP.est-pizarron .pn i{border-bottom-color:var(--ln)}
+#cartaP.est-pizarron .cols.dos{column-rule-color:var(--ln)}
+#cartaP.est-pizarron .pq{background:rgba(255,255,255,.06);border-color:color-mix(in srgb,var(--ac) 55%,#fff)}
+#cartaP.est-pizarron .pdia{color:color-mix(in srgb,var(--ac) 45%,#fff);border-color:color-mix(in srgb,var(--ac) 45%,#fff)}
+#cartaP.est-pizarron .cf{border-top-color:var(--ln)}
+#cartaP.est-pizarron .cf b{color:var(--tx)}
+#cartaP.est-pizarron .cf svg,#cartaP.est-kraft .cf svg{background:#fff;padding:1.5mm;border-radius:2mm}
+#cartaP.est-kraft{--tx:#3a2716;--mu:#6e5136;color:var(--tx);background:radial-gradient(circle at 12% 18%,rgba(90,60,30,.10) 0 1px,transparent 1.5px) 0 0/7mm 7mm,radial-gradient(circle at 60% 70%,rgba(90,60,30,.08) 0 1px,transparent 1.5px) 0 0/5mm 5mm,#d8c09a}
+#cartaP.est-kraft .ch{border-bottom:2pt solid var(--tx)}
+#cartaP.est-kraft .ch h1{color:var(--tx);font-family:Georgia,'Times New Roman',serif;font-weight:700;letter-spacing:0}
+#cartaP.est-kraft .ch p,#cartaP.est-kraft .pd,#cartaP.est-kraft .cf div{color:var(--mu)}
+#cartaP.est-kraft h2{color:color-mix(in srgb,var(--ac) 75%,#000);font-family:Georgia,serif;border-bottom-color:rgba(58,39,22,.35)}
+#cartaP.est-kraft .pn i{border-bottom-color:rgba(58,39,22,.45)}
+#cartaP.est-kraft .cols.dos{column-rule-color:rgba(58,39,22,.3)}
+#cartaP.est-kraft .pq{background:rgba(255,255,255,.28);border-color:color-mix(in srgb,var(--ac) 75%,#000)}
+#cartaP.est-kraft .pdia{color:color-mix(in srgb,var(--ac) 75%,#000);border-color:color-mix(in srgb,var(--ac) 75%,#000)}
+#cartaP.est-kraft .cf{border-top-color:rgba(58,39,22,.35)}
+#cartaP.est-kraft .cf b{color:var(--tx)}
+#cartaP.est-marco{background:#fff;border:5mm solid var(--ac);outline:1pt solid var(--ac);outline-offset:-8mm;padding:14mm}
+#cartaP.est-marco .ch{border-bottom:none}
+#cartaP.est-marco .ch h1{color:var(--ac)}
+#cartaP.est-marco .ch:after{content:"";display:block;width:40mm;height:1.5pt;background:var(--ac);margin:3mm auto 0}
+#cartaP.est-marco h2{background:var(--ac);color:#fff;border:none;padding:1mm 3mm;border-radius:1.5mm}
 @media print{body.imp-qr>*:not(#qrp){display:none!important}body.imp-qr{background:#fff!important}body.imp-qr #qrp{display:block}}
 #qrp{color:#000;background:#fff;text-align:center;font-family:Rubik,system-ui,sans-serif;padding:10mm 0}
 #qrp img{max-width:45mm;max-height:30mm;object-fit:contain}
@@ -482,7 +513,7 @@ try{const c=localStorage.getItem('panelColor');if(localStorage.getItem('panelSes
       <div>
         <p class="msg" style="margin-top:0">El cliente escanea y ve tu menú con fotos y precios, sin poder pedir. Abajo le sale un botón para pedir para llevar por WhatsApp.</p>
         <p class="msg" style="overflow-wrap:anywhere"><a id="qrLink" href="#" target="_blank" rel="noopener"></a></p>
-        <p style="display:flex;gap:10px;flex-wrap:wrap;margin:0"><button class="btn" type="button" id="bQr">Imprimir QR</button><button class="btn alt" type="button" id="bCarta">Imprimir carta</button><a class="lnkb" id="qrVer" href="#" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;text-decoration:none">Ver el menú</a></p>
+        <p style="display:flex;gap:10px;flex-wrap:wrap;margin:0"><button class="btn" type="button" id="bQr">Imprimir QR</button><button class="btn alt" type="button" id="bCarta">Imprimir carta</button><select id="cartaEst" aria-label="Diseño de la carta" style="width:auto;min-height:44px"><option value="">Diseño: Clásica</option><option value="pizarron">Diseño: Pizarrón</option><option value="kraft">Diseño: Papel kraft</option><option value="marco">Diseño: Marco de color</option></select><a class="lnkb" id="qrVer" href="#" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;text-decoration:none">Ver el menú</a></p>
       </div>
     </div>
 
@@ -2277,7 +2308,7 @@ let qrLib=null;
 const qrLibLoad=()=>qrLib||(qrLib=new Promise((res,rej)=>{if(window.qrcode)return res();const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js';sc.onload=res;sc.onerror=()=>{qrLib=null;rej(new Error('No se pudo cargar el generador de QR. Revisa tu internet.'))};document.head.append(sc)}));
 const qrUrl=()=>ligaNeg(taq.slug,'menu');
 async function qrSvg(u){await qrLibLoad();const q=qrcode(0,'M');q.addData(u||qrUrl());q.make();return q.createSvgTag({cellSize:4,margin:2,scalable:true,alt:'Código QR del menú'})}
-async function drawQr(){$('qrLink').href=$('qrVer').href=qrUrl();$('qrLink').textContent=qrUrl();try{$('qrMini').innerHTML=await qrSvg()}catch(e){$('qrMini').textContent=e.message}}
+async function drawQr(){cartaEstCargar();$('qrLink').href=$('qrVer').href=qrUrl();$('qrLink').textContent=qrUrl();try{$('qrMini').innerHTML=await qrSvg()}catch(e){$('qrMini').textContent=e.message}}
 $('bQr').addEventListener('click',()=>imprimirQr(qrUrl(),'Escanea para ver nuestro menú'));
 async function imprimirQr(u,texto){
   try{const svg=await qrSvg(u);
@@ -2289,6 +2320,9 @@ async function imprimirQr(u,texto){
 
 /* ---------- Carta para imprimir ---------- */
 $('bCarta').addEventListener('click',imprimirCarta);
+// el diseño escogido se recuerda en este equipo, por negocio
+$('cartaEst').addEventListener('change',()=>{try{localStorage.setItem('cartaEst:'+taq.slug,$('cartaEst').value)}catch(e){}});
+function cartaEstCargar(){try{const v=localStorage.getItem('cartaEst:'+taq.slug);if(v!==null&&[...$('cartaEst').options].some(o=>o.value===v))$('cartaEst').value=v}catch(e){}}
 async function imprimirCarta(){
   const b=$('bCarta');b.disabled=true;b.textContent='Armando la carta…';
   try{
@@ -2315,7 +2349,8 @@ async function imprimirCarta(){
       <div class="cf"><div>${qm}<b>Pide desde tu celular</b>Para llevar o a domicilio</div>${qr?`<div>${qr}<b>Síguenos</b>Y déjanos tu reseña</div>`:''}</div>`;
     const imgs=[...$('cartaP').querySelectorAll('img')];
     await Promise.race([Promise.all(imgs.map(im=>im.complete?0:new Promise(r=>{im.onload=r;im.onerror=()=>{im.remove();r()}}))),new Promise(r=>setTimeout(r,6000))]);
-    $('pageCss').textContent='@page{size:letter;margin:10mm}';document.body.classList.add('imp-carta');window.print();
+    const est=$('cartaEst').value;$('cartaP').className=est?'est-'+est:'';
+    $('pageCss').textContent='@page{size:letter;margin:'+(est?'0':'10mm')+'}';document.body.classList.add('imp-carta');window.print();
   }catch(e){avisar('No se pudo armar la carta',e.message)}
   b.disabled=false;b.textContent='Imprimir carta';
 }
