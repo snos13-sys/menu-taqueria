@@ -396,7 +396,7 @@ body.rol-emp [data-t=hist],body.rol-emp [data-t=menu],body.rol-emp [data-t=cuent
 #tk .tki{font-size:1.15em;font-weight:700;line-height:1.25}
 #tk .tkp{font-weight:700;margin-top:2px}
 #tk .tklogo{display:block;margin:0 auto 2mm;max-width:70%;max-height:22mm;filter:grayscale(1) contrast(1.4)}
-#tk .tkqr svg{width:26mm;height:26mm;display:block;margin:1mm auto 0}
+#tk .tkqr svg{width:25mm;height:25mm;display:block;margin:1mm auto 0}
 </style>
 <style id="pageCss"></style>
 </head>
@@ -980,7 +980,7 @@ let nPoll=0;
 async function poll(){
   try{
     if(rol==='empleado'&&nPoll%2===0&&await revisarBaja())return;
-    if(++nPoll%6===0){const [t2]=await rest('taquerias?select=*&id=eq.'+taq.id);if(t2)taq=t2}
+    if(++nPoll%6===0){const [t2]=await rest('taquerias?select=*&id=eq.'+taq.id);if(t2){taq=t2;if(t2.qr_ticket)qrLibLoad().catch(()=>{})}}
     drawAbierto();
     activos=await rest(`pedidos?select=*&taqueria_id=eq.${taq.id}&estado=in.(confirmar,pago,nuevo,plancha,listo)&order=creado`);
     const hoy=turnoHoy();
@@ -1760,6 +1760,8 @@ $('bTaq').addEventListener('click',async()=>{
   if(!$('tEf').checked&&!$('tTr').checked){$('sTaq').className='saved err';$('sTaq').textContent='Escoge al menos una forma de pago';return}
   if($('tAuto').checked&&(!$('tAbre').value||!$('tCierra').value)){$('sTaq').className='saved err';$('sTaq').textContent='Para abrir solo, pon la hora en que abres y en que cierras';return}
   $('sTaq').className='saved';$('sTaq').textContent='Guardando…';
+  // si corriste un SQL nuevo con el panel abierto, trae las columnas nuevas para que también se guarden
+  try{const [t2]=await rest('taquerias?select=*&id=eq.'+taq.id);if(t2)taq={...t2,...Object.fromEntries(Object.entries(taq).filter(([k])=>!(k in t2)))}}catch(e){}
   const env=$('tEnvio').value.replace(/[^\d.]/g,'');
   try{[taq]=await rest('taquerias?id=eq.'+taq.id,{method:'PATCH',headers:REP,body:JSON.stringify({nombre:$('tNom').value.trim(),whatsapp:$('tWa').value.replace(/\D/g,'')||null,tacos_por_min:+$('tTpm').value.replace(/[^\d.]/g,'')||3,espera_base:parseInt($('tBase').value)||0,hora_corte:+$('tCorte').value,acepta_domicilio:$('tDom').checked,costo_envio:env?+env:null,acepta_efectivo:$('tEf').checked,acepta_transferencia:$('tTr').checked,datos_transferencia:$('tDatos').value.trim()||null,dias_descanso:[...document.querySelectorAll('#tDias button.on')].map(b=>+b.dataset.d),abre_auto:$('tAuto').checked,abre:$('tAbre').value||null,cierra:$('tCierra').value||null,ticket_mm:+$('tTicket').value,ticket_encabezado:$('tEnc').value.trim()||null,ticket_pie:$('tPie').value.trim()||null,...('logo_ticket' in taq?{logo_ticket:$('tLogoTk').checked}:{}),...('qr_ticket' in taq?{qr_ticket:$('tQrTk').checked}:{}),...('envio_repartidor' in taq?{envio_repartidor:$('tRepart').checked}:{}),...('imp_modo' in taq?{imp_modo:$('tImp').value}:{}),...('redes' in taq?{redes:leerRedes()}:{}),...('color' in taq?{color:$('tColor').querySelector('[aria-checked=true]')?.dataset.color||null}:{})})});await guardarTiempos();drawPago();colorPanel(taq.color);$('titulo').textContent=taq.nombre;$('sTaq').textContent='Guardado ✓'}
   catch(err){$('sTaq').className='saved err';$('sTaq').textContent=err.message}
@@ -1908,6 +1910,11 @@ function Esc(mm){
     ln(s='',w){wrap(s,w||cols).forEach(l=>{txt(l);b.push(0x0a)});return o},
     sep(){txt('-'.repeat(cols));b.push(0x0a);return o},
     fila(izq,der){der=String(der);const w=cols-der.length-1,ls=wrap(izq,w);ls.forEach((l,i)=>{txt(i===ls.length-1?l.padEnd(w,' ')+' '+der:l);b.push(0x0a)});return o},
+    // QR como imagen (GS v 0): lo imprime cualquier térmica. Se centra en el ancho del papel.
+    qrImg(txt,mod){const q=qrcode(0,'M');q.addData(txt);q.make();const n=q.getModuleCount(),W=cols>=48?576:384,m=mod||Math.max(3,Math.floor(200/(n+2))),sz=(n+2)*m,off=Math.max(0,Math.floor((W-sz)/2)),wb=W/8;
+      b.push(0x1d,0x76,0x30,0,wb&255,wb>>8,sz&255,sz>>8);
+      for(let y=0;y<sz;y++){const r=Math.floor(y/m)-1;for(let xb=0;xb<wb;xb++){let v=0;for(let k=0;k<8;k++){const x=xb*8+k-off,c=Math.floor(x/m)-1;if(x>=0&&x<sz&&r>=0&&r<n&&c>=0&&c<n&&q.isDark(r,c))v|=128>>k}b.push(v)}}
+      b.push(0x0a);return o},
     // QR nativo de la impresora (GS ( k, modelo 2)
     qr(txt,mod){const d=[...new TextEncoder().encode(txt)],L=d.length+3;
       b.push(0x1d,0x28,0x6b,4,0,0x31,0x41,0x32,0, 0x1d,0x28,0x6b,3,0,0x31,0x43,mod||6, 0x1d,0x28,0x6b,3,0,0x31,0x45,0x31,
@@ -1962,7 +1969,7 @@ function escTicket(p){
     if(!pg.length){const ab=pagoRep(p).abajo;if(ab.length){e.ln('');e.neg(1);ab.forEach(x=>e.ln(x));e.neg(0)}}}
   if(p.nota)e.ln('Nota: '+p.nota);
   e.sep().al(1);(taq.ticket_pie||'¡Gracias!').split('\n').map(x=>x.trim()).filter(Boolean).forEach(x=>e.ln(x));
-  if(qrTicketOn())e.ln('').neg(1).ln('Síguenos').neg(0).qr(redesUrl(),(+taq.ticket_mm||58)>=80?7:5);
+  if(qrTicketOn())e.ln('').neg(1).ln('Síguenos').neg(0);if(qrTicketOn()){if(window.qrcode)e.qrImg(redesUrl());else e.qr(redesUrl(),5)}
   return e.fin().bytes();
 }
 function escCorte(r,tit,desde,fin,prodsL){
