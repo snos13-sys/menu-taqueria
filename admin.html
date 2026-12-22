@@ -103,7 +103,7 @@ dialog::backdrop{background:rgba(20,10,20,.55)}
 .pz.rs .rimg img{max-width:100%;max-height:100%;object-fit:contain}
 .pz.rs .rimg .vacio{width:6.5em;height:6.5em;border-radius:50%;border:.06em dashed #bbb;display:grid;place-items:center;color:#999;font:600 .4em Inter,sans-serif}
 .pz.rs .rest{color:#f5b400;font-size:1.05em;letter-spacing:.1em;line-height:1}
-.pz.rs .rcal{font:600 1em/1.1 Inter,sans-serif;color:#444}.pz.rs .rcal b{display:block;font:800 1.15em/1.1 Rubik,sans-serif;color:var(--c)}
+.pz.rs .rcal{font:600 1em/1.1 Inter,sans-serif;color:#444}.pz.rs .rcal b{display:block;font:800 1.15em/1.1 Rubik,sans-serif;color:#444}
 .pz.rs .rtx{font:500 .52em/1.3 Inter,sans-serif;color:#444;margin-top:.2em}
 .pz.rs .rqrw{display:flex;align-items:stretch;gap:.25em;margin:.2em 0}
 .pz.rs .rqr{width:5.4em;height:5.4em;border:.05em solid #1d1320;padding:.15em;background:#fff}.pz.rs .rqr svg{width:100%;height:100%;display:block}
@@ -235,6 +235,8 @@ dialog::backdrop{background:rgba(20,10,20,.55)}
   </div>
   <p class="msg" id="matLigaMsg" style="margin-top:6px"></p>
   <div id="matRes" hidden>
+    <label class="chk"><input type="checkbox" id="matVuelta" checked>Imprimir también la vuelta (QR, contacto y pasos)</label>
+    <p class="msg" style="margin-top:4px">Sin la vuelta sale solo el frente, sin QR: sirve si la tarjeta lleva NFC.</p>
     <label for="matUrlRes">Liga de reseñas (viene la del negocio; puedes poner otra)</label><input id="matUrlRes" type="url" placeholder="https://g.page/r/.../review" autocapitalize="off" spellcheck="false">
   </div>
   <div id="matLibre" hidden>
@@ -249,7 +251,7 @@ dialog::backdrop{background:rgba(20,10,20,.55)}
   <p class="msg" style="margin-top:4px">Va en el círculo de arriba en lugar del logo, y llena la calcomanía redonda. Solo se usa para esta impresión, no se guarda.</p>
   <label for="matN">¿Cuántas piezas?</label>
   <input id="matN" type="number" min="1" max="60" value="2">
-  <label class="chk"><input type="checkbox" id="matDoble" checked>Doble cara (cada hoja sale dos veces: frente y vuelta)</label>
+  <label class="chk" id="matDobleL"><input type="checkbox" id="matDoble" checked>Doble cara (cada hoja sale dos veces: frente y vuelta)</label>
   <div class="matprev" id="matPrev"></div>
   <label for="matLiga">Liga para grabar en la etiqueta NFC (la misma del QR)</label>
   <div class="matrow"><input id="matLiga" readonly><button class="btn gh sm" type="button" id="matCopiar">Copiar</button></div>
@@ -453,13 +455,13 @@ function matLigas(){
   const ok={menu:true,libre:true,resena:true,redes:hayRedesT(matT),pago:hayPagoT(matT)};if(!ok[matL])matL='menu';
   $('matLigas').querySelectorAll('button').forEach(b=>{b.disabled=!ok[b.dataset.l];b.setAttribute('aria-pressed',b.dataset.l===matL)});
   $('matLigaMsg').textContent=[!ok.redes&&'Este negocio todavía no tiene redes.',!ok.pago&&'Este negocio todavía no tiene datos de transferencia.'].filter(Boolean).join(' ');
-  $('matLiga').value=matN?ligaDe(matN):'';$('matLibre').hidden=matL!=='libre';$('matRes').hidden=matL!=='resena';
+  $('matLiga').value=matN?ligaDe(matN):'';$('matLibre').hidden=matL!=='libre';$('matRes').hidden=matL!=='resena';$('matDobleL').hidden=matL==='resena';
 }
 $('matLigas').addEventListener('click',e=>{const b=e.target.closest('button[data-l]');if(!b||b.disabled)return;matL=b.dataset.l;const T=dimRes(TAM[$('matTam').value]);$('matN').value=T.cols*T.rows;matLigas();matPrev()});
 function matPrev(){
   if(!matN||!window.qrcode)return;const T=dimRes(TAM[$('matTam').value]),res=esRes()&&!T.red,k=Math.min(T.red?4:res&&T.tj?3:1,250/(T.h*3.78),(res?190:400)/(T.w*3.78));   // vista previa de unos 250px de alto
   const caja=h=>`<div style="width:${T.w*3.78*k}px;height:${T.h*3.78*k}px"><div style="transform:scale(${k});transform-origin:0 0;box-shadow:0 2px 10px #0002">${h}</div></div>`;
-  $('matPrev').innerHTML=res?`<div style="display:flex;gap:14px">${caja(resHtml(matN,matT,T.w,T.h,T.r))}${caja(resHtml(matN,matT,T.w,T.h,T.r,true))}</div>`:caja(piezaHtml(matN,matT,T.w,T.h,T.tj,T.guia,T.r,T.red));
+  $('matPrev').innerHTML=res?`<div style="display:flex;gap:14px">${caja(resHtml(matN,matT,T.w,T.h,T.r))}${$('matVuelta').checked?caja(resHtml(matN,matT,T.w,T.h,T.r,true)):''}</div>`:caja(piezaHtml(matN,matT,T.w,T.h,T.tj,T.guia,T.r,T.red));
 }
 $('matTam').addEventListener('change',()=>{const T=dimRes(TAM[$('matTam').value]);$('matN').value=T.cols*T.rows;$('matDoble').checked=!T.tj&&!T.red;matPrev()});   // las pegatinas de tarjeta van de una sola cara
 $('matCerrar').addEventListener('click',()=>$('dMat').close());
@@ -498,12 +500,13 @@ function hojaHtml(T,cuantas,vuelta){
 $('matImg').addEventListener('change',()=>{const f=$('matImg').files[0];if(!f)return;const r=new FileReader();r.onload=()=>{matImg=r.result;$('matImgX').hidden=false;matPrev()};r.readAsDataURL(f)});
 $('matImgX').addEventListener('click',()=>{matImg='';$('matImg').value='';$('matImgX').hidden=true;matPrev()});
 $('matColorN').addEventListener('click',()=>{$('matColor').value=(matT&&matT.color)||'#e5197a';matPrev()});
+$('matVuelta').addEventListener('change',matPrev);
 ['matUrl','matUrlRes','matTx1','matTx2','matColor'].forEach(id=>$(id).addEventListener('input',()=>{$('matLiga').value=matN?ligaDe(matN):'';matPrev()}));
 $('matImp').addEventListener('click',async()=>{
   if(!matN)return;
   if(matL==='libre'&&!urlLibre()){$('matMsg').className='msg err';$('matMsg').textContent='Escribe la liga para el QR.';$('matUrl').focus();return}
   if(matL==='resena'&&!urlRes()){$('matMsg').className='msg err';$('matMsg').textContent='Escribe la liga de reseñas para el QR.';$('matUrlRes').focus();return}const T=dimRes(TAM[$('matTam').value]),por=T.cols*T.rows,n=Math.max(1,Math.min(60,parseInt($('matN').value)||por)),doble=$('matDoble').checked;
-  let h='';if(esRes()&&!T.red){for(let i=0;i<n;i+=por){const k=Math.min(por,n-i);h+=hojaHtml(T,k)+hojaHtml(T,k,true)}}   // reseña: frente y vuelta distintos, siempre los dos
+  let h='';if(esRes()&&!T.red){for(let i=0;i<n;i+=por){const k=Math.min(por,n-i);h+=hojaHtml(T,k)+($('matVuelta').checked?hojaHtml(T,k,true):'')}}   // reseña: frente y, si la quieres, la vuelta
   else for(let i=0;i<n;i+=por){const s=hojaHtml(T,Math.min(por,n-i));h+=s+(doble?s:'')}   // la vuelta es igual y va centrada: cae justo detrás
   $('mat').innerHTML=h;$('matPage').textContent=`@page{size:letter ${T.land?'landscape':'portrait'};margin:0}`;
   await Promise.all([...$('mat').querySelectorAll('img')].map(im=>im.complete?0:new Promise(r=>{im.onload=im.onerror=r;setTimeout(r,4000)})));
