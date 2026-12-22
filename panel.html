@@ -1365,7 +1365,7 @@ $('edBody').addEventListener('change',e=>{const s=e.target.closest('select[data-
 $('edAdd').addEventListener('click',()=>{
   const pr=byId($('edProd').value);if(!pr)return;const k0=$('edPlato').value;
   const meter=(item,cnt=1)=>{let k=k0;   // cnt: cuántas piezas iguales (todas van al mismo plato, aunque sea plato nuevo)
-    if(k==='nuevo'){ed.platos.push({nom:'',opt:optP(pr)&&ed.modo!=='cerrado'?'Con todo':'',items:[]});k=ed.platos.length-1}
+    if(k==='nuevo'){ed.platos.push({por:quien(),nom:'',opt:optP(pr)&&ed.modo!=='cerrado'?'Con todo':'',items:[]});k=ed.platos.length-1}
     const pl=ed.platos[+k],ex=item?null:pl.items.find(x=>!x.paq&&!x.extras?.length&&!x.carne&&x.nombre===pr.nombre&&(!x.pid||x.pid==pr.id));   // solo se junta con el mismo producto sin extras ("Pastor" no se suma a "Pastor con queso")
     if(item&&Array.isArray(item.paq))sumarPq(pl.items,item);else if(item)pl.items.push(item);else if(ex)ex.n+=cnt;else pl.items.push({pid:pr.id,n:cnt,nombre:pr.nombre,precio:+pr.precio,t:pr.plancha!==false,cat:pr.categoria});
     if(ed.modo==='abierto'&&ed.p.estado==='listo')pl.hecho=false;
@@ -1504,7 +1504,7 @@ $('carta').addEventListener('click',e=>{const b=e.target.closest('button[data-id
   cur[b.dataset.id]=Math.max(0,(cur[b.dataset.id]||0)+ +b.dataset.d);drawRonda()});
 $('bPlato').addEventListener('click',()=>{
   const its=curItems();if(!its.length)return;
-  ronda.push({nom:$('pNom').value.trim(),opt:its.some(x=>optP(x.p))?$('pOpt').value:'',items:its.map(x=>x.it?x.it:({pid:x.p.id,n:x.n,nombre:x.p.nombre,precio:+x.p.precio,t:x.p.plancha!==false,cat:x.p.categoria}))});
+  ronda.push({por:quien(),nom:$('pNom').value.trim(),opt:its.some(x=>optP(x.p))?$('pOpt').value:'',items:its.map(x=>x.it?x.it:({pid:x.p.id,n:x.n,nombre:x.p.nombre,precio:+x.p.precio,t:x.p.plancha!==false,cat:x.p.categoria}))});
   cur={};curPq=[];$('pNom').value='';$('pOpt').selectedIndex=0;drawRonda();
 });
 $('platos').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(b){ronda.splice(+b.dataset.k,1);drawRonda()}});
@@ -1567,7 +1567,7 @@ function detalle(r,soloVer){
   const cambios=(r.cambios||[]).map(c=>`<li>${hora(c.hora)} · ${esc(c.por||'')}: ${money(c.antes)} → ${money(c.despues)} · "${esc(c.motivo)}"</li>`).join('');
   const puedeEditar=!soloVer&&esDueno()&&r.estado==='entregado'&&turnoIni&&new Date(r.actualizado)>=turnoIni;
   return `<div class="detbox">
-    ${(r.platos||[]).map((pl,k)=>`<div><b>Plato ${k+1}${pl.nom?' · '+esc(pl.nom):''}${pl.opt?' · '+esc(pl.opt.toLowerCase()):''}${pl.hecho_en?' · salió '+hora(pl.hecho_en):''}</b>
+    ${(r.platos||[]).map((pl,k)=>`<div><b>Plato ${k+1}${pl.nom?' · '+esc(pl.nom):''}${pl.opt?' · '+esc(pl.opt.toLowerCase()):''}${pl.hecho_en?' · salió '+hora(pl.hecho_en):''}${pl.por?' · tomó '+esc(pl.por):''}</b>
       <ul>${(pl.items||[]).map(x=>`<li>${x.n} ${esc(x.nombre)} — ${money(x.n*x.precio)}${x.paq?`<small class="subpq">${esc(subPq(x))}</small>`:''}</li>`).join('')}</ul></div>`).join('')}
     ${r.telefono?`<div>Tel: ${esc(r.telefono)}</div>`:''}
     ${r.direccion?`<div>A domicilio: ${esc(r.direccion)}${r.referencia?' · '+esc(r.referencia):''}</div>`:''}
@@ -1684,8 +1684,8 @@ async function reporte(desde,hasta,tit){
         ${cats.length?cats.map(([c,n])=>`<div class="rbar"><span>${esc(c)}</span><i style="width:${Math.max(2,n/mx*100)}%"></i><span>${n}</span></div>`).join(''):'<p class="msg">Sin ventas en este periodo.</p>'}</div>
       <div class="card tbl"><h3 style="margin:0 0 8px">Por producto</h3><table><thead><tr><th>Producto</th><th>Categoría</th><th>Piezas</th><th>Importe</th></tr></thead><tbody>
         ${prodsL.map(([k,v])=>`<tr><td>${esc(k)}</td><td>${esc(v.c)}</td><td><b>${v.n}</b></td><td>${money(v.imp)}</td></tr>`).join('')||'<tr><td colspan="4" class="msg">—</td></tr>'}</tbody></table></div>
-      <div class="card tbl"><h3 style="margin:0 0 8px">Pedidos</h3><table><thead><tr><th>#</th><th>${varDias?"Fecha":"Hora"}</th><th>Pedido</th><th>Pago</th><th>Total</th><th>Cobró</th><th>Estado</th><th class="noprint"></th></tr></thead><tbody>
-        ${[...r.cerr,...r.canc].sort((a,b)=>new Date(a.creado)-new Date(b.creado)).map(p=>`<tr><td>${p.numero||''}</td><td>${varDias?new Date(p.creado).toLocaleDateString('es-MX',{day:'numeric',month:'short'})+' · ':''}${hora(p.creado)}</td><td>${titulo(p)}</td><td>${esc(p.pago||'—')}</td><td>${money(p.total)}</td><td>${esc([...new Set((p.pagos||[]).map(x=>x.por).filter(Boolean))].join(', ')||'—')}</td><td>${ETQ[p.estado]}</td><td class="noprint"><button type="button" class="ver" data-rv="${p.id}">Ver pedido</button></td></tr><tr class="det noprint" id="rdet-${p.id}" hidden><td colspan="8">${detalle(p,true)}</td></tr>`).join('')||'<tr><td colspan="8" class="msg">—</td></tr>'}</tbody></table></div>
+      <div class="card tbl"><h3 style="margin:0 0 8px">Pedidos</h3><table><thead><tr><th>#</th><th>${varDias?"Fecha":"Hora"}</th><th>Pedido</th><th>Pago</th><th>Total</th><th>Tomó</th><th>Cobró</th><th>Estado</th><th class="noprint"></th></tr></thead><tbody>
+        ${[...r.cerr,...r.canc].sort((a,b)=>new Date(a.creado)-new Date(b.creado)).map(p=>`<tr><td>${p.numero||''}</td><td>${varDias?new Date(p.creado).toLocaleDateString('es-MX',{day:'numeric',month:'short'})+' · ':''}${hora(p.creado)}</td><td>${titulo(p)}</td><td>${esc(p.pago||'—')}</td><td>${money(p.total)}</td><td>${esc([...new Set((p.platos||[]).map(x=>x.por).filter(Boolean))].join(', ')||'—')}</td><td>${esc([...new Set((p.pagos||[]).map(x=>x.por).filter(Boolean))].join(', ')||'—')}</td><td>${ETQ[p.estado]}</td><td class="noprint"><button type="button" class="ver" data-rv="${p.id}">Ver pedido</button></td></tr><tr class="det noprint" id="rdet-${p.id}" hidden><td colspan="9">${detalle(p,true)}</td></tr>`).join('')||'<tr><td colspan="9" class="msg">—</td></tr>'}</tbody></table></div>
     </div>`;
     // después del corte los pedidos ya no salen en el turno: desde aquí se ve su detalle y se reimprime el ticket
     box.onclick=e=>{const v=e.target.closest('button[data-rv]');if(v){const d=$('rdet-'+v.dataset.rv);d.hidden=!d.hidden;v.textContent=d.hidden?'Ver pedido':'Ocultar';return}
