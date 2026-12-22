@@ -319,6 +319,7 @@ body.rol-emp [data-t=hist],body.rol-emp [data-t=menu],body.rol-emp [data-t=cuent
 .emp{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding:8px 0}
 .emp b{flex:1 1 160px}.emp small{color:var(--mut);display:block;font-weight:400}
 .emp button{background:none;border:0;color:var(--red);font:600 14px Inter,sans-serif;cursor:pointer;min-height:40px}
+.emp button[data-pw]{color:var(--blue,#2563eb)}
 
 /* Editor */
 #edDlg{max-width:min(620px,calc(100vw - 24px));width:100%;max-height:calc(100vh - 40px)}
@@ -679,6 +680,14 @@ try{const c=localStorage.getItem('panelColor');if(localStorage.getItem('panelSes
   <p class="msg" id="dlgSub"></p>
   <div id="dlgMotBox" hidden><label for="dlgMot">Motivo (obligatorio)</label><input id="dlgMot" placeholder="Ej. el cliente ya no lo quiso"><p class="msg err" id="dlgMotErr" style="margin:4px 0 0"></p></div>
   <div class="dlgb"><button type="button" class="btn gh" id="dlgNo">Cancelar</button><button type="button" class="btn" id="dlgSi">Sí</button></div>
+</dialog>
+
+<dialog id="pwDlg">
+  <p id="pwTxt" style="font-weight:800"></p>
+  <p class="msg">Escribe la contraseña nueva y pásasela al empleado. Si tenía el panel abierto en algún celular, tendrá que volver a entrar.</p>
+  <label for="pwNew">Contraseña nueva (mínimo 8)</label><input id="pwNew" type="text" minlength="8" autocomplete="off" autocapitalize="off" spellcheck="false">
+  <p class="msg err" id="pwErr" style="margin:4px 0 0"></p>
+  <div class="dlgb"><button type="button" class="btn gh" id="pwNo">Cancelar</button><button type="button" class="btn" id="pwSi">Cambiar contraseña</button></div>
 </dialog>
 
 <dialog id="opcDlg">
@@ -1538,20 +1547,33 @@ async function reporte(desde,hasta,tit){
 }
 
 /* ---------- Empleados ---------- */
+let empRows=[];
+// El dueño le pone contraseña nueva a un empleado (la base revisa que sea su empleado y que quien lo pide sea el dueño)
+function cambiarPassEmp(m){
+  const d=$('pwDlg');$('pwTxt').textContent='Contraseña nueva para '+(m.nombre||m.email||'el empleado');$('pwNew').value='';$('pwErr').textContent='';$('pwSi').disabled=false;
+  $('pwNo').onclick=()=>d.close();
+  $('pwSi').onclick=async()=>{const v=$('pwNew').value.trim();if(v.length<8){$('pwErr').textContent='Debe tener al menos 8 caracteres.';return}
+    $('pwSi').disabled=true;$('pwErr').textContent='';
+    try{await rest('rpc/dueno_cambiar_pass',{method:'POST',body:JSON.stringify({tid:taq.id,uid:m.user_id,nueva:v})});d.close();
+      avisar('Contraseña cambiada','Ya puede entrar con la contraseña nueva'+(m.email?' usando su correo '+m.email:'')+'.')}
+    catch(err){$('pwSi').disabled=false;$('pwErr').textContent=/dueno_cambiar_pass|function|404|PGRST202/i.test(err.message)?'Falta correr el SQL de contraseñas de empleados en Supabase.':err.message}};
+  d.showModal();$('pwNew').focus();
+}
 async function loadEmp(){
   if(!esDueno())return;
   try{
-    const ms=await rest(`miembros?select=*&taqueria_id=eq.${taq.id}&order=creado`);
+    const ms=await rest(`miembros?select=*&taqueria_id=eq.${taq.id}&order=creado`);empRows=ms;
     $('empList').innerHTML=ms.length?ms.map(m=>`<div class="emp" data-id="${m.id}"><b>${esc(m.nombre||'—')}<small>${esc(m.email||'')}</small></b>
       <label class="chk"><input type="checkbox" data-perm="puede_cobrar" ${m.puede_cobrar?'checked':''}>Cobrar</label>
       <label class="chk"><input type="checkbox" data-perm="puede_editar" ${m.puede_editar?'checked':''}>Editar</label>
       <label class="chk"><input type="checkbox" data-perm="puede_cancelar" ${m.puede_cancelar?'checked':''}>Cancelar</label>
-      <button type="button" data-quitar>Quitar</button></div>`).join(''):'<p class="msg" style="margin:0 0 8px">Todavía no tienes empleados.</p>';
+      <button type="button" data-pw>Contraseña</button><button type="button" data-quitar>Quitar</button></div>`).join(''):'<p class="msg" style="margin:0 0 8px">Todavía no tienes empleados.</p>';
   }catch(err){$('empList').innerHTML=`<p class="msg err">${esc(err.message)}</p>`}
 }
 $('empList').addEventListener('change',async e=>{const c=e.target.closest('input[data-perm]');if(!c)return;const id=c.closest('[data-id]').dataset.id;
   try{await rest('miembros?id=eq.'+id,{method:'PATCH',body:JSON.stringify({[c.dataset.perm]:c.checked})})}catch(err){c.checked=!c.checked;$('mEmp').className='msg err';$('mEmp').textContent=err.message}});
-$('empList').addEventListener('click',async e=>{const b=e.target.closest('button[data-quitar]');if(!b)return;const row=b.closest('[data-id]');
+$('empList').addEventListener('click',async e=>{const pw=e.target.closest('button[data-pw]');if(pw){const m=empRows.find(x=>String(x.id)===pw.closest('[data-id]').dataset.id);if(m)cambiarPassEmp(m);return}
+  const b=e.target.closest('button[data-quitar]');if(!b)return;const row=b.closest('[data-id]');
   if(!await confirmar('¿Quitar a este empleado?','Ya no podrá entrar al panel de tu taquería.','Sí, quitar',true))return;
   try{await rest('miembros?id=eq.'+row.dataset.id,{method:'DELETE'});loadEmp()}catch(err){$('mEmp').className='msg err';$('mEmp').textContent=err.message}});
 $('fEmp').addEventListener('submit',async e=>{
