@@ -791,7 +791,7 @@ $('fLogin').addEventListener('submit',async e=>{
 $('salir').addEventListener('click',()=>logout(''));
 function logout(m){ses=null;keep();if(typeof colorPanel==='function')colorPanel(null);$('cuentaBar').hidden=true;clearInterval(timer);['tabs','salir','bAbierto','bHoyNo','estado','t-curso','t-orden','t-hist','t-menu','t-cuenta'].forEach(id=>$(id).hidden=true);$('login').hidden=false;$('titulo').textContent='Panel de la taquería';$('mLogin').className='msg err';$('mLogin').textContent=m}
 
-const MSG_BAJA='Tu acceso fue dado de baja. Habla con el dueño de la taquería.';
+const MSG_BAJA='Tu acceso fue dado de baja. Habla con el encargado del negocio.';
 let revisandoBaja=false;
 async function revisarBaja(){
   if(revisandoBaja||rol!=='empleado'||!taq||!ses)return false;revisandoBaja=true;
