@@ -1133,7 +1133,7 @@ function tarjeta(p){
   return `<article class="ped ${p.estado}${viejo?' viejo':''}" data-id="${p.id}">
     ${viejo?'<span class="viejoTag">Del turno anterior</span>':''}
     <div class="hd"><h3>${numTxt(p)}${titulo(p)}</h3>${p.estado==='listo'&&yaPagado(p)?'<span class="tag pagadoTag">Pagado</span>':`<span class="tag">${ETQ[p.estado]}</span>`}</div>
-    ${p.estado==='listo'&&p.tipo==='domicilio'&&p.origen!=='mesa'?`<div class="repTag">🛵 Esperando repartidor${yaPagado(p)?'':' · cobra al regresar'}</div>`:''}
+    ${p.estado==='listo'&&p.tipo==='domicilio'&&p.origen!=='mesa'?`<div class="repTag">🛵 Esperando repartidor</div>`:''}
     <div class="sub">${subt(p)} · ${hora(p.creado)} (${hace(p.creado)})</div>
     ${p.telefono?`<div class="sub">📞 <a href="tel:${esc(p.telefono)}">${esc(p.telefono)}</a></div>`:''}
     ${p.direccion?`<div class="sub">📍 ${esc(p.direccion)}${p.referencia?' · '+esc(p.referencia):''}</div>`:''}
@@ -1151,7 +1151,7 @@ function compacta(p){
   const resumen=(p.platos||[]).flatMap(pl=>(pl.items||[]).map(x=>x.n+' '+x.nombre)).join(', ');
   return `<article class="ped listo compact" data-id="${p.id}">
     <div class="hd"><h3>${numTxt(p)}${titulo(p)}</h3>${yaPagado(p)?'<span class="tag pagadoTag">Pagado</span>':`<span class="tag">${money(p.total-(+p.pagado||0))}</span>`}</div>
-    ${p.tipo==='domicilio'&&p.origen!=='mesa'?`<div class="repTag">🛵 Esperando repartidor${yaPagado(p)?'':' · cobra al regresar'}</div>`:''}
+    ${p.tipo==='domicilio'&&p.origen!=='mesa'?`<div class="repTag">🛵 Esperando repartidor</div>`:''}
     <div class="resumen">${esc(resumen)}</div>
     ${totLinea(p)}
     <div class="acts">${botonPrincipal(p)}</div>
