@@ -148,7 +148,11 @@ button.rd{border:0;width:100%;cursor:pointer;font:inherit}
 .ic img{width:28px;height:28px;object-fit:contain;display:none}
 .ic.ok img{display:block}.ic.ok i{display:none}
 .ic i{font-style:normal}
-.rd.rd-google{background:#fff;color:#1f1f1f;border:1px solid #dadce0}.rd.rd-google small{color:#5f6368;opacity:1}
+.rd.rd-google{background:#fff;color:#1f1f1f;border:1px solid #dadce0}
+.rd.rd-google{display:flex;align-items:center;justify-content:center;gap:12px}
+.rd-google .gico img{width:46px;height:46px;transform:scale(1.35)}   /* el pin ocupa los dos renglones, a un lado */
+.rd-google .gico i{font-size:30px}
+.rd-google .gtx{text-align:left}.rd-google .gtx b{justify-content:flex-start}   /* el ícono de Google trae mucho espacio vacío alrededor; se agranda para que se vea como los demás */.rd.rd-google small{color:#5f6368;opacity:1}
 .rd-menu{--c:var(--pink)}.rd-pedir{--c:var(--green)}
 .qi{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center;padding:12px 0;border-bottom:1px dashed var(--line)}
 .qi h3{font:600 18px Inter,sans-serif}
@@ -469,7 +473,9 @@ if(REDES){
     <a class="rd rd-menu" href="${esc(menuU.pathname+menuU.search)}"><b>📋 Ver el menú</b><small>Precios y fotos</small></a>
     <a class="rd rd-pedir" href="${esc(base.pathname+base.search)}"><b><span class="ic"><img src="${RAIZ}iconos/whatsapp.png" alt="" onload="this.parentNode.classList.add('ok')" onerror="if(!this.dataset.s){this.dataset.s=1;this.src='${RAIZ}iconos/whatsapp.svg'}else this.remove()"><i>🛵</i></span> Pedir por WhatsApp</b><small>Para llevar o a domicilio</small></a>
     ${ls.length?'<h2>Síguenos</h2>':''}
-    ${ls.map(x=>`<a class="rd rd-${x.k}" style="--c:${x.c}" href="${esc(x.u)}" target="_blank" rel="noopener"><b><span class="ic"><img src="${RAIZ}iconos/${x.k}.png" alt="" onload="this.parentNode.classList.add('ok')" onerror="if(!this.dataset.s){this.dataset.s=1;this.src='${RAIZ}iconos/${x.k}.svg'}else this.remove()"><i>${x.i}</i></span> ${esc(x.n)}</b>${x.k==='google'?'<small>¿Te gustó? Déjanos tu reseña ⭐</small>':''}</a>`).join('')}
+    ${ls.map(x=>{const ic=`<span class="ic${x.k==='google'?' gico':''}"><img src="${RAIZ}iconos/${x.k}.png" alt="" onload="this.parentNode.classList.add('ok')" onerror="if(!this.dataset.s){this.dataset.s=1;this.src='${RAIZ}iconos/${x.k}.svg'}else this.remove()"><i>${x.i}</i></span>`;
+      return x.k==='google'?`<a class="rd rd-google" href="${esc(x.u)}" target="_blank" rel="noopener">${ic}<span class="gtx"><b>${esc(x.n)}</b><small>¿Te gustó? Déjanos tu reseña ⭐</small></span></a>`
+        :`<a class="rd rd-${x.k}" style="--c:${x.c}" href="${esc(x.u)}" target="_blank" rel="noopener"><b>${ic} ${esc(x.n)}</b></a>`}).join('')}
   </div>`;
   document.title=(TAQ?TAQ.nombre+' · ':'')+'Redes';render();return;
 }
