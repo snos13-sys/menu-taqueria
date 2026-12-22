@@ -248,8 +248,14 @@ img.thumb{border-style:solid}
 #cartaP .cf svg{width:26mm;height:26mm;display:block;margin:0 auto 1mm}
 #cartaP .cf b{display:block;color:#1d1320;font:800 11pt Rubik,sans-serif}
 /* Diseños de la carta: todos toman el color del negocio (--ac) */
-#cartaP.est-pizarron,#cartaP.est-kraft,#cartaP.est-marco{box-sizing:border-box;min-height:279mm;padding:12mm}
-#cartaP.est-pizarron{--tx:#f4f0e6;--mu:#c9c3b6;--ln:rgba(255,255,255,.22);color:var(--tx);background:radial-gradient(ellipse at 20% 15%,rgba(255,255,255,.08),transparent 55%),radial-gradient(ellipse at 80% 85%,rgba(255,255,255,.05),transparent 50%),#262a2e}
+#cartaP.est-pizarron,#cartaP.est-kraft,#cartaP.est-marco{box-sizing:border-box;padding:13mm;-webkit-box-decoration-break:clone;box-decoration-break:clone;background:transparent!important}
+/* el fondo va en una capa fija: al imprimir se repite en cada hoja y la cubre completa */
+@media print{body.carta-est::before{content:"";position:fixed;inset:0;z-index:-1;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ body.carta-pizarron::before{background:radial-gradient(ellipse at 20% 15%,rgba(255,255,255,.08),transparent 55%),radial-gradient(ellipse at 80% 85%,rgba(255,255,255,.05),transparent 50%),#262a2e}
+ body.carta-kraft::before{background:radial-gradient(circle at 12% 18%,rgba(90,60,30,.10) 0 1px,transparent 1.5px) 0 0/7mm 7mm,radial-gradient(circle at 60% 70%,rgba(90,60,30,.08) 0 1px,transparent 1.5px) 0 0/5mm 5mm,#d8c09a}
+ body.carta-marco::before{background:#fff;border:6mm solid var(--ac);box-shadow:inset 0 0 0 2.5mm #fff,inset 0 0 0 3.2mm var(--ac)}
+ body.carta-pizarron{background:#262a2e!important}body.carta-kraft{background:#d8c09a!important}}
+#cartaP.est-pizarron{--tx:#f4f0e6;--mu:#c9c3b6;--ln:rgba(255,255,255,.22);color:var(--tx)}
 #cartaP.est-pizarron .ch{border-bottom:2pt dashed color-mix(in srgb,var(--ac) 55%,#fff)}
 #cartaP.est-pizarron .ch img{background:#fff;border-radius:3mm;padding:1.5mm}
 #cartaP.est-pizarron .ch h1{color:var(--tx);letter-spacing:.5pt}
@@ -262,7 +268,7 @@ img.thumb{border-style:solid}
 #cartaP.est-pizarron .cf{border-top-color:var(--ln)}
 #cartaP.est-pizarron .cf b{color:var(--tx)}
 #cartaP.est-pizarron .cf svg,#cartaP.est-kraft .cf svg{background:#fff;padding:1.5mm;border-radius:2mm}
-#cartaP.est-kraft{--tx:#3a2716;--mu:#6e5136;color:var(--tx);background:radial-gradient(circle at 12% 18%,rgba(90,60,30,.10) 0 1px,transparent 1.5px) 0 0/7mm 7mm,radial-gradient(circle at 60% 70%,rgba(90,60,30,.08) 0 1px,transparent 1.5px) 0 0/5mm 5mm,#d8c09a}
+#cartaP.est-kraft{--tx:#3a2716;--mu:#6e5136;color:var(--tx)}
 #cartaP.est-kraft .ch{border-bottom:2pt solid var(--tx)}
 #cartaP.est-kraft .ch h1{color:var(--tx);font-family:Georgia,'Times New Roman',serif;font-weight:700;letter-spacing:0}
 #cartaP.est-kraft .ch p,#cartaP.est-kraft .pd,#cartaP.est-kraft .cf div{color:var(--mu)}
@@ -273,7 +279,7 @@ img.thumb{border-style:solid}
 #cartaP.est-kraft .pdia{color:color-mix(in srgb,var(--ac) 75%,#000);border-color:color-mix(in srgb,var(--ac) 75%,#000)}
 #cartaP.est-kraft .cf{border-top-color:rgba(58,39,22,.35)}
 #cartaP.est-kraft .cf b{color:var(--tx)}
-#cartaP.est-marco{background:#fff;border:5mm solid var(--ac);outline:1pt solid var(--ac);outline-offset:-8mm;padding:14mm}
+#cartaP.est-marco{padding:17mm 16mm}
 #cartaP.est-marco .ch{border-bottom:none}
 #cartaP.est-marco .ch h1{color:var(--ac)}
 #cartaP.est-marco .ch:after{content:"";display:block;width:40mm;height:1.5pt;background:var(--ac);margin:3mm auto 0}
@@ -1356,7 +1362,7 @@ function imprimirNavegador(p,kind){
   const im=tk.querySelector('img');
   if(im&&!im.complete){let ya=false;const go=()=>{if(!ya){ya=true;listo()}};im.onload=go;im.onerror=()=>{im.remove();go()};setTimeout(go,3000)}else listo();
 }
-window.addEventListener('afterprint',()=>{document.body.classList.remove('imp-tk','imp-rep','imp-qr','imp-carta');$('pageCss').textContent=''});
+window.addEventListener('afterprint',()=>{document.body.classList.remove('imp-tk','imp-rep','imp-qr','imp-carta','carta-est','carta-pizarron','carta-kraft','carta-marco');$('pageCss').textContent=''});
 
 /* ---------- Tomar orden ---------- */
 let mesa='',cur={},curPq=[],ronda=[];
@@ -2357,6 +2363,8 @@ async function imprimirCarta(){
     const imgs=[...$('cartaP').querySelectorAll('img')];
     await Promise.race([Promise.all(imgs.map(im=>im.complete?0:new Promise(r=>{im.onload=r;im.onerror=()=>{im.remove();r()}}))),new Promise(r=>setTimeout(r,6000))]);
     const est=$('cartaEst').value;$('cartaP').className=est?'est-'+est:'';
+    document.body.classList.remove('carta-est','carta-pizarron','carta-kraft','carta-marco');if(est)document.body.classList.add('carta-est','carta-'+est);
+    document.body.style.setProperty('--ac',$('cartaP').style.getPropertyValue('--ac'));
     $('pageCss').textContent='@page{size:letter;margin:'+(est?'0':'10mm')+'}';document.body.classList.add('imp-carta');window.print();
   }catch(e){avisar('No se pudo armar la carta',e.message)}
   b.disabled=false;b.textContent='Imprimir carta';
