@@ -75,6 +75,7 @@ dialog::backdrop{background:rgba(20,10,20,.55)}
 .pz .ptit{text-align:center;margin:.55em .4em 0;line-height:1.05}
 .pz .ptit small{display:block;font:600 .5em Inter,sans-serif;color:#6b5d6e}
 .pz .ptit b{display:block;font:800 1.1em Rubik,sans-serif;color:var(--c)}
+.pz .estr{display:block;font-style:normal;color:#f5b400;font-size:.62em;letter-spacing:.12em;line-height:1.1}
 .pz .pcue{flex:1;display:flex;align-items:center;justify-content:center;gap:.4em;padding:0 .45em}
 .pz .pqr{width:5.8em;height:5.8em;flex:none}.pz .pqr svg{width:100%;height:100%;display:block}
 .pz .pnfc{display:flex;flex-direction:column;align-items:center;gap:.25em;color:var(--c);text-align:center;width:2.7em}
@@ -92,6 +93,26 @@ dialog::backdrop{background:rgba(20,10,20,.55)}
 .pz.tj .ptit{margin:0}.pz.tj .ptit b{font-size:.95em}.pz.tj .ptit small{font-size:.48em}
 .pz.tj .pnfc{flex-direction:row;width:auto;gap:.25em}.pz.tj .pnfc svg{width:1.6em;height:1.6em}.pz.tj .pnfc span{font-size:.42em;text-align:left}
 .pz.tj .tban{position:absolute;left:0;right:0;top:0;height:.35em;background:var(--c)}
+
+/* ---------- Tarjeta de reseña (frente y vuelta distintos) ---------- */
+.pz.rs{background:#fff;align-items:center;text-align:center;padding:.7em .6em;gap:.35em}
+.pz.rs .rlogo{height:2.2em;display:flex;align-items:center;justify-content:center;max-width:100%}
+.pz.rs .rlogo img{height:2.2em;width:auto;max-width:7em;object-fit:contain}
+.pz.rs .rlogo b{font:800 .7em/1.1 Rubik,sans-serif;color:#1d1320;border:.08em solid #1d1320;padding:.25em .6em}
+.pz.rs .rimg{flex:1;width:100%;min-height:0;display:flex;align-items:center;justify-content:center}
+.pz.rs .rimg img{max-width:100%;max-height:100%;object-fit:contain}
+.pz.rs .rimg .vacio{width:6.5em;height:6.5em;border-radius:50%;border:.06em dashed #bbb;display:grid;place-items:center;color:#999;font:600 .4em Inter,sans-serif}
+.pz.rs .rest{color:#f5b400;font-size:1.05em;letter-spacing:.1em;line-height:1}
+.pz.rs .rcal{font:600 1em/1.1 Inter,sans-serif;color:#444}.pz.rs .rcal b{display:block;font:800 1.15em/1.1 Rubik,sans-serif;color:var(--c)}
+.pz.rs .rtx{font:500 .52em/1.3 Inter,sans-serif;color:#444;margin-top:.2em}
+.pz.rs .rqrw{display:flex;align-items:stretch;gap:.25em;margin:.2em 0}
+.pz.rs .rqr{width:5.4em;height:5.4em;border:.05em solid #1d1320;padding:.15em;background:#fff}.pz.rs .rqr svg{width:100%;height:100%;display:block}
+.pz.rs .rpill{writing-mode:vertical-rl;transform:rotate(180deg);background:var(--c);color:#fff;border-radius:.6em;font:700 .45em Inter,sans-serif;display:flex;align-items:center;justify-content:center;padding:.4em .25em}
+.pz.rs .rdat{font:500 .4em/1.45 Inter,sans-serif;color:#333}
+.pz.rs .rpasos{background:var(--c);color:#fff;width:100%;padding:.35em .3em;margin-top:auto}
+.pz.rs .rpasos i{display:block;font-style:normal;font-size:.75em;letter-spacing:.12em;line-height:1.1}
+.pz.rs .rpasos span{display:block;font:600 .42em/1.45 Inter,sans-serif}
+@media print{.pz.rs .rimg .vacio{visibility:hidden}}
 .ligas{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
 .ligas button{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:8px 14px;font:600 14px Inter,sans-serif;cursor:pointer;color:var(--ink)}
 .ligas button[aria-pressed=true]{border-color:var(--pink);background:#fde8f2;color:var(--pink)}
@@ -103,6 +124,7 @@ dialog::backdrop{background:rgba(20,10,20,.55)}
 .hoja .corte{outline:.2mm solid #9a9a9a}
 .pz.rd{border-radius:50%;background:var(--c);color:#fff;align-items:center;justify-content:center;gap:.25em}
 .pz.rd svg{width:4.4em;height:6.4em}
+.pz.rd .rdimg{width:100%;height:100%;object-fit:cover;background:#fff}
 .pz .guia{width:25mm;height:25mm;border-radius:50%;border:.35mm solid color-mix(in srgb,var(--c) 45%,#fff);display:grid;place-items:center;flex:none}
 .pz .guia svg{width:11mm;height:15mm}
 .pz .pnfc:has(.guia){width:auto}
@@ -208,6 +230,7 @@ dialog::backdrop{background:rgba(20,10,20,.55)}
     <button type="button" data-l="menu" aria-pressed="true">Menú</button>
     <button type="button" data-l="redes" aria-pressed="false">Redes sociales</button>
     <button type="button" data-l="pago" aria-pressed="false">Pago por transferencia</button>
+    <button type="button" data-l="resena" aria-pressed="false">Reseña en Google</button>
     <button type="button" data-l="libre" aria-pressed="false">Otra liga</button>
   </div>
   <p class="msg" id="matLigaMsg" style="margin-top:6px"></p>
@@ -218,6 +241,9 @@ dialog::backdrop{background:rgba(20,10,20,.55)}
   </div>
   <label for="matColor">Color</label>
   <div class="matrow"><input id="matColor" type="color" style="flex:none;width:64px;padding:4px"><button class="btn gh sm" type="button" id="matColorN">Usar el del negocio</button></div>
+  <label for="matImg">Imagen del círculo (opcional)</label>
+  <div class="matrow"><input id="matImg" type="file" accept="image/*" style="padding:8px"><button class="btn gh sm" type="button" id="matImgX" hidden>Quitar</button></div>
+  <p class="msg" style="margin-top:4px">Va en el círculo de arriba en lugar del logo, y llena la calcomanía redonda. Solo se usa para esta impresión, no se guarda.</p>
   <label for="matN">¿Cuántas piezas?</label>
   <input id="matN" type="number" min="1" max="60" value="2">
   <label class="chk"><input type="checkbox" id="matDoble" checked>Doble cara (cada hoja sale dos veces: frente y vuelta)</label>
@@ -379,71 +405,102 @@ $('lista').addEventListener('click',async e=>{
 const TAM={'redonda':{w:25,h:25,cols:6,rows:8,land:false,red:true},'tarjeta':{w:84,h:52,cols:2,rows:4,land:false,tj:true,r:2.6},'7.5x10':{w:75,h:100,cols:3,rows:2,land:true},'10x15':{w:100,h:150,cols:2,rows:1,land:false,guia:true},'13x18':{w:130,h:180,cols:2,rows:1,land:true,guia:true},'15x21':{w:150,h:210,cols:1,rows:1,land:false,guia:true}};
 const NFC_SVG='<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="3" width="42" height="42" rx="11" stroke-width="2.6"/><path d="M15 19.5a6 6 0 0 1 0 9"/><path d="M20.5 15a12.5 12.5 0 0 1 0 18"/><path d="M26 10.5a19 19 0 0 1 0 27"/></svg>';
 const NFC_ONDAS='<svg viewBox="10 7 26 34" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" aria-hidden="true"><path d="M15 19.5a6 6 0 0 1 0 9"/><path d="M20.5 15a12.5 12.5 0 0 1 0 18"/><path d="M26 10.5a19 19 0 0 1 0 27"/></svg>';
-let matN=null,matT=null,matL='menu';
+let matN=null,matT=null,matL='menu',matImg='';
 // Lo que dice cada pieza según a dónde lleva el QR / NFC
 const LIGA={menu:{chico:'Checa nuestro',grande:'menú aquí',pie:'Escanea el código o acerca tu celular'},
   redes:{chico:'Síguenos en',grande:'nuestras redes',pie:'Escanea el código o acerca tu celular'},
-  pago:{chico:'Paga por',grande:'transferencia',pie:'Escanea o acerca tu celular para copiar la cuenta'}};
+  pago:{chico:'Paga por',grande:'transferencia',pie:'Escanea o acerca tu celular para copiar la cuenta'},
+  resena:{chico:'¿Te gustó? Déjanos',grande:'tu reseña',pie:'Califícanos en Google: escanea o acerca tu celular',corta:'Tu opinión nos importa',estr:true}};
+// liga de reseñas de Google que el negocio puso en sus redes (tiene que ser liga completa)
+const googleUrl=t=>{let v=String(t&&t.redes&&t.redes.google||'').trim();if(!v)return '';if(/^https?:\/\//i.test(v))return v;return /^[\w.-]+\.[a-z]{2,}\//i.test(v)?'https://'+v:''};
 // "Otra liga": la escribes tú; si no trae https:// se le pone
 const urlLibre=()=>{const v=$('matUrl').value.trim();return !v?'':/^[a-z][a-z0-9+.-]*:/i.test(v)?v:'https://'+v};
-const ligaDe=(n,l)=>(l||matL)==='libre'?urlLibre():`${SITIO}/${encodeURIComponent(n.slug)}/?ver=${l||matL}`;
+const ligaDe=(n,l)=>(l||matL)==='libre'?urlLibre():(l||matL)==='resena'?googleUrl(matT):`${SITIO}/${encodeURIComponent(n.slug)}/?ver=${l||matL}`;
 const ligaCorta=u=>u.replace(/^https?:\/\//i,'').replace(/^www\./i,'').replace(/\/$/,'');
 const hayRedesT=t=>!!(t&&t.redes&&Object.values(t.redes).some(Boolean)),hayPagoT=t=>!!(t&&String(t.datos_transferencia||'').trim());
 function piezaHtml(n,t,w,h,tj,guia,r,red){
   const c=$('matColor').value||(t&&t.color)||'#e5197a',u=ligaDe(n)||SITIO,L=matL==='libre'?{chico:esc($('matTx1').value.trim()),grande:esc($('matTx2').value.trim()),pie:'Escanea el código o acerca tu celular'}:LIGA[matL];
   const q=qrcode(0,'M');q.addData(u);q.make();const qr=q.createSvgTag({cellSize:4,margin:1,scalable:true,alt:''});
   // calcomanía redonda del tamaño del tag: fondo de color con el símbolo de NFC en blanco
-  if(red)return `<div class="pz rd corte" style="--w:${w}mm;--h:${h}mm;--em:${w/10}mm;--c:${esc(c)}">${NFC_ONDAS}</div>`;
+  if(red)return `<div class="pz rd corte" style="--w:${w}mm;--h:${h}mm;--em:${w/10}mm;--c:${esc(c)}">${matImg?`<img class="rdimg" src="${esc(matImg)}" alt="">`:NFC_ONDAS}</div>`;
   if(tj)return `<div class="pz tj corte" style="--w:${w}mm;--h:${h}mm;--em:${h/10}mm;--c:${esc(c)};border-radius:${r||0}mm"><i class="tban"></i>
     <div class="pqr">${qr}</div>
-    <div class="tder"><div class="tcab">${t&&t.logo?`<img src="${esc(t.logo)}" alt="">`:''}<b>${esc(n.nombre)}</b></div>
-      <div class="ptit"><small>${L.chico}</small><b>${L.grande}</b></div>
+    <div class="tder"><div class="tcab">${(matImg||t&&t.logo)?`<img src="${esc(matImg||t.logo)}" alt="">`:''}<b>${esc(n.nombre)}</b></div>
+      <div class="ptit">${L.estr?'<i class="estr">★★★★★</i>':''}<small>${L.chico}</small><b>${L.grande}</b></div>
       <div class="pnfc">${NFC_SVG}<span>Acerca tu celular</span></div></div>
   </div>`;
   return `<div class="pz corte" style="--w:${w}mm;--h:${h}mm;--em:${Math.min(w/10,h/14)}mm;--c:${esc(c)}">
-    <div class="pcab">${t&&t.logo?`<img src="${esc(t.logo)}" alt="">`:''}<b>${esc(n.nombre)}</b></div>
-    <div class="ptit"><small>${L.chico}</small><b>${L.grande}</b></div>
+    <div class="pcab">${(matImg||t&&t.logo)?`<img src="${esc(matImg||t.logo)}" alt="">`:''}<b>${esc(n.nombre)}</b></div>
+    <div class="ptit">${L.estr?'<i class="estr">★★★★★</i>':''}<small>${L.chico}</small><b>${L.grande}</b></div>
     <div class="pcue"><div class="pqr">${qr}</div>
       <div class="pnfc">${guia?`<div class="guia">${NFC_ONDAS}</div>`:NFC_SVG}<span>Acerca tu celular</span></div></div>
-    <div class="ppie"><span>${L.pie}</span><b>${matL==='libre'?esc(ligaCorta(u).slice(0,45)):'tucomida.com.mx/'+esc(n.slug)}</b></div>
+    <div class="ppie"><span>${L.pie}</span><b>${matL==='libre'?esc(ligaCorta(u).slice(0,45)):L.corta?L.corta:'tucomida.com.mx/'+esc(n.slug)}</b></div>
   </div>`;
 }
 async function abrirMaterial(n){
-  matN=n;matT=null;matL='menu';$('matNeg').textContent=n.nombre;$('matMsg').className='msg';$('matMsg').textContent='Al imprimir: tamaño carta, márgenes "Ninguno" y escala 100%. Corta por la línea gris de cada pieza.';
+  matN=n;matT=null;matL='menu';matImg='';$('matImg').value='';$('matImgX').hidden=true;$('matNeg').textContent=n.nombre;$('matMsg').className='msg';$('matMsg').textContent='Al imprimir: tamaño carta, márgenes "Ninguno" y escala 100%. Corta por la línea gris de cada pieza.';
   $('matPrev').innerHTML='<p class="msg">Cargando…</p>';$('dMat').showModal();
-  try{await qrLib();const r=await api(`/rest/v1/taquerias?select=logo,color,redes,datos_transferencia&id=eq.${n.id}`);matT=(Array.isArray(r)?r[0]:r)||{}}catch(e){matT={}}
+  try{await qrLib();const r=await api(`/rest/v1/taquerias?select=logo,color,redes,datos_transferencia,whatsapp&id=eq.${n.id}`);matT=(Array.isArray(r)?r[0]:r)||{}}catch(e){matT={}}
   $('matColor').value=(matT&&matT.color)||'#e5197a';
   $('matN').value=TAM[$('matTam').value].cols*TAM[$('matTam').value].rows;$('matDoble').checked=!TAM[$('matTam').value].tj&&!TAM[$('matTam').value].red;matLigas();matPrev();
 }
 // Botoncitos de liga: redes y pago solo se pueden escoger si el negocio ya los tiene llenos
 function matLigas(){
-  const ok={menu:true,libre:true,redes:hayRedesT(matT),pago:hayPagoT(matT)};if(!ok[matL])matL='menu';
+  const ok={menu:true,libre:true,resena:!!googleUrl(matT),redes:hayRedesT(matT),pago:hayPagoT(matT)};if(!ok[matL])matL='menu';
   $('matLigas').querySelectorAll('button').forEach(b=>{b.disabled=!ok[b.dataset.l];b.setAttribute('aria-pressed',b.dataset.l===matL)});
-  $('matLigaMsg').textContent=[!ok.redes&&'Este negocio todavía no tiene redes.',!ok.pago&&'Este negocio todavía no tiene datos de transferencia.'].filter(Boolean).join(' ');
+  $('matLigaMsg').textContent=[!ok.redes&&'Este negocio todavía no tiene redes.',!ok.pago&&'Este negocio todavía no tiene datos de transferencia.',!ok.resena&&'Este negocio todavía no tiene su liga de reseñas de Google.'].filter(Boolean).join(' ');
   $('matLiga').value=matN?ligaDe(matN):'';$('matLibre').hidden=matL!=='libre';
 }
-$('matLigas').addEventListener('click',e=>{const b=e.target.closest('button[data-l]');if(!b||b.disabled)return;matL=b.dataset.l;matLigas();matPrev()});
+$('matLigas').addEventListener('click',e=>{const b=e.target.closest('button[data-l]');if(!b||b.disabled)return;matL=b.dataset.l;const T=dimRes(TAM[$('matTam').value]);$('matN').value=T.cols*T.rows;matLigas();matPrev()});
 function matPrev(){
-  if(!matN||!window.qrcode)return;const T=TAM[$('matTam').value],k=Math.min(T.red?4:1,250/(T.h*3.78),400/(T.w*3.78));   // vista previa de unos 250px de alto
-  $('matPrev').innerHTML=`<div style="width:${T.w*3.78*k}px;height:${T.h*3.78*k}px"><div style="transform:scale(${k});transform-origin:0 0;box-shadow:0 2px 10px #0002">${piezaHtml(matN,matT,T.w,T.h,T.tj,T.guia,T.r,T.red)}</div></div>`;
+  if(!matN||!window.qrcode)return;const T=dimRes(TAM[$('matTam').value]),res=esRes()&&!T.red,k=Math.min(T.red?4:res&&T.tj?3:1,250/(T.h*3.78),(res?190:400)/(T.w*3.78));   // vista previa de unos 250px de alto
+  const caja=h=>`<div style="width:${T.w*3.78*k}px;height:${T.h*3.78*k}px"><div style="transform:scale(${k});transform-origin:0 0;box-shadow:0 2px 10px #0002">${h}</div></div>`;
+  $('matPrev').innerHTML=res?`<div style="display:flex;gap:14px">${caja(resHtml(matN,matT,T.w,T.h,T.r))}${caja(resHtml(matN,matT,T.w,T.h,T.r,true))}</div>`:caja(piezaHtml(matN,matT,T.w,T.h,T.tj,T.guia,T.r,T.red));
 }
-$('matTam').addEventListener('change',()=>{const T=TAM[$('matTam').value];$('matN').value=T.cols*T.rows;$('matDoble').checked=!T.tj&&!T.red;matPrev()});   // las pegatinas de tarjeta van de una sola cara
+$('matTam').addEventListener('change',()=>{const T=dimRes(TAM[$('matTam').value]);$('matN').value=T.cols*T.rows;$('matDoble').checked=!T.tj&&!T.red;matPrev()});   // las pegatinas de tarjeta van de una sola cara
 $('matCerrar').addEventListener('click',()=>$('dMat').close());
 $('matCopiar').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('matLiga').value);$('matMsg').className='msg ok';$('matMsg').textContent='Liga copiada ✓ Grábala en la etiqueta con la app NFC Tools.'}catch(e){$('matLiga').select()}});
-function hojaHtml(T,cuantas){
+
+// Tarjeta de reseña: frente (logo, imagen que subas, estrellas, "Califícanos en Google") y vuelta (QR, contacto, 3 pasos)
+const esRes=()=>matL==='resena';
+const dimRes=T=>esRes()&&T.tj?{...T,w:52,h:84,cols:3,rows:3}:T;   // en reseña la tarjeta va parada
+const telFmt=v=>{const d=String(v||'').replace(/\D/g,'').slice(-10);return d.length===10?`${d.slice(0,3)} ${d.slice(3,6)} ${d.slice(6)}`:''};
+function resHtml(n,t,w,h,r,vuelta){
+  const c=$('matColor').value||(t&&t.color)||'#e5197a',st=`--w:${w}mm;--h:${h}mm;--em:${Math.min(w/10,h/16)}mm;--c:${esc(c)};border-radius:${r||0}mm`;
+  if(!vuelta)return `<div class="pz rs corte" style="${st}">
+    <div class="rlogo">${t&&t.logo?`<img src="${esc(t.logo)}" alt="">`:`<b>${esc(n.nombre)}</b>`}</div>
+    <div class="rimg">${matImg?`<img src="${esc(matImg)}" alt="">`:'<div class="vacio">Tu imagen</div>'}</div>
+    <div class="rest">★★★★★</div>
+    <div class="rcal">Califícanos<b>en Google</b></div>
+  </div>`;
+  const q=qrcode(0,'M');q.addData(ligaDe(n)||SITIO);q.make();const tel=telFmt(t&&t.whatsapp);
+  return `<div class="pz rs corte" style="${st}">
+    <div class="rtx">Tómate un minuto y<br>déjanos tu reseña en Google</div>
+    <div class="rqrw"><div class="rqr">${q.createSvgTag({cellSize:4,margin:0,scalable:true,alt:''})}</div><div class="rpill">¡Escanéame!</div></div>
+    <div class="rdat">${tel?`Tel. ${tel}<br>`:''}tucomida.com.mx/${esc(n.slug)}</div>
+    <div class="rpasos"><i>☆☆☆☆☆</i><span>1. Escanea el código<br>2. Deja tu reseña<br>3. ¡Listo!</span></div>
+  </div>`;
+}
+function hojaHtml(T,cuantas,vuelta){
   const PW=T.land?279.4:215.9,PH=T.land?215.9:279.4,M=5;   // M: orilla mínima para la impresora (mm)
   // separación entre piezas: hasta 1 cm, lo que alcance dejando la orilla mínima
   const gx=T.cols>1?Math.max(0,Math.min(10,(PW-T.cols*T.w-2*M)/(T.cols-1))):0,gy=T.rows>1?Math.max(0,Math.min(10,(PH-T.rows*T.h-2*M)/(T.rows-1))):0;
   const GW=T.cols*T.w+(T.cols-1)*gx,GH=T.rows*T.h+(T.rows-1)*gy,ox=(PW-GW)/2,oy=(PH-GH)/2;
-  const pz=piezaHtml(matN,matT,T.w,T.h,T.tj,T.guia,T.r,T.red),blanco=`<div style="width:${T.w}mm;height:${T.h}mm"></div>`;
-  return `<div class="hoja" style="width:${PW}mm;height:${PH}mm"><div class="grid" style="left:${ox}mm;top:${oy}mm;grid-template-columns:repeat(${T.cols},${T.w}mm);column-gap:${gx}mm;row-gap:${gy}mm">${Array.from({length:T.cols*T.rows},(_,i)=>i<cuantas?pz:blanco).join('')}</div></div>`;
+  const res=esRes()&&!T.red,pz=res?resHtml(matN,matT,T.w,T.h,T.r,vuelta):piezaHtml(matN,matT,T.w,T.h,T.tj,T.guia,T.r,T.red),blanco=`<div style="width:${T.w}mm;height:${T.h}mm"></div>`;
+  let cel=Array.from({length:T.cols*T.rows},(_,i)=>i<cuantas?pz:blanco);
+  // la vuelta va en espejo por renglón: al voltear la hoja, cada reverso cae detrás de su frente
+  if(vuelta){const f=[];for(let j=0;j<T.rows;j++)f.push(...cel.slice(j*T.cols,(j+1)*T.cols).reverse());cel=f}
+  return `<div class="hoja" style="width:${PW}mm;height:${PH}mm"><div class="grid" style="left:${ox}mm;top:${oy}mm;grid-template-columns:repeat(${T.cols},${T.w}mm);column-gap:${gx}mm;row-gap:${gy}mm">${cel.join('')}</div></div>`;
 }
+$('matImg').addEventListener('change',()=>{const f=$('matImg').files[0];if(!f)return;const r=new FileReader();r.onload=()=>{matImg=r.result;$('matImgX').hidden=false;matPrev()};r.readAsDataURL(f)});
+$('matImgX').addEventListener('click',()=>{matImg='';$('matImg').value='';$('matImgX').hidden=true;matPrev()});
 $('matColorN').addEventListener('click',()=>{$('matColor').value=(matT&&matT.color)||'#e5197a';matPrev()});
 ['matUrl','matTx1','matTx2','matColor'].forEach(id=>$(id).addEventListener('input',()=>{$('matLiga').value=matN?ligaDe(matN):'';matPrev()}));
 $('matImp').addEventListener('click',async()=>{
   if(!matN)return;
-  if(matL==='libre'&&!urlLibre()){$('matMsg').className='msg err';$('matMsg').textContent='Escribe la liga para el QR.';$('matUrl').focus();return}const T=TAM[$('matTam').value],por=T.cols*T.rows,n=Math.max(1,Math.min(60,parseInt($('matN').value)||por)),doble=$('matDoble').checked;
-  let h='';for(let i=0;i<n;i+=por){const s=hojaHtml(T,Math.min(por,n-i));h+=s+(doble?s:'')}   // la vuelta es igual y va centrada: cae justo detrás
+  if(matL==='libre'&&!urlLibre()){$('matMsg').className='msg err';$('matMsg').textContent='Escribe la liga para el QR.';$('matUrl').focus();return}const T=dimRes(TAM[$('matTam').value]),por=T.cols*T.rows,n=Math.max(1,Math.min(60,parseInt($('matN').value)||por)),doble=$('matDoble').checked;
+  let h='';if(esRes()&&!T.red){for(let i=0;i<n;i+=por){const k=Math.min(por,n-i);h+=hojaHtml(T,k)+hojaHtml(T,k,true)}}   // reseña: frente y vuelta distintos, siempre los dos
+  else for(let i=0;i<n;i+=por){const s=hojaHtml(T,Math.min(por,n-i));h+=s+(doble?s:'')}   // la vuelta es igual y va centrada: cae justo detrás
   $('mat').innerHTML=h;$('matPage').textContent=`@page{size:letter ${T.land?'landscape':'portrait'};margin:0}`;
   await Promise.all([...$('mat').querySelectorAll('img')].map(im=>im.complete?0:new Promise(r=>{im.onload=im.onerror=r;setTimeout(r,4000)})));
   $('dMat').close();setTimeout(()=>window.print(),50);
