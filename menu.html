@@ -152,6 +152,7 @@ button.rd{border:0;width:100%;cursor:pointer;font:inherit}
 /* Botones de dos renglones: el ícono va a un lado, del alto de los dos renglones */
 .rd.rd2{display:flex;align-items:center;justify-content:center;gap:12px}
 .rd2 .gico img{width:44px;height:44px}
+.rd.rsoc{min-height:80px;box-sizing:border-box}.rsoc .gtx b{font-size:23px}   /* redes: un solo renglón, más grande y centrado con el ícono */
 .rd-x .gico img{width:36px;height:36px;margin:4px}   /* el logo de X llena todo su cuadro; un poco más chico para que se vea parejo */
 .rd-google .gico img{width:46px;height:46px;transform:scale(1.35)}   /* el pin de Google trae mucho espacio vacío */
 .rd2 .gico i{font-size:32px;line-height:1}
@@ -358,7 +359,6 @@ let M=[
   {id:'horchata',n:'Agua de horchata',d:'Medio litro',p:25},
   {id:'jamaica',n:'Agua de jamaica',d:'Medio litro',p:25}]}];
 const OPTS=['Con todo','Sin cebolla','Sin cilantro','Sin verdura','Solo carne'];
-const RED_SUB={facebook:'Promos y avisos del día',instagram:'Fotos de nuestros platillos',tiktok:'Videos desde la cocina',x:'Noticias y promos'};
 const RED_LISTA=[{k:'facebook',n:'Facebook',c:'#1877f2',i:'👍'},{k:'instagram',n:'Instagram',c:'#c13584',i:'📸'},{k:'tiktok',n:'TikTok',c:'#111111',i:'🎵'},{k:'x',n:'X (Twitter)',c:'#000000',i:'✖️'},{k:'google',n:'Reseñas en Google',c:'#ea4335',i:'⭐'}];
 function redUrl(k,v){v=String(v||'').trim();if(!v)return '';if(/^https?:\/\//i.test(v))return v;if(/^[\w.-]+\.[a-z]{2,}\//i.test(v))return 'https://'+v;
   const u=v.replace(/^@/,'');return {facebook:'https://facebook.com/',instagram:'https://instagram.com/',tiktok:'https://www.tiktok.com/@',x:'https://x.com/'}[k]?({facebook:'https://facebook.com/',instagram:'https://instagram.com/',tiktok:'https://www.tiktok.com/@',x:'https://x.com/'}[k]+encodeURIComponent(u)):''}
@@ -479,7 +479,7 @@ if(REDES){
     ${ls.length?'<h2>Síguenos</h2>':''}
     ${ls.map(x=>{const ic=`<span class="ic${x.k==='google'?' gico':''}"><img src="${RAIZ}iconos/${x.k}.png" alt="" onload="this.parentNode.classList.add('ok')" onerror="if(!this.dataset.s){this.dataset.s=1;this.src='${RAIZ}iconos/${x.k}.svg'}else this.remove()"><i>${x.i}</i></span>`;
       return x.k==='google'?`<a class="rd rd2 rd-google" href="${esc(x.u)}" target="_blank" rel="noopener">${ic}<span class="gtx"><b>${esc(x.n)}</b><small>¿Te gustó? Déjanos tu reseña ⭐</small></span></a>`
-        :`<a class="rd rd2 rd-${x.k}" style="--c:${x.c}" href="${esc(x.u)}" target="_blank" rel="noopener">${ic.replace('class="ic"','class="ic gico"')}<span class="gtx"><b>${esc(x.n)}</b><small>${RED_SUB[x.k]||'Síguenos'}</small></span></a>`}).join('')}
+        :`<a class="rd rd2 rsoc rd-${x.k}" style="--c:${x.c}" href="${esc(x.u)}" target="_blank" rel="noopener">${ic.replace('class="ic"','class="ic gico"')}<span class="gtx"><b>${esc(x.n)}</b></span></a>`}).join('')}
   </div>`;
   document.title=(TAQ?TAQ.nombre+' · ':'')+'Redes';render();return;
 }
