@@ -1559,7 +1559,7 @@ function resumen(rows,desde,hasta){
 const envLbl=r=>r.rep?'Envíos (del repartidor, aparte)':'Envíos (ya incluidos)';
 // Pedidos cerrados por tipo: en mesa, para recoger y a domicilio (un solo cuadrito con tres renglones)
 const tipoPed=p=>p.origen==='mesa'?'mesa':p.tipo==='domicilio'?'dom':'rec';
-const statTipos=r=>{const c={mesa:0,rec:0,dom:0};r.cerr.forEach(p=>c[tipoPed(p)]++);return `<div class="stat">Por tipo<div class="tipos"><span>En mesa <b>${c.mesa}</b></span><span>Para recoger <b>${c.rec}</b></span><span>A domicilio <b>${c.dom}</b></span></div></div>`};
+const statTipos=r=>{const c={mesa:0,rec:0,dom:0};r.cerr.forEach(p=>c[tipoPed(p)]++);return `<div class="stat">Pedidos por tipo<div class="tipos"><span>En mesa <b>${c.mesa}</b></span><span>Para recoger <b>${c.rec}</b></span><span>A domicilio <b>${c.dom}</b></span></div></div>`};
 const corteBody=(r,extra)=>({...extra,cobrado:r.cobrado,efectivo:r.efectivo,transferencia:r.transferencia,pedidos:r.pedidos,...('envio_repartidor' in taq?{envios:r.envios}:{})});
 const pedidosEntre=(desde,hasta)=>rest(`pedidos?select=*&taqueria_id=eq.${taq.id}&actualizado=gte.${encodeURIComponent(desde.toISOString())}${hasta?'&actualizado=lt.'+encodeURIComponent(hasta.toISOString()):''}&order=creado`);
 
@@ -2092,7 +2092,7 @@ function escCorte(r,tit,desde,fin,prodsL){
   e.neg(1).tam(0x01).fila('Cobrado',money(r.cobrado)).tam(0).neg(0).fila('Efectivo',money(r.efectivo)).fila('Transferencia',money(r.transferencia));
   if(r.envios)e.fila(r.rep?'Envíos (repartidor)':'Envíos (incluidos)',money(r.envios));
   e.fila('Pedidos cerrados',String(r.pedidos)).fila('Cancelados',String(r.canc.length));
-  {const c={mesa:0,rec:0,dom:0};r.cerr.forEach(p=>c[tipoPed(p)]++);e.fila('  En mesa',String(c.mesa)).fila('  Para recoger',String(c.rec)).fila('  A domicilio',String(c.dom)).sep()}
+  {const c={mesa:0,rec:0,dom:0};r.cerr.forEach(p=>c[tipoPed(p)]++);e.ln('Pedidos por tipo:').fila('  En mesa',String(c.mesa)).fila('  Para recoger',String(c.rec)).fila('  A domicilio',String(c.dom)).sep()}
   if(prodsL.length){e.neg(1).ln('Piezas vendidas').neg(0);prodsL.forEach(([k,v])=>e.fila(v.n+' '+k,money(v.imp)));e.sep()}
   e.al(1).ln('Impreso '+fechaTk());
   return e.fin().bytes();
