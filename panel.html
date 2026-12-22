@@ -1047,7 +1047,7 @@ $('curso').addEventListener('click',async e=>{
       const estado=!keep.length?'cancelado':(+p.pagado>=tot?'entregado':'listo');
       const d={platos:keep,total:keep.length?tot:0,estado,motivo:estado==='cancelado'?firma:p.motivo||null,cambios:[...(p.cambios||[]),{hora:now,por:quien(),motivo:'Canceló lo nuevo: '+mot,antes:+p.total,despues:keep.length?tot:0}]};
       const sobra=(+p.pagado||0)-(keep.length?tot:0);
-      if(sobra>0){d.pagos=[...(p.pagos||[]),{monto:-sobra,pago:'devolución',recibio:null,hora:now,por:quien()}];d.pagado=+p.pagado-sobra}
+      if(sobra>0){d.pagos=[...(p.pagos||[]),{monto:-sobra,pago:'devolución',via:viaDev({ped:p}),recibio:null,hora:now,por:quien()}];d.pagado=+p.pagado-sobra}
       if(await setEstado(id,d)&&sobra>0)avisar('Devuelve '+money(sobra)+' al cliente','Ya lo había pagado. Quedó registrada la devolución en el corte.');
       await poll();return}
     await setEstado(id,{estado:'cancelado',motivo:firma,cambios:[...(p.cambios||[]),{hora:now,por:quien(),motivo:'Canceló: '+mot,antes:+p.total,despues:0}]});await poll();return}
@@ -1234,14 +1234,14 @@ $('edSi').addEventListener('click',async()=>{
   if(ed.pagado){   // pedido en curso que ya tiene pago: motivo obligatorio y, si baja, devolución
     const mot=$('edMot').value.trim();if(!mot){$('edMsg').className='msg err';$('edMsg').textContent='Escribe el motivo del cambio.';return}
     const dif=total-(+p.pagado||0);d.cambios=[...(p.cambios||[]),{hora:now,por:quien(),motivo:mot,antes:+p.total,despues:total}];
-    if(dif<0){d.pagos=[...(p.pagos||[]),{monto:dif,pago:'devolución',recibio:null,hora:now,por:quien()}];d.pagado=total}
+    if(dif<0){d.pagos=[...(p.pagos||[]),{monto:dif,pago:'devolución',via:viaDev({ped:p}),recibio:null,hora:now,por:quien()}];d.pagado=total}
   }
   else if(ed.modo==='abierto'&&total!==+p.total)d.cambios=[...(p.cambios||[]),{hora:now,por:quien(),motivo:'Editó el pedido en curso',antes:+p.total,despues:total}];
   if(ed.modo==='cerrado'){
     const mot=$('edMot').value.trim();if(!mot){$('edMsg').className='msg err';$('edMsg').textContent='Escribe el motivo del cambio.';return}
     const pagado=+p.pagado||0,dif=total-pagado,pagos=[...(p.pagos||[])];
     d.cambios=[...(p.cambios||[]),{hora:now,por:quien(),motivo:mot,antes:+p.total,despues:total}];
-    if(dif<0){pagos.push({monto:dif,pago:'devolución',recibio:null,hora:now,por:quien()});d.pagos=pagos;d.pagado=total}
+    if(dif<0){pagos.push({monto:dif,pago:'devolución',via:viaDev({ped:p}),recibio:null,hora:now,por:quien()});d.pagos=pagos;d.pagado=total}
     if(dif>0)d.estado='listo';
   }
   // si estaba lista y se le agregó algo, regresa a cocina para que lo preparen
@@ -1387,8 +1387,11 @@ function pagosDe(rows,desde,hasta){
   return rows.filter(r=>r.estado!=='cancelado'||(r.pagos||[]).length).flatMap(r=>((r.pagos||[]).length?r.pagos:(r.estado==='entregado'?[{monto:+r.total,pago:r.pago||'efectivo'}]:[])).map(x=>({...x,hora:x.hora||r.actualizado,ped:r})))
     .filter(x=>{const t=new Date(x.hora);return t>=desde&&(!hasta||t<hasta)});
 }
+// Una devolución se resta de donde entró el dinero: si el pedido se pagó todo por transferencia, se devuelve por transferencia
+function viaDev(x){if(x.via)return x.via;const pos=(x.ped&&x.ped.pagos||[]).filter(y=>+y.monto>0);return pos.length&&pos.every(y=>y.pago==='transferencia')?'transferencia':'efectivo'}
+const esTr=x=>x.pago==='transferencia'||(x.pago==='devolución'&&viaDev(x)==='transferencia');
 function resumen(rows,desde,hasta){
-  const pg=pagosDe(rows,desde,hasta),cobrado=pg.reduce((t,x)=>t+ +x.monto,0),tr=pg.filter(x=>x.pago==='transferencia').reduce((t,x)=>t+ +x.monto,0);
+  const pg=pagosDe(rows,desde,hasta),cobrado=pg.reduce((t,x)=>t+ +x.monto,0),tr=pg.filter(esTr).reduce((t,x)=>t+ +x.monto,0);
   const dentro=r=>{const t=new Date(r.actualizado);return t>=desde&&(!hasta||t<hasta)};
   const cerr=rows.filter(r=>r.estado==='entregado'&&dentro(r)),canc=rows.filter(r=>r.estado==='cancelado'&&dentro(r));
   // El envío se guarda aparte. Si es del repartidor, no cuenta como cobrado del negocio.
