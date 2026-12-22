@@ -1178,7 +1178,9 @@ $('pqSi').addEventListener('click',()=>{
   const fijos=agrupa(piezas.filter(x=>x.fijo));
   $('pqDlg').close();pqCb&&pqCb(itemPq(pqAct.pr,sel,1,fijos))});
 function abrirEditor(p,modo){
-  ed={p,modo,pagado:modo==='abierto'&&+p.pagado>0,platos:JSON.parse(JSON.stringify(p.platos||[]))};
+  // pedido en curso con pago, o el dueño tocando platos ya entregados: pide motivo y queda registrado
+  const dueAb=modo==='abierto'&&esDueno();
+  ed={p,modo,dueAb,pagado:modo==='abierto'&&(+p.pagado>0||(dueAb&&(p.platos||[]).some(pl=>pl.hecho))),platos:JSON.parse(JSON.stringify(p.platos||[]))};
   $('edT').textContent=`Editar ${p.numero?'#'+p.numero+' · ':''}${p.origen==='mesa'?nombreMesa(p.mesa):(p.cliente||'pedido')}`;
   $('edMotBox').hidden=!(modo==='cerrado'||ed.pagado);$('edMot').value='';$('edMsg').textContent='';$('edMsg').className='msg';
   // agrupado por categoría, en el orden que el dueño les dio en Menú → Categorías
@@ -1186,7 +1188,7 @@ function abrirEditor(p,modo){
   $('edProd').innerHTML=csE.map(c=>`<optgroup label="${esc(c||'Otros')}">${dispE.filter(x=>x.categoria===c).map(x=>`<option value="${x.id}">${esc(x.nombre)} · ${money(x.precio)}</option>`).join('')}</optgroup>`).join('');
   drawEditor();$('edDlg').showModal();$('edT').focus();
 }
-const edEditable=pl=>ed.modo==='cerrado'||!pl.hecho;
+const edEditable=pl=>ed.modo==='cerrado'||ed.dueAb||!pl.hecho;   // el dueño puede quitar lo ya entregado (ej. le regresaron un taco)
 function drawEditor(){
   $('edBody').innerHTML=ed.platos.map((pl,k)=>{const ok=edEditable(pl);return `<div class="edpl ${ok?'':'fijo'}">
     <div class="h"><span>Plato ${k+1}${pl.nom?' · '+esc(pl.nom):''}${ok?'':' · ya se entregó'}</span>${ok&&ed.modo!=='cerrado'&&platoConOpt(pl)?`<select data-k="${k}" data-f="opt" aria-label="Cómo los quieren">${OPTS.map(o=>`<option ${pl.opt===o?'selected':''}>${o}</option>`).join('')}</select>`:''}</div>
