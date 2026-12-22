@@ -46,7 +46,8 @@ h2{font-size:24px;margin:8px 0 12px}
 .cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px;align-items:start}
 .ped{background:var(--card);border-radius:16px;border:1px solid var(--line);border-top:8px solid var(--c);padding:14px;display:flex;flex-direction:column;gap:8px}
 .ped.pago{--c:var(--blue)}.ped.nuevo{--c:var(--pink)}.ped.plancha{--c:var(--orange)}.ped.listo{--c:var(--green)}
-.ped .hd{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.ped .hd{display:flex;justify-content:space-between;gap:4px 8px;align-items:baseline;flex-wrap:wrap}
+.ped .hd h3{flex:1 1 auto;min-width:0}.ped .hd .tag{flex:none}
 .ped h3{font-size:26px}
 .ped .tag{font:800 13px Rubik,sans-serif;color:#fff;background:var(--c);padding:3px 9px;border-radius:99px;white-space:nowrap}
 .ped .sub{font-size:14px;color:var(--mut)}
@@ -976,7 +977,7 @@ function secundarios(p){
   return `<div class="acts2">
     <button type="button" data-a="comanda">🖨 Comanda</button><button type="button" data-a="ticket">🖨 Ticket</button>
     ${editable(p)?'<button type="button" data-a="editar">✎ Editar</button>':''}
-    ${PREV[p.estado]?`<button type="button" data-a="${PREV[p.estado]}">↩ Regresar</button>`:''}
+    ${PREV[p.estado]&&!(pTurno(p)<turnoHoy())?`<button type="button" data-a="${PREV[p.estado]}">↩ Regresar</button>`:''}
     ${puedeCancelar&&(!(p.platos||[]).length||(p.platos||[]).some(x=>!x.hecho))?`<button type="button" class="rojo" data-a="cancelar" data-l="${hay?'Cancelar lo nuevo':'Cancelar'}">${hay?'Cancelar lo nuevo':'Cancelar'}</button>`:''}
   </div>`;
 }
@@ -1019,7 +1020,7 @@ function drawCurso(){
   const lst=g[vista]||[];
   if(!lst.length){$('curso').innerHTML=`<p class="vacio">${vista==='cobrar'?'No hay cuentas por cobrar. Cuando le das "Listo" a un pedido, pasa aquí.':vista==='confirmar'?'No hay pedidos esperando confirmación. Los que llegan por el menú aparecen aquí hasta que llega su WhatsApp.':'No hay pedidos en cocina. Aquí aparecen solos cuando llegan.'}</p>`;return}
   $('curso').innerHTML=(vista==='confirmar'?`<p class="confnota">Llegaron por el menú. Confírmalos cuando llegue su WhatsApp${lst.some(p=>p.estado==='pago')?' (o su pago, si es por transferencia)':''}; al confirmarlos pasan a En cocina.</p>`:'')+
-    lst.map(p=>vista==='cobrar'?compacta(p):tarjeta(p)).join('');
+    lst.map(p=>vista==='cobrar'&&p.origen==='mesa'?compacta(p):tarjeta(p)).join('');
 }
 $('vistas').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;vista=b.dataset.v;cobrando=null;drawCurso()});
 $('curso').addEventListener('click',async e=>{
