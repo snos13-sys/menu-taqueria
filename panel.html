@@ -973,12 +973,12 @@ function botonPrincipal(p){
   return `<button class="btn" type="button" data-a="${a}">${t}</button>`;
 }
 function secundarios(p){
-  const hay=(p.platos||[]).some(x=>x.hecho)||+p.pagado>0;
+  const hay=(p.platos||[]).some(x=>x.hecho)||+p.pagado>0,entr=(p.platos||[]).some(x=>x.hecho);
   return `<div class="acts2">
     <button type="button" data-a="comanda">🖨 Comanda</button><button type="button" data-a="ticket">🖨 Ticket</button>
     ${editable(p)?'<button type="button" data-a="editar">✎ Editar</button>':''}
     ${PREV[p.estado]&&!(pTurno(p)<turnoHoy())?`<button type="button" data-a="${PREV[p.estado]}">↩ Regresar</button>`:''}
-    ${puedeCancelar&&(!(p.platos||[]).length||(p.platos||[]).some(x=>!x.hecho))?`<button type="button" class="rojo" data-a="cancelar" data-l="${hay?'Cancelar lo nuevo':'Cancelar'}">${hay?'Cancelar lo nuevo':'Cancelar'}</button>`:''}
+    ${puedeCancelar&&(!(p.platos||[]).length||(p.platos||[]).some(x=>!x.hecho))?`<button type="button" class="rojo" data-a="cancelar" data-l="${entr?'Cancelar lo nuevo':'Cancelar'}">${entr?'Cancelar lo nuevo':'Cancelar'}</button>`:''}
   </div>`;
 }
 function tarjeta(p){
