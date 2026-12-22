@@ -1545,7 +1545,10 @@ function resumen(rows,desde,hasta){
   const dentro=r=>{const t=new Date(r.actualizado);return t>=desde&&(!hasta||t<hasta)};
   const cerr=rows.filter(r=>r.estado==='entregado'&&dentro(r)),canc=rows.filter(r=>r.estado==='cancelado'&&dentro(r));
   // El envío se guarda aparte. Si es del repartidor, no cuenta como cobrado del negocio.
-  const envTr=cerr.filter(r=>r.pago==='transferencia').reduce((t,r)=>t+(+r.envio||0),0),envEf=cerr.reduce((t,r)=>t+(+r.envio||0),0)-envTr,envios=envTr+envEf;
+  // Se cuenta en el turno en que entró el dinero del pedido (no en el que se cerró): si se cobró ayer y se entregó hoy, hoy no resta nada.
+  const primerPago=r=>{const ps=(r.pagos||[]).filter(y=>+y.monto>0).map(y=>+new Date(y.hora||r.actualizado));return new Date(ps.length?Math.min(...ps):r.actualizado)};
+  const conEnv=[...new Set(pg.filter(x=>+x.monto>0).map(x=>x.ped))].filter(r=>+r.envio>0&&r.estado!=='cancelado'&&(t=>t>=desde&&(!hasta||t<hasta))(primerPago(r)));
+  const envTr=conEnv.filter(r=>r.pago==='transferencia').reduce((t,r)=>t+(+r.envio||0),0),envEf=conEnv.reduce((t,r)=>t+(+r.envio||0),0)-envTr,envios=envTr+envEf;
   const rep=!!taq.envio_repartidor;
   return {cobrado:cobrado-(rep?envios:0),efectivo:cobrado-tr-(rep?envEf:0),transferencia:tr-(rep?envTr:0),envios,envEf,rep,pedidos:cerr.length,cerr,canc,pg};
 }
