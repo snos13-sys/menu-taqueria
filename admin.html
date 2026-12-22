@@ -68,7 +68,7 @@ dialog::backdrop{background:rgba(20,10,20,.55)}
 .matrow input{flex:1}
 .chk{display:flex;gap:8px;align-items:center;margin-top:12px;font-size:15px}.chk input{width:auto;min-height:0}
 .matprev{display:flex;justify-content:center;margin-top:14px;background:#efe9f1;border-radius:14px;padding:12px;overflow:hidden}
-.pz{width:var(--w);height:var(--h);font-size:var(--em);background:#fff;color:#1d1320;display:flex;flex-direction:column;overflow:hidden;font-family:Inter,system-ui,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.pz{position:relative;width:var(--w);height:var(--h);font-size:var(--em);background:#fff;color:#1d1320;display:flex;flex-direction:column;overflow:hidden;font-family:Inter,system-ui,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .pz .pcab{background:var(--c);color:#fff;display:flex;align-items:center;gap:.4em;padding:.5em .6em;min-height:2.6em}
 .pz .pcab img{width:1.8em;height:1.8em;border-radius:50%;object-fit:cover;background:#fff;flex:none;border:.06em solid #fff}
 .pz .pcab b{font:800 .66em/1.1 Rubik,sans-serif;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
@@ -83,6 +83,19 @@ dialog::backdrop{background:rgba(20,10,20,.55)}
 .pz .ppie{text-align:center;padding:.3em .4em .45em;border-top:.04em solid #e9e0ec;margin:0 .5em}
 .pz .ppie span{display:block;font:600 .36em/1.3 Inter,sans-serif;color:#6b5d6e}
 .pz .ppie b{display:block;font:700 .4em/1.3 Inter,sans-serif;color:#1d1320;overflow-wrap:anywhere}
+.pz.tj{flex-direction:row;align-items:center;gap:.5em;padding:.45em}
+.pz.tj .pqr{width:8.6em;height:8.6em}
+.pz.tj .tder{flex:1;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:space-between;align-items:center;text-align:center;padding:.1em 0}
+.pz.tj .tcab{display:flex;align-items:center;gap:.3em;max-width:100%}
+.pz.tj .tcab img{width:1.5em;height:1.5em;border-radius:50%;object-fit:cover;flex:none}
+.pz.tj .tcab b{font:800 .62em/1.1 Rubik,sans-serif;color:var(--c);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-align:left}
+.pz.tj .ptit{margin:0}.pz.tj .ptit b{font-size:.95em}.pz.tj .ptit small{font-size:.48em}
+.pz.tj .pnfc{flex-direction:row;width:auto;gap:.25em}.pz.tj .pnfc svg{width:1.6em;height:1.6em}.pz.tj .pnfc span{font-size:.42em;text-align:left}
+.pz.tj .tban{position:absolute;left:0;right:0;top:0;height:.35em;background:var(--c)}
+.ligas{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.ligas button{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:8px 14px;font:600 14px Inter,sans-serif;cursor:pointer;color:var(--ink)}
+.ligas button[aria-pressed=true]{border-color:var(--pink);background:#fde8f2;color:var(--pink)}
+.ligas button:disabled{opacity:.45;cursor:not-allowed}
 .hoja{position:relative;overflow:hidden;break-after:page;page-break-after:always;background:#fff}
 .hoja:last-child{break-after:auto;page-break-after:auto}
 .hoja .grid{position:absolute;display:grid}
@@ -175,18 +188,26 @@ dialog::backdrop{background:rgba(20,10,20,.55)}
 <dialog id="dMat" aria-labelledby="hMat">
   <h2 id="hMat">Material para mesa</h2>
   <p class="msg" style="margin:0" id="matNeg"></p>
-  <label for="matTam">Tamaño del acrílico</label>
+  <label for="matTam">Tamaño</label>
   <select id="matTam">
     <option value="10x15">10 × 15 cm · salen 2 por hoja</option>
     <option value="7.5x10">7.5 × 10 cm (chico) · salen 6 por hoja</option>
     <option value="13x18">13 × 18 cm · salen 2 por hoja</option>
     <option value="15x21">15 × 21 cm (grande) · sale 1 por hoja</option>
+    <option value="tarjeta">Tarjeta NFC 8.6 × 5.4 cm · salen 10 por hoja</option>
   </select>
+  <label>¿A dónde lleva el QR y el NFC?</label>
+  <div class="ligas" id="matLigas" role="group" aria-label="Liga del QR y NFC">
+    <button type="button" data-l="menu" aria-pressed="true">Menú</button>
+    <button type="button" data-l="redes" aria-pressed="false">Redes sociales</button>
+    <button type="button" data-l="pago" aria-pressed="false">Pago por transferencia</button>
+  </div>
+  <p class="msg" id="matLigaMsg" style="margin-top:6px"></p>
   <label for="matN">¿Cuántas piezas?</label>
   <input id="matN" type="number" min="1" max="60" value="2">
   <label class="chk"><input type="checkbox" id="matDoble" checked>Doble cara (cada hoja sale dos veces: frente y vuelta)</label>
   <div class="matprev" id="matPrev"></div>
-  <label for="matLiga">Liga para grabar en la etiqueta NFC</label>
+  <label for="matLiga">Liga para grabar en la etiqueta NFC (la misma del QR)</label>
   <div class="matrow"><input id="matLiga" readonly><button class="btn gh sm" type="button" id="matCopiar">Copiar</button></div>
   <p class="msg" id="matMsg">Al imprimir: tamaño carta, márgenes "Ninguno" y escala 100%. Corta por las marquitas de las orillas.</p>
   <div class="dlgb">
@@ -339,37 +360,56 @@ $('lista').addEventListener('click',async e=>{
 
 /* ---------- Material para mesa: QR del menú + NFC, para acrílico ---------- */
 // Medidas en mm. Hoja carta (215.9 × 279.4). "land" = la hoja va acostada para que quepan más.
-const TAM={'7.5x10':{w:75,h:100,cols:3,rows:2,land:true},'10x15':{w:100,h:150,cols:2,rows:1,land:false},'13x18':{w:130,h:180,cols:2,rows:1,land:true},'15x21':{w:150,h:210,cols:1,rows:1,land:false}};
+const TAM={'tarjeta':{w:86,h:54,cols:2,rows:5,land:false,tj:true},'7.5x10':{w:75,h:100,cols:3,rows:2,land:true},'10x15':{w:100,h:150,cols:2,rows:1,land:false},'13x18':{w:130,h:180,cols:2,rows:1,land:true},'15x21':{w:150,h:210,cols:1,rows:1,land:false}};
 const NFC_SVG='<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="3" width="42" height="42" rx="11" stroke-width="2.6"/><path d="M15 19.5a6 6 0 0 1 0 9"/><path d="M20.5 15a12.5 12.5 0 0 1 0 18"/><path d="M26 10.5a19 19 0 0 1 0 27"/></svg>';
-let matN=null,matT=null;
-const ligaMenu=n=>`${SITIO}/${encodeURIComponent(n.slug)}/?ver=menu`;
-function piezaHtml(n,t,w,h){
-  const c=(t&&t.color)||'#e5197a',u=ligaMenu(n);
-  const q=qrcode(0,'M');q.addData(u);q.make();
+let matN=null,matT=null,matL='menu';
+// Lo que dice cada pieza según a dónde lleva el QR / NFC
+const LIGA={menu:{chico:'Checa nuestro',grande:'menú aquí',pie:'Escanea el código o acerca tu celular'},
+  redes:{chico:'Síguenos en',grande:'nuestras redes',pie:'Escanea el código o acerca tu celular'},
+  pago:{chico:'Paga por',grande:'transferencia',pie:'Escanea o acerca tu celular para copiar la cuenta'}};
+const ligaDe=(n,l)=>`${SITIO}/${encodeURIComponent(n.slug)}/?ver=${l||matL}`;
+const hayRedesT=t=>!!(t&&t.redes&&Object.values(t.redes).some(Boolean)),hayPagoT=t=>!!(t&&String(t.datos_transferencia||'').trim());
+function piezaHtml(n,t,w,h,tj){
+  const c=(t&&t.color)||'#e5197a',u=ligaDe(n),L=LIGA[matL];
+  const q=qrcode(0,'M');q.addData(u);q.make();const qr=q.createSvgTag({cellSize:4,margin:1,scalable:true,alt:''});
+  if(tj)return `<div class="pz tj" style="--w:${w}mm;--h:${h}mm;--em:${h/10}mm;--c:${esc(c)}"><i class="tban"></i>
+    <div class="pqr">${qr}</div>
+    <div class="tder"><div class="tcab">${t&&t.logo?`<img src="${esc(t.logo)}" alt="">`:''}<b>${esc(n.nombre)}</b></div>
+      <div class="ptit"><small>${L.chico}</small><b>${L.grande}</b></div>
+      <div class="pnfc">${NFC_SVG}<span>Acerca tu celular</span></div></div>
+  </div>`;
   return `<div class="pz" style="--w:${w}mm;--h:${h}mm;--em:${Math.min(w/10,h/14)}mm;--c:${esc(c)}">
     <div class="pcab">${t&&t.logo?`<img src="${esc(t.logo)}" alt="">`:''}<b>${esc(n.nombre)}</b></div>
-    <div class="ptit"><small>Checa nuestro</small><b>menú aquí</b></div>
-    <div class="pcue"><div class="pqr">${q.createSvgTag({cellSize:4,margin:1,scalable:true,alt:''})}</div>
+    <div class="ptit"><small>${L.chico}</small><b>${L.grande}</b></div>
+    <div class="pcue"><div class="pqr">${qr}</div>
       <div class="pnfc">${NFC_SVG}<span>Acerca tu celular</span></div></div>
-    <div class="ppie"><span>Escanea el código o acerca tu celular</span><b>tucomida.com.mx/${esc(n.slug)}</b></div>
+    <div class="ppie"><span>${L.pie}</span><b>tucomida.com.mx/${esc(n.slug)}</b></div>
   </div>`;
 }
 async function abrirMaterial(n){
-  matN=n;matT=null;$('matNeg').textContent=n.nombre;$('matLiga').value=ligaMenu(n);$('matMsg').className='msg';
+  matN=n;matT=null;matL='menu';$('matNeg').textContent=n.nombre;$('matMsg').className='msg';
   $('matPrev').innerHTML='<p class="msg">Cargando…</p>';$('dMat').showModal();
-  try{await qrLib();const r=await api(`/rest/v1/taquerias?select=logo,color&id=eq.${n.id}`);matT=(Array.isArray(r)?r[0]:r)||{}}catch(e){matT={}}
-  $('matN').value=TAM[$('matTam').value].cols*TAM[$('matTam').value].rows;matPrev();
+  try{await qrLib();const r=await api(`/rest/v1/taquerias?select=logo,color,redes,datos_transferencia&id=eq.${n.id}`);matT=(Array.isArray(r)?r[0]:r)||{}}catch(e){matT={}}
+  $('matN').value=TAM[$('matTam').value].cols*TAM[$('matTam').value].rows;matLigas();matPrev();
 }
+// Botoncitos de liga: redes y pago solo se pueden escoger si el negocio ya los tiene llenos
+function matLigas(){
+  const ok={menu:true,redes:hayRedesT(matT),pago:hayPagoT(matT)};if(!ok[matL])matL='menu';
+  $('matLigas').querySelectorAll('button').forEach(b=>{b.disabled=!ok[b.dataset.l];b.setAttribute('aria-pressed',b.dataset.l===matL)});
+  $('matLigaMsg').textContent=[!ok.redes&&'Este negocio todavía no tiene redes.',!ok.pago&&'Este negocio todavía no tiene datos de transferencia.'].filter(Boolean).join(' ');
+  $('matLiga').value=matN?ligaDe(matN):'';
+}
+$('matLigas').addEventListener('click',e=>{const b=e.target.closest('button[data-l]');if(!b||b.disabled)return;matL=b.dataset.l;matLigas();matPrev()});
 function matPrev(){
-  if(!matN||!window.qrcode)return;const T=TAM[$('matTam').value],k=Math.min(1,250/(T.h*3.78));   // vista previa de unos 250px de alto
-  $('matPrev').innerHTML=`<div style="width:${T.w*3.78*k}px;height:${T.h*3.78*k}px"><div style="transform:scale(${k});transform-origin:0 0;box-shadow:0 2px 10px #0002">${piezaHtml(matN,matT,T.w,T.h)}</div></div>`;
+  if(!matN||!window.qrcode)return;const T=TAM[$('matTam').value],k=Math.min(1,250/(T.h*3.78),400/(T.w*3.78));   // vista previa de unos 250px de alto
+  $('matPrev').innerHTML=`<div style="width:${T.w*3.78*k}px;height:${T.h*3.78*k}px"><div style="transform:scale(${k});transform-origin:0 0;box-shadow:0 2px 10px #0002">${piezaHtml(matN,matT,T.w,T.h,T.tj)}</div></div>`;
 }
 $('matTam').addEventListener('change',()=>{const T=TAM[$('matTam').value];$('matN').value=T.cols*T.rows;matPrev()});
 $('matCerrar').addEventListener('click',()=>$('dMat').close());
 $('matCopiar').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('matLiga').value);$('matMsg').className='msg ok';$('matMsg').textContent='Liga copiada ✓ Grábala en la etiqueta con la app NFC Tools.'}catch(e){$('matLiga').select()}});
 function hojaHtml(T,cuantas){
   const PW=T.land?279.4:215.9,PH=T.land?215.9:279.4,GW=T.cols*T.w,GH=T.rows*T.h,ox=(PW-GW)/2,oy=(PH-GH)/2;
-  const pz=piezaHtml(matN,matT,T.w,T.h),blanco=`<div style="width:${T.w}mm;height:${T.h}mm"></div>`;
+  const pz=piezaHtml(matN,matT,T.w,T.h,T.tj),blanco=`<div style="width:${T.w}mm;height:${T.h}mm"></div>`;
   let mk='';const L=Math.min(5,Math.max(2,Math.min(ox,oy)-1.5)),g=1.2;   // marquitas de corte afuera de las piezas
   for(let i=0;i<=T.cols;i++){const x=ox+i*T.w;mk+=`<i class="mk" style="left:${x-.1}mm;top:${oy-g-L}mm;width:.2mm;height:${L}mm"></i><i class="mk" style="left:${x-.1}mm;top:${oy+GH+g}mm;width:.2mm;height:${L}mm"></i>`}
   for(let j=0;j<=T.rows;j++){const y=oy+j*T.h;mk+=`<i class="mk" style="top:${y-.1}mm;left:${ox-g-L}mm;height:.2mm;width:${L}mm"></i><i class="mk" style="top:${y-.1}mm;left:${ox+GW+g}mm;height:.2mm;width:${L}mm"></i>`}
