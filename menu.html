@@ -474,11 +474,11 @@ if(REDES){
   const base=new URL(location.href);base.searchParams.delete('ver');const menuU=new URL(base);menuU.searchParams.set('ver','menu');
   const r=TAQ&&TAQ.redes||{},ls=RED_LISTA.filter(x=>r[x.k]).map(x=>({...x,u:redUrl(x.k,r[x.k])})).filter(x=>x.u);
   $('menu').innerHTML=`<div class="rds">
-    <a class="rd rd2 rd-menu" href="${esc(menuU.pathname+menuU.search)}"><span class="ic gico"><i>📋</i></span><span class="gtx"><b>Ver el menú</b><small>Precios y fotos</small></span></a>
-    <a class="rd rd2 rd-pedir" href="${esc(base.pathname+base.search)}"><span class="ic gico"><img src="${RAIZ}iconos/whatsapp.png" alt="" onload="this.parentNode.classList.add('ok')" onerror="if(!this.dataset.s){this.dataset.s=1;this.src='${RAIZ}iconos/whatsapp.svg'}else this.remove()"><i>🛵</i></span><span class="gtx"><b>Pedir por WhatsApp</b><small>Para llevar o a domicilio</small></span></a>
+    <a class="rd rd2 rsoc rd-menu" href="${esc(menuU.pathname+menuU.search)}"><span class="ic gico"><i>📋</i></span><span class="gtx"><b>Ver el menú</b></span></a>
+    <a class="rd rd2 rsoc rd-pedir" href="${esc(base.pathname+base.search)}"><span class="ic gico"><img src="${RAIZ}iconos/whatsapp.png" alt="" onload="this.parentNode.classList.add('ok')" onerror="if(!this.dataset.s){this.dataset.s=1;this.src='${RAIZ}iconos/whatsapp.svg'}else this.remove()"><i>🛵</i></span><span class="gtx"><b>Pedir por WhatsApp</b></span></a>
     ${ls.length?'<h2>Síguenos</h2>':''}
     ${ls.map(x=>{const ic=`<span class="ic${x.k==='google'?' gico':''}"><img src="${RAIZ}iconos/${x.k}.png" alt="" onload="this.parentNode.classList.add('ok')" onerror="if(!this.dataset.s){this.dataset.s=1;this.src='${RAIZ}iconos/${x.k}.svg'}else this.remove()"><i>${x.i}</i></span>`;
-      return x.k==='google'?`<a class="rd rd2 rd-google" href="${esc(x.u)}" target="_blank" rel="noopener">${ic}<span class="gtx"><b>${esc(x.n)}</b><small>¿Te gustó? Déjanos tu reseña ⭐</small></span></a>`
+      return x.k==='google'?`<a class="rd rd2 rsoc rd-google" href="${esc(x.u)}" target="_blank" rel="noopener">${ic}<span class="gtx"><b>Déjanos tu reseña</b></span></a>`
         :`<a class="rd rd2 rsoc rd-${x.k}" style="--c:${x.c}" href="${esc(x.u)}" target="_blank" rel="noopener">${ic.replace('class="ic"','class="ic gico"')}<span class="gtx"><b>${esc(x.n)}</b></span></a>`}).join('')}
   </div>`;
   document.title=(TAQ?TAQ.nombre+' · ':'')+'Redes';render();return;
