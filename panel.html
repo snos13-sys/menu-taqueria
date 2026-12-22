@@ -319,6 +319,7 @@ body.rol-emp [data-t=hist],body.rol-emp [data-t=menu],body.rol-emp [data-t=cuent
 .emp{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding:8px 0}
 .emp b{flex:1 1 160px}.emp small{color:var(--mut);display:block;font-weight:400}
 .emp button{background:none;border:0;color:var(--red);font:600 14px Inter,sans-serif;cursor:pointer;min-height:40px}
+.empBajaT{margin:14px 0 2px;font-size:15px}.emp.baja b{opacity:.6}.emp button[data-react]{color:var(--green)}
 .emp button[data-pw]{color:var(--blue,#2563eb)}
 
 /* Editor */
@@ -1563,21 +1564,30 @@ async function loadEmp(){
   if(!esDueno())return;
   try{
     const ms=await rest(`miembros?select=*&taqueria_id=eq.${taq.id}&order=creado`);empRows=ms;
-    $('empList').innerHTML=ms.length?ms.map(m=>`<div class="emp" data-id="${m.id}"><b>${esc(m.nombre||'—')}<small>${esc(m.email||'')}</small></b>
+    // "Dar de baja" no borra: el empleado ya no entra, pero queda abajo para reactivarlo con el mismo correo
+    const act=ms.filter(m=>m.activo!==false),baja=ms.filter(m=>m.activo===false);
+    $('empList').innerHTML=(act.length?act.map(m=>`<div class="emp" data-id="${m.id}"><b>${esc(m.nombre||'—')}<small>${esc(m.email||'')}</small></b>
       <label class="chk"><input type="checkbox" data-perm="puede_cobrar" ${m.puede_cobrar?'checked':''}>Cobrar</label>
       <label class="chk"><input type="checkbox" data-perm="puede_editar" ${m.puede_editar?'checked':''}>Editar</label>
       <label class="chk"><input type="checkbox" data-perm="puede_cancelar" ${m.puede_cancelar?'checked':''}>Cancelar</label>
-      <button type="button" data-pw>Contraseña</button><button type="button" data-quitar>Quitar</button></div>`).join(''):'<p class="msg" style="margin:0 0 8px">Todavía no tienes empleados.</p>';
+      <button type="button" data-pw>Contraseña</button><button type="button" data-quitar>Dar de baja</button></div>`).join(''):'<p class="msg" style="margin:0 0 8px">Todavía no tienes empleados activos.</p>')
+      +(baja.length?`<h4 class="empBajaT">Dados de baja</h4><p class="msg" style="margin:0 0 6px">Ya no pueden entrar. Si regresa alguno, reactívalo y entra con el mismo correo.</p>`+baja.map(m=>`<div class="emp baja" data-id="${m.id}"><b>${esc(m.nombre||'—')}<small>${esc(m.email||'')}</small></b>
+      <button type="button" data-pw>Contraseña</button><button type="button" data-react>Reactivar</button></div>`).join(''):'');
   }catch(err){$('empList').innerHTML=`<p class="msg err">${esc(err.message)}</p>`}
 }
 $('empList').addEventListener('change',async e=>{const c=e.target.closest('input[data-perm]');if(!c)return;const id=c.closest('[data-id]').dataset.id;
   try{await rest('miembros?id=eq.'+id,{method:'PATCH',body:JSON.stringify({[c.dataset.perm]:c.checked})})}catch(err){c.checked=!c.checked;$('mEmp').className='msg err';$('mEmp').textContent=err.message}});
 $('empList').addEventListener('click',async e=>{const pw=e.target.closest('button[data-pw]');if(pw){const m=empRows.find(x=>String(x.id)===pw.closest('[data-id]').dataset.id);if(m)cambiarPassEmp(m);return}
+  const ra=e.target.closest('button[data-react]');
+  if(ra){try{await rest('miembros?id=eq.'+ra.closest('[data-id]').dataset.id,{method:'PATCH',body:JSON.stringify({activo:true})});loadEmp();toast('Empleado reactivado')}catch(err){$('mEmp').className='msg err';$('mEmp').textContent=err.message}return}
   const b=e.target.closest('button[data-quitar]');if(!b)return;const row=b.closest('[data-id]');
-  if(!await confirmar('¿Quitar a este empleado?','Ya no podrá entrar al panel de tu taquería.','Sí, quitar',true))return;
-  try{await rest('miembros?id=eq.'+row.dataset.id,{method:'DELETE'});loadEmp()}catch(err){$('mEmp').className='msg err';$('mEmp').textContent=err.message}});
+  if(!await confirmar('¿Dar de baja a este empleado?','Ya no podrá entrar al panel de tu taquería. Queda en "Dados de baja" por si quieres reactivarlo después.','Sí, dar de baja',true))return;
+  try{await rest('miembros?id=eq.'+row.dataset.id,{method:'PATCH',body:JSON.stringify({activo:false})});loadEmp()}catch(err){$('mEmp').className='msg err';$('mEmp').textContent=err.message}});
 $('fEmp').addEventListener('submit',async e=>{
-  e.preventDefault();const m=$('mEmp'),email=$('eMail').value.trim().toLowerCase(),nombre=$('eNom').value.trim();m.className='msg';m.textContent='Creando…';$('bEmp').disabled=true;
+  e.preventDefault();const m=$('mEmp'),email=$('eMail').value.trim().toLowerCase(),nombre=$('eNom').value.trim();
+  const ya=empRows.find(x=>(x.email||'').toLowerCase()===email);
+  if(ya){m.className='msg err';m.textContent=ya.activo===false?'Ese correo es de '+(ya.nombre||'un empleado')+', que está dado de baja. Reactívalo abajo en "Dados de baja".':'Ese correo ya es de '+(ya.nombre||'un empleado')+' de tu taquería.';return}
+  m.className='msg';m.textContent='Creando…';$('bEmp').disabled=true;
   try{
     const r=await fetch(SB_URL+'/auth/v1/signup',{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({email,password:$('ePass').value,data:{nombre}})});
     const j=await r.json().catch(()=>({}));
