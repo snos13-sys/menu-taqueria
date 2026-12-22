@@ -365,6 +365,7 @@ body.rol-emp [data-t=hist],body.rol-emp [data-t=menu],body.rol-emp [data-t=cuent
 #tk .tki{font-size:1.15em;font-weight:700;line-height:1.25}
 #tk .tkp{font-weight:700;margin-top:2px}
 #tk .tklogo{display:block;margin:0 auto 2mm;max-width:70%;max-height:22mm;filter:grayscale(1) contrast(1.4)}
+#tk .tkqr svg{width:26mm;height:26mm;display:block;margin:1mm auto 0}
 </style>
 <style id="pageCss"></style>
 </head>
@@ -642,6 +643,8 @@ try{const c=localStorage.getItem('panelColor');if(localStorage.getItem('panelSes
       </div>
       <p class="msg">Cada renglón sale centrado; el primero del encabezado va en negritas. Si los dejas vacíos, sale el nombre de la taquería arriba y "¡Gracias!" abajo.</p>
       <label class="chk"><input type="checkbox" id="tLogoTk">Imprimir el logo arriba del ticket</label>
+      <label class="chk"><input type="checkbox" id="tQrTk">Imprimir al final del ticket el QR de tus redes</label>
+      <p class="msg" id="tQrTkMsg">Lleva a tu página de redes (la de Negocio → Redes). Sale con "Síguenos" arriba.</p>
       <p class="msg">El logo solo sale con la ventana de imprimir del navegador; en "Directo a RawBT" el ticket va como texto.</p>
      </div>
       <p class="savebar"><button class="btn" type="button" id="bTaq">Guardar cambios</button> <span class="saved" id="sTaq"></span></p>
@@ -817,7 +820,7 @@ async function start(){
     $('login').hidden=true;$('tabs').hidden=false;$('salir').hidden=false;$('bAbierto').hidden=false;drawAbierto();
     $('cEmail').textContent=ses.user?.email||'';
     $('titulo').textContent=t.nombre+(esDueno()?'':' · '+miNombre);
-    llenarCuenta(t);setTimeout(bleAuto,0);if(esDueno())avisoCuenta();
+    llenarCuenta(t);setTimeout(bleAuto,0);if(t.qr_ticket)qrLibLoad().catch(()=>{});if(esDueno())avisoCuenta();
     prods=await rest('productos?select=*&order=orden,id&taqueria_id=eq.'+t.id);
     await loadCats();await loadExtras();arrancado=true;if(esDueno()){drawCats();drawQr();drawExtras()}
     if(t.logo)new Image().src=t.logo;
@@ -855,7 +858,7 @@ function llenarCuenta(t){colorPanel(t.color);
   $('tAuto').checked=!!t.abre_auto;$('tAbre').value=(t.abre||'').slice(0,5);$('tCierra').value=(t.cierra||'').slice(0,5);drawDias(t.dias_descanso||[]);
   $('tDom').checked=t.acepta_domicilio!==false;$('tEnvio').value=t.costo_envio??'';$('tRepart').checked=!!t.envio_repartidor;
   $('tEf').checked=t.acepta_efectivo!==false;$('tTr').checked=!!t.acepta_transferencia;$('tDatos').value=t.datos_transferencia||'';$('tDatosBox').hidden=!$('tTr').checked;
-  $('tLogoTk').checked=!!t.logo_ticket;drawLogo();drawRedes();drawColores(t.color);drawPago();
+  $('tLogoTk').checked=!!t.logo_ticket;$('tQrTk').checked=!!t.qr_ticket;qrTkMsg();drawLogo();drawRedes();drawColores(t.color);drawPago();
   $('tTicket').value=String(t.ticket_mm||58);$('tImp').value=t.imp_modo==='rawbt'?'rawbt':'navegador';$('tAvance').value=String(avanceTk());$('tLetra').value=letraTk();$('tEnc').value=t.ticket_encabezado||'';$('tPie').value=t.ticket_pie||'';
   const url=ligaNeg(t.slug);$('link').href=url;$('link').textContent=url;
 }
@@ -1309,6 +1312,7 @@ function imprimirNavegador(p,kind){
       ${p.nota?`<div>Nota: ${esc(p.nota)}</div>`:''}${linea}${(taq.ticket_pie||'¡Gracias!').split('\n').map(x=>x.trim()).filter(Boolean).map(x=>`<div class="c">${esc(x)}</div>`).join('')}`;
   }
   if(kind!=='comanda'&&taq.logo_ticket&&taq.logo)h=`<img class="tklogo" src="${esc(taq.logo)}" alt="">`+h;
+  if(kind!=='comanda'&&qrTicketOn()&&window.qrcode){try{const q=qrcode(0,'M');q.addData(redesUrl());q.make();h+=`<div class="c" style="margin-top:3mm"><b>Síguenos</b></div><div class="c tkqr">${q.createSvgTag({cellSize:3,margin:1,scalable:true,alt:''})}</div>`}catch(e){}}
   const tk=$('tk');tk.style.width=mm+'mm';tk.style.fontSize=fs+'px';tk.innerHTML=h;
   // mide el ticket para que la hoja mida justo lo que ocupa (papel continuo)
   const listo=()=>{
@@ -1726,7 +1730,7 @@ $('bTaq').addEventListener('click',async()=>{
   if($('tAuto').checked&&(!$('tAbre').value||!$('tCierra').value)){$('sTaq').className='saved err';$('sTaq').textContent='Para abrir solo, pon la hora en que abres y en que cierras';return}
   $('sTaq').className='saved';$('sTaq').textContent='Guardando…';
   const env=$('tEnvio').value.replace(/[^\d.]/g,'');
-  try{[taq]=await rest('taquerias?id=eq.'+taq.id,{method:'PATCH',headers:REP,body:JSON.stringify({nombre:$('tNom').value.trim(),whatsapp:$('tWa').value.replace(/\D/g,'')||null,tacos_por_min:+$('tTpm').value.replace(/[^\d.]/g,'')||3,espera_base:parseInt($('tBase').value)||0,hora_corte:+$('tCorte').value,acepta_domicilio:$('tDom').checked,costo_envio:env?+env:null,acepta_efectivo:$('tEf').checked,acepta_transferencia:$('tTr').checked,datos_transferencia:$('tDatos').value.trim()||null,dias_descanso:[...document.querySelectorAll('#tDias button.on')].map(b=>+b.dataset.d),abre_auto:$('tAuto').checked,abre:$('tAbre').value||null,cierra:$('tCierra').value||null,ticket_mm:+$('tTicket').value,ticket_encabezado:$('tEnc').value.trim()||null,ticket_pie:$('tPie').value.trim()||null,...('logo_ticket' in taq?{logo_ticket:$('tLogoTk').checked}:{}),...('envio_repartidor' in taq?{envio_repartidor:$('tRepart').checked}:{}),...('imp_modo' in taq?{imp_modo:$('tImp').value}:{}),...('redes' in taq?{redes:leerRedes()}:{}),...('color' in taq?{color:$('tColor').querySelector('[aria-checked=true]')?.dataset.color||null}:{})})});await guardarTiempos();drawPago();colorPanel(taq.color);$('titulo').textContent=taq.nombre;$('sTaq').textContent='Guardado ✓'}
+  try{[taq]=await rest('taquerias?id=eq.'+taq.id,{method:'PATCH',headers:REP,body:JSON.stringify({nombre:$('tNom').value.trim(),whatsapp:$('tWa').value.replace(/\D/g,'')||null,tacos_por_min:+$('tTpm').value.replace(/[^\d.]/g,'')||3,espera_base:parseInt($('tBase').value)||0,hora_corte:+$('tCorte').value,acepta_domicilio:$('tDom').checked,costo_envio:env?+env:null,acepta_efectivo:$('tEf').checked,acepta_transferencia:$('tTr').checked,datos_transferencia:$('tDatos').value.trim()||null,dias_descanso:[...document.querySelectorAll('#tDias button.on')].map(b=>+b.dataset.d),abre_auto:$('tAuto').checked,abre:$('tAbre').value||null,cierra:$('tCierra').value||null,ticket_mm:+$('tTicket').value,ticket_encabezado:$('tEnc').value.trim()||null,ticket_pie:$('tPie').value.trim()||null,...('logo_ticket' in taq?{logo_ticket:$('tLogoTk').checked}:{}),...('qr_ticket' in taq?{qr_ticket:$('tQrTk').checked}:{}),...('envio_repartidor' in taq?{envio_repartidor:$('tRepart').checked}:{}),...('imp_modo' in taq?{imp_modo:$('tImp').value}:{}),...('redes' in taq?{redes:leerRedes()}:{}),...('color' in taq?{color:$('tColor').querySelector('[aria-checked=true]')?.dataset.color||null}:{})})});await guardarTiempos();drawPago();colorPanel(taq.color);$('titulo').textContent=taq.nombre;$('sTaq').textContent='Guardado ✓'}
   catch(err){$('sTaq').className='saved err';$('sTaq').textContent=err.message}
 });
 
@@ -1873,6 +1877,10 @@ function Esc(mm){
     ln(s='',w){wrap(s,w||cols).forEach(l=>{txt(l);b.push(0x0a)});return o},
     sep(){txt('-'.repeat(cols));b.push(0x0a);return o},
     fila(izq,der){der=String(der);const w=cols-der.length-1,ls=wrap(izq,w);ls.forEach((l,i)=>{txt(i===ls.length-1?l.padEnd(w,' ')+' '+der:l);b.push(0x0a)});return o},
+    // QR nativo de la impresora (GS ( k, modelo 2)
+    qr(txt,mod){const d=[...new TextEncoder().encode(txt)],L=d.length+3;
+      b.push(0x1d,0x28,0x6b,4,0,0x31,0x41,0x32,0, 0x1d,0x28,0x6b,3,0,0x31,0x43,mod||6, 0x1d,0x28,0x6b,3,0,0x31,0x45,0x31,
+        0x1d,0x28,0x6b,L&255,L>>8,0x31,0x50,0x30,...d, 0x1d,0x28,0x6b,3,0,0x31,0x51,0x30,0x0a);return o},
     fin(){const n=avanceTk();if(n)b.push(0x1b,0x64,n);b.push(0x1d,0x56,0x42,0x00);return o}, // avanza N renglones (para librar la cuchilla) y corta
     bytes:()=>Uint8Array.from(b)};
   return o.ini();
@@ -1923,6 +1931,7 @@ function escTicket(p){
     if(!pg.length){const ab=pagoRep(p).abajo;if(ab.length){e.ln('');e.neg(1);ab.forEach(x=>e.ln(x));e.neg(0)}}}
   if(p.nota)e.ln('Nota: '+p.nota);
   e.sep().al(1);(taq.ticket_pie||'¡Gracias!').split('\n').map(x=>x.trim()).filter(Boolean).forEach(x=>e.ln(x));
+  if(qrTicketOn())e.ln('').neg(1).ln('Síguenos').neg(0).qr(redesUrl(),(+taq.ticket_mm||58)>=80?7:5);
   return e.fin().bytes();
 }
 function escCorte(r,tit,desde,fin,prodsL){
@@ -2247,6 +2256,10 @@ function drawColores(sel){
 $('tColor').addEventListener('click',e=>{const b=e.target.closest('button[data-color]');if(!b)return;$('tColor').querySelectorAll('button').forEach(x=>x.setAttribute('aria-checked',x===b));$('sTaq').className='saved';$('sTaq').textContent='Dale "Guardar cambios" para aplicar'});
 const ligaNeg=(slug,ver)=>location.protocol==='file:'?new URL('./menu.html?t='+encodeURIComponent(slug)+(ver?'&ver='+ver:''),location.href).href:new URL('./'+encodeURIComponent(slug)+'/'+(ver?'?ver='+ver:''),location.href).href;
 const redesUrl=()=>ligaNeg(taq.slug,'redes');
+const hayRedes=()=>!!(taq&&taq.redes&&Object.values(taq.redes).some(Boolean));
+const qrTicketOn=()=>!!(taq&&taq.qr_ticket&&hayRedes());
+function qrTkMsg(){const m=$('tQrTkMsg');if(!m||!taq)return;
+  m.innerHTML=!('qr_ticket' in taq)?'<span style="color:var(--red)">Para usarlo, corre primero el SQL del QR del ticket en Supabase.</span>':!hayRedes()?'<span style="color:var(--red)">Primero agrega al menos una red en Negocio → Redes; sin redes no se imprime.</span>':'Lleva a tu página de redes. Sale con "Síguenos" arriba.'}
 function drawPago(){
   const d=(taq.datos_transferencia||'').trim();
   $('pagoPrev').textContent=d||'Todavía no pones tus datos. Dale "Editar datos de transferencia".';
