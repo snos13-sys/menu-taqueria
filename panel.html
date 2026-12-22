@@ -1443,12 +1443,16 @@ function imprimirNavegador(p,kind){
     const alto=Math.ceil(tk.offsetHeight*25.4/96)+4;
     Object.assign(tk.style,{display:'',position:'',left:'',top:''});
     $('pageCss').textContent=`@page{size:${mm}mm ${alto}mm;margin:0}`;
-    document.body.classList.add('imp-tk');window.print();
+    limpiarImp();$('pageCss').textContent=`@page{size:${mm}mm ${alto}mm;margin:0}`;document.body.classList.add('imp-tk');window.print();
   };
   const im=tk.querySelector('img');
   if(im&&!im.complete){let ya=false;const go=()=>{if(!ya){ya=true;listo()}};im.onload=go;im.onerror=()=>{im.remove();go()};setTimeout(go,3000)}else listo();
 }
-window.addEventListener('afterprint',()=>{document.body.classList.remove('imp-tk','imp-rep','imp-qr','imp-carta');[...document.body.classList].filter(c=>c.startsWith('carta-')).forEach(c=>document.body.classList.remove(c));$('pageCss').textContent=''});
+// Al terminar de imprimir se quitan las clases de impresión. En iPhone/iPad, Safari avisa "afterprint" antes de que
+// cierres la hoja de imprimir y la vista previa se rehace con la pantalla normal; ahí se limpia hasta que vuelves a tocar la página.
+const limpiarImp=()=>{document.body.classList.remove('imp-tk','imp-rep','imp-qr','imp-carta');[...document.body.classList].filter(c=>c.startsWith('carta-')).forEach(c=>document.body.classList.remove(c));$('pageCss').textContent=''};
+const esIOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+window.addEventListener('afterprint',()=>{if(!esIOS){limpiarImp();return}setTimeout(()=>document.addEventListener('pointerdown',limpiarImp,{once:true,capture:true}),300)});
 
 /* ---------- Tomar orden ---------- */
 let mesa='',cur={},curPq=[],ronda=[];
@@ -1695,7 +1699,7 @@ async function reporte(desde,hasta,tit){
     box.onclick=e=>{const v=e.target.closest('button[data-rv]');if(v){const d=$('rdet-'+v.dataset.rv);d.hidden=!d.hidden;v.textContent=d.hidden?'Ver pedido':'Ocultar';return}
       const tk=e.target.closest('button[data-tk]');if(tk){const p=rows.find(x=>x.id==tk.dataset.tk);if(p)imprimir(p,'ticket')}};
     $('repX').onclick=()=>{box.hidden=true};
-    $('repP').onclick=()=>{$('pageCss').textContent='@page{size:auto;margin:12mm}';document.body.classList.add('imp-rep');window.print()};
+    $('repP').onclick=()=>{limpiarImp();$('pageCss').textContent='@page{size:auto;margin:12mm}';document.body.classList.add('imp-rep');window.print()};
     if($('repT'))$('repT').onclick=()=>rawbt(escCorte(r,tit,desde,fin,prodsL));
   }catch(err){box.innerHTML=`<div class="wrap"><p class="err">${esc(err.message)}</p><button class="btn gh" type="button" onclick="this.closest('#rep').hidden=true">Volver</button></div>`}
 }
@@ -2435,7 +2439,7 @@ $('bQr').addEventListener('click',()=>imprimirQr(qrUrl(),'Escanea para ver nuest
 async function imprimirQr(u,texto){
   try{const svg=await qrSvg(u);
     $('qrp').innerHTML=(taq.logo?`<img src="${esc(taq.logo)}" alt="">`:'')+`<h1>${esc(taq.nombre)}</h1><p>${esc(texto)}</p><div class="q">${svg}</div><small>${esc(u)}</small>`;
-    const go=()=>{$('pageCss').textContent='@page{size:letter;margin:12mm}';document.body.classList.add('imp-qr');window.print()};
+    const go=()=>{limpiarImp();$('pageCss').textContent='@page{size:letter;margin:12mm}';document.body.classList.add('imp-qr');window.print()};
     const im=$('qrp').querySelector('img');if(im&&!im.complete){let ya=false;const f=()=>{if(!ya){ya=true;go()}};im.onload=f;im.onerror=()=>{im.remove();f()};setTimeout(f,3000)}else go();
   }catch(e){avisar('No se pudo hacer el QR',e.message)}
 }
@@ -2471,7 +2475,7 @@ async function imprimirCarta(){
       <div class="cf"><div>${qm}<b>Pide desde tu celular</b>Para llevar o a domicilio</div>${qr?`<div>${qr}<b>Síguenos</b>Y déjanos tu reseña</div>`:''}</div>`;
     const imgs=[...$('cartaP').querySelectorAll('img')];
     await Promise.race([Promise.all(imgs.map(im=>im.complete?0:new Promise(r=>{im.onload=r;im.onerror=()=>{im.remove();r()}}))),new Promise(r=>setTimeout(r,6000))]);
-    const est=$('cartaEst').value;$('cartaP').className=est?'est-'+est:'';
+    limpiarImp();const est=$('cartaEst').value;$('cartaP').className=est?'est-'+est:'';
     [...document.body.classList].filter(c=>c.startsWith('carta-')).forEach(c=>document.body.classList.remove(c));if(est)document.body.classList.add('carta-est','carta-'+est);
     document.body.style.setProperty('--ac',$('cartaP').style.getPropertyValue('--ac'));
     $('pageCss').textContent='@page{size:letter;margin:'+(est?'0':'10mm')+'}';document.body.classList.add('imp-carta');window.print();
