@@ -103,6 +103,7 @@ h2{font-size:24px;margin:8px 0 12px}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:16px}
 .stat{background:var(--ink);color:var(--bg);border-radius:16px;padding:14px}
 .stat b{display:block;font:800 30px Rubik,sans-serif}
+.stat .tipos{display:grid;gap:2px;margin-top:6px;font-size:14px}.stat .tipos span{display:flex;justify-content:space-between;gap:8px}.stat .tipos b{display:inline;font:800 17px Rubik,sans-serif}
 .tbl{overflow-x:auto}
 table{width:100%;border-collapse:collapse;font-size:15px}
 th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
@@ -1556,6 +1557,9 @@ function resumen(rows,desde,hasta){
   return {cobrado:cobrado-(rep?envios:0),efectivo:cobrado-tr-(rep?envEf:0),transferencia:tr-(rep?envTr:0),envios,envEf,rep,pedidos:cerr.length,cerr,canc,pg};
 }
 const envLbl=r=>r.rep?'Envíos (del repartidor, aparte)':'Envíos (ya incluidos)';
+// Pedidos cerrados por tipo: en mesa, para recoger y a domicilio (un solo cuadrito con tres renglones)
+const tipoPed=p=>p.origen==='mesa'?'mesa':p.tipo==='domicilio'?'dom':'rec';
+const statTipos=r=>{const c={mesa:0,rec:0,dom:0};r.cerr.forEach(p=>c[tipoPed(p)]++);return `<div class="stat">Por tipo<div class="tipos"><span>En mesa <b>${c.mesa}</b></span><span>Para recoger <b>${c.rec}</b></span><span>A domicilio <b>${c.dom}</b></span></div></div>`};
 const corteBody=(r,extra)=>({...extra,cobrado:r.cobrado,efectivo:r.efectivo,transferencia:r.transferencia,pedidos:r.pedidos,...('envio_repartidor' in taq?{envios:r.envios}:{})});
 const pedidosEntre=(desde,hasta)=>rest(`pedidos?select=*&taqueria_id=eq.${taq.id}&actualizado=gte.${encodeURIComponent(desde.toISOString())}${hasta?'&actualizado=lt.'+encodeURIComponent(hasta.toISOString()):''}&order=creado`);
 
@@ -1625,7 +1629,7 @@ async function loadHist(){
     const r=resumen(rows,ini,null);turnoRes=r;
     const tacos={};r.cerr.forEach(p=>(p.platos||[]).forEach(pl=>(pl.items||[]).forEach(x=>tacos[x.nombre]=(tacos[x.nombre]||0)+x.n)));
     const top=Object.entries(tacos).sort((a,b)=>b[1]-a[1])[0];
-    $('stats').innerHTML=[['Cobrado en el turno',money(r.cobrado)],['Pedidos cerrados',r.pedidos],['En efectivo',money(r.efectivo)],['Transferencia',money(r.transferencia)],...(r.envios?[[envLbl(r),money(r.envios)]]:[]),['Lo que más salió',top?`${esc(top[0])} (${top[1]})`:'—']].map(([a,b])=>`<div class="stat">${a}<b>${b}</b></div>`).join('');
+    $('stats').innerHTML=[['Cobrado en el turno',money(r.cobrado)],['Pedidos cerrados',r.pedidos],['En efectivo',money(r.efectivo)],['Transferencia',money(r.transferencia)],...(r.envios?[[envLbl(r),money(r.envios)]]:[]),['Lo que más salió',top?`${esc(top[0])} (${top[1]})`:'—']].map(([a,b])=>`<div class="stat">${a}<b>${b}</b></div>`).join('')+statTipos(r);
     histRows=rows;
     $('hist').innerHTML=rows.length?rows.map(p=>`<tr><td>${hora(p.creado)}</td><td>${p.numero?'#'+p.numero+' · ':''}${titulo(p)}${p.origen==='whatsapp'?' · WhatsApp':''}</td><td>${esc(p.pago||'—')}</td><td>${money(p.total)}</td><td>${ETQ[p.estado]||p.estado}</td><td><button type="button" class="ver" data-v="${p.id}">Ver pedido</button></td></tr>
       <tr class="det" id="det-${p.id}" hidden><td colspan="6">${detalle(p)}</td></tr>`).join(''):'<tr><td colspan="6" class="msg">Todavía no hay pedidos en este turno.</td></tr>';
@@ -1679,7 +1683,7 @@ async function reporte(desde,hasta,tit){
       <div class="rtop noprint"><button class="btn gh" type="button" id="repX">← Volver</button><button class="btn" type="button" id="repP">🖨 Imprimir o guardar PDF</button>${usarRawbt()?'<button class="btn alt" type="button" id="repT">🧾 Imprimir en ticket</button>':''}</div>
       <h2>${esc(taq.nombre)} · ${esc(tit)}</h2>
       <p class="rsub">Del ${esc(fmtF(desde))} al ${esc(fmtF(fin))}</p>
-      <div class="stats">${[['Cobrado',money(r.cobrado)],['Efectivo',money(r.efectivo)],['Transferencia',money(r.transferencia)],...(r.envios?[[envLbl(r),money(r.envios)]]:[]),['Pedidos cerrados',r.pedidos],['Cancelados',r.canc.length],['Ticket promedio',money(Math.round(prom))]].map(([a,b])=>`<div class="stat">${a}<b>${b}</b></div>`).join('')}</div>
+      <div class="stats">${[['Cobrado',money(r.cobrado)],['Efectivo',money(r.efectivo)],['Transferencia',money(r.transferencia)],...(r.envios?[[envLbl(r),money(r.envios)]]:[]),['Pedidos cerrados',r.pedidos],['Cancelados',r.canc.length],['Ticket promedio',money(Math.round(prom))]].map(([a,b])=>`<div class="stat">${a}<b>${b}</b></div>`).join('')}${statTipos(r)}</div>
       <div class="card"><h3 style="margin:0 0 8px">Piezas vendidas por categoría</h3>
         ${cats.length?cats.map(([c,n])=>`<div class="rbar"><span>${esc(c)}</span><i style="width:${Math.max(2,n/mx*100)}%"></i><span>${n}</span></div>`).join(''):'<p class="msg">Sin ventas en este periodo.</p>'}</div>
       <div class="card tbl"><h3 style="margin:0 0 8px">Por producto</h3><table><thead><tr><th>Producto</th><th>Categoría</th><th>Piezas</th><th>Importe</th></tr></thead><tbody>
@@ -2087,7 +2091,8 @@ function escCorte(r,tit,desde,fin,prodsL){
   e.al(1).neg(1).tam(0x01).ln(taq.nombre||'').tam(0).ln(tit).neg(0).ln('Del '+fmtF(desde)).ln('al '+fmtF(fin)).al(0).sep();
   e.neg(1).tam(0x01).fila('Cobrado',money(r.cobrado)).tam(0).neg(0).fila('Efectivo',money(r.efectivo)).fila('Transferencia',money(r.transferencia));
   if(r.envios)e.fila(r.rep?'Envíos (repartidor)':'Envíos (incluidos)',money(r.envios));
-  e.fila('Pedidos cerrados',String(r.pedidos)).fila('Cancelados',String(r.canc.length)).sep();
+  e.fila('Pedidos cerrados',String(r.pedidos)).fila('Cancelados',String(r.canc.length));
+  {const c={mesa:0,rec:0,dom:0};r.cerr.forEach(p=>c[tipoPed(p)]++);e.fila('  En mesa',String(c.mesa)).fila('  Para recoger',String(c.rec)).fila('  A domicilio',String(c.dom)).sep()}
   if(prodsL.length){e.neg(1).ln('Piezas vendidas').neg(0);prodsL.forEach(([k,v])=>e.fila(v.n+' '+k,money(v.imp)));e.sep()}
   e.al(1).ln('Impreso '+fechaTk());
   return e.fin().bytes();
