@@ -234,6 +234,9 @@ dialog::backdrop{background:rgba(20,10,20,.55)}
     <button type="button" data-l="libre" aria-pressed="false">Otra liga</button>
   </div>
   <p class="msg" id="matLigaMsg" style="margin-top:6px"></p>
+  <div id="matRes" hidden>
+    <label for="matUrlRes">Liga de reseñas (viene la del negocio; puedes poner otra)</label><input id="matUrlRes" type="url" placeholder="https://g.page/r/.../review" autocapitalize="off" spellcheck="false">
+  </div>
   <div id="matLibre" hidden>
     <label for="matUrl">Liga (la que tú quieras)</label><input id="matUrl" type="url" placeholder="https://..." autocapitalize="off" spellcheck="false">
     <div class="matrow" style="margin-top:0"><div style="flex:1"><label for="matTx1">Texto chico</label><input id="matTx1" value="Escanea" maxlength="30"></div>
@@ -415,7 +418,8 @@ const LIGA={menu:{chico:'Checa nuestro',grande:'menú aquí',pie:'Escanea el có
 const googleUrl=t=>{let v=String(t&&t.redes&&t.redes.google||'').trim();if(!v)return '';if(/^https?:\/\//i.test(v))return v;return /^[\w.-]+\.[a-z]{2,}\//i.test(v)?'https://'+v:''};
 // "Otra liga": la escribes tú; si no trae https:// se le pone
 const urlLibre=()=>{const v=$('matUrl').value.trim();return !v?'':/^[a-z][a-z0-9+.-]*:/i.test(v)?v:'https://'+v};
-const ligaDe=(n,l)=>(l||matL)==='libre'?urlLibre():(l||matL)==='resena'?googleUrl(matT):`${SITIO}/${encodeURIComponent(n.slug)}/?ver=${l||matL}`;
+const urlRes=()=>{const v=$('matUrlRes').value.trim();return !v?'':/^[a-z][a-z0-9+.-]*:/i.test(v)?v:'https://'+v};
+const ligaDe=(n,l)=>(l||matL)==='libre'?urlLibre():(l||matL)==='resena'?urlRes():`${SITIO}/${encodeURIComponent(n.slug)}/?ver=${l||matL}`;
 const ligaCorta=u=>u.replace(/^https?:\/\//i,'').replace(/^www\./i,'').replace(/\/$/,'');
 const hayRedesT=t=>!!(t&&t.redes&&Object.values(t.redes).some(Boolean)),hayPagoT=t=>!!(t&&String(t.datos_transferencia||'').trim());
 function piezaHtml(n,t,w,h,tj,guia,r,red){
@@ -441,15 +445,15 @@ async function abrirMaterial(n){
   matN=n;matT=null;matL='menu';matImg='';$('matImg').value='';$('matImgX').hidden=true;$('matNeg').textContent=n.nombre;$('matMsg').className='msg';$('matMsg').textContent='Al imprimir: tamaño carta, márgenes "Ninguno" y escala 100%. Corta por la línea gris de cada pieza.';
   $('matPrev').innerHTML='<p class="msg">Cargando…</p>';$('dMat').showModal();
   try{await qrLib();const r=await api(`/rest/v1/taquerias?select=logo,color,redes,datos_transferencia,whatsapp&id=eq.${n.id}`);matT=(Array.isArray(r)?r[0]:r)||{}}catch(e){matT={}}
-  $('matColor').value=(matT&&matT.color)||'#e5197a';
+  $('matColor').value=(matT&&matT.color)||'#e5197a';$('matUrlRes').value=googleUrl(matT);
   $('matN').value=TAM[$('matTam').value].cols*TAM[$('matTam').value].rows;$('matDoble').checked=!TAM[$('matTam').value].tj&&!TAM[$('matTam').value].red;matLigas();matPrev();
 }
 // Botoncitos de liga: redes y pago solo se pueden escoger si el negocio ya los tiene llenos
 function matLigas(){
-  const ok={menu:true,libre:true,resena:!!googleUrl(matT),redes:hayRedesT(matT),pago:hayPagoT(matT)};if(!ok[matL])matL='menu';
+  const ok={menu:true,libre:true,resena:true,redes:hayRedesT(matT),pago:hayPagoT(matT)};if(!ok[matL])matL='menu';
   $('matLigas').querySelectorAll('button').forEach(b=>{b.disabled=!ok[b.dataset.l];b.setAttribute('aria-pressed',b.dataset.l===matL)});
-  $('matLigaMsg').textContent=[!ok.redes&&'Este negocio todavía no tiene redes.',!ok.pago&&'Este negocio todavía no tiene datos de transferencia.',!ok.resena&&'Este negocio todavía no tiene su liga de reseñas de Google.'].filter(Boolean).join(' ');
-  $('matLiga').value=matN?ligaDe(matN):'';$('matLibre').hidden=matL!=='libre';
+  $('matLigaMsg').textContent=[!ok.redes&&'Este negocio todavía no tiene redes.',!ok.pago&&'Este negocio todavía no tiene datos de transferencia.'].filter(Boolean).join(' ');
+  $('matLiga').value=matN?ligaDe(matN):'';$('matLibre').hidden=matL!=='libre';$('matRes').hidden=matL!=='resena';
 }
 $('matLigas').addEventListener('click',e=>{const b=e.target.closest('button[data-l]');if(!b||b.disabled)return;matL=b.dataset.l;const T=dimRes(TAM[$('matTam').value]);$('matN').value=T.cols*T.rows;matLigas();matPrev()});
 function matPrev(){
@@ -461,14 +465,13 @@ $('matTam').addEventListener('change',()=>{const T=dimRes(TAM[$('matTam').value]
 $('matCerrar').addEventListener('click',()=>$('dMat').close());
 $('matCopiar').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('matLiga').value);$('matMsg').className='msg ok';$('matMsg').textContent='Liga copiada ✓ Grábala en la etiqueta con la app NFC Tools.'}catch(e){$('matLiga').select()}});
 
-// Tarjeta de reseña: frente (logo, imagen que subas, estrellas, "Califícanos en Google") y vuelta (QR, contacto, 3 pasos)
+// Tarjeta de reseña: frente (imagen que subas, estrellas, "Califícanos en Google") y vuelta (QR, contacto, 3 pasos)
 const esRes=()=>matL==='resena';
 const dimRes=T=>esRes()&&T.tj?{...T,w:52,h:84,cols:3,rows:3}:T;   // en reseña la tarjeta va parada
 const telFmt=v=>{const d=String(v||'').replace(/\D/g,'').slice(-10);return d.length===10?`${d.slice(0,3)} ${d.slice(3,6)} ${d.slice(6)}`:''};
 function resHtml(n,t,w,h,r,vuelta){
   const c=$('matColor').value||(t&&t.color)||'#e5197a',st=`--w:${w}mm;--h:${h}mm;--em:${Math.min(w/10,h/16)}mm;--c:${esc(c)};border-radius:${r||0}mm`;
   if(!vuelta)return `<div class="pz rs corte" style="${st}">
-    <div class="rlogo">${t&&t.logo?`<img src="${esc(t.logo)}" alt="">`:`<b>${esc(n.nombre)}</b>`}</div>
     <div class="rimg">${matImg?`<img src="${esc(matImg)}" alt="">`:'<div class="vacio">Tu imagen</div>'}</div>
     <div class="rest">★★★★★</div>
     <div class="rcal">Califícanos<b>en Google</b></div>
@@ -495,10 +498,11 @@ function hojaHtml(T,cuantas,vuelta){
 $('matImg').addEventListener('change',()=>{const f=$('matImg').files[0];if(!f)return;const r=new FileReader();r.onload=()=>{matImg=r.result;$('matImgX').hidden=false;matPrev()};r.readAsDataURL(f)});
 $('matImgX').addEventListener('click',()=>{matImg='';$('matImg').value='';$('matImgX').hidden=true;matPrev()});
 $('matColorN').addEventListener('click',()=>{$('matColor').value=(matT&&matT.color)||'#e5197a';matPrev()});
-['matUrl','matTx1','matTx2','matColor'].forEach(id=>$(id).addEventListener('input',()=>{$('matLiga').value=matN?ligaDe(matN):'';matPrev()}));
+['matUrl','matUrlRes','matTx1','matTx2','matColor'].forEach(id=>$(id).addEventListener('input',()=>{$('matLiga').value=matN?ligaDe(matN):'';matPrev()}));
 $('matImp').addEventListener('click',async()=>{
   if(!matN)return;
-  if(matL==='libre'&&!urlLibre()){$('matMsg').className='msg err';$('matMsg').textContent='Escribe la liga para el QR.';$('matUrl').focus();return}const T=dimRes(TAM[$('matTam').value]),por=T.cols*T.rows,n=Math.max(1,Math.min(60,parseInt($('matN').value)||por)),doble=$('matDoble').checked;
+  if(matL==='libre'&&!urlLibre()){$('matMsg').className='msg err';$('matMsg').textContent='Escribe la liga para el QR.';$('matUrl').focus();return}
+  if(matL==='resena'&&!urlRes()){$('matMsg').className='msg err';$('matMsg').textContent='Escribe la liga de reseñas para el QR.';$('matUrlRes').focus();return}const T=dimRes(TAM[$('matTam').value]),por=T.cols*T.rows,n=Math.max(1,Math.min(60,parseInt($('matN').value)||por)),doble=$('matDoble').checked;
   let h='';if(esRes()&&!T.red){for(let i=0;i<n;i+=por){const k=Math.min(por,n-i);h+=hojaHtml(T,k)+hojaHtml(T,k,true)}}   // reseña: frente y vuelta distintos, siempre los dos
   else for(let i=0;i<n;i+=por){const s=hojaHtml(T,Math.min(por,n-i));h+=s+(doble?s:'')}   // la vuelta es igual y va centrada: cae justo detrás
   $('mat').innerHTML=h;$('matPage').textContent=`@page{size:letter ${T.land?'landscape':'portrait'};margin:0}`;
