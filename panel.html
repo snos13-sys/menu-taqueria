@@ -261,6 +261,11 @@ img.thumb{border-style:solid}
    repeating-linear-gradient(90deg,#e5197a 0 34mm,#f57c00 34mm 68mm,#fbc02d 68mm 102mm,#1fa855 102mm 136mm,#1e6fd9 136mm 170mm,#8e24aa 170mm 204mm) 0 2mm/100% 13mm no-repeat,#fff}
  body.carta-elegante::before{background:#141414;box-shadow:inset 0 0 0 8mm #141414,inset 0 0 0 8.4mm #c9a227,inset 0 0 0 10mm #141414,inset 0 0 0 10.25mm #c9a227}
  body.carta-madera::before{background:repeating-linear-gradient(90deg,rgba(0,0,0,.07) 0 .4mm,transparent .4mm 7mm),repeating-linear-gradient(0deg,#6e4524 0 2.2mm,#744b2a 2.2mm 3.6mm,#68411f 3.6mm 6.5mm,#71482a 6.5mm 8mm),#6e4524}
+ body.carta-talavera::before{background:radial-gradient(circle,#1b3f8b 0 1.3mm,transparent 1.45mm) 0 0/9mm 9mm,radial-gradient(circle,#fff 0 .5mm,transparent .6mm) 0 0/9mm 9mm,radial-gradient(circle,#e8a317 0 .7mm,transparent .8mm) 4.5mm 4.5mm/9mm 9mm,repeating-linear-gradient(45deg,transparent 0 2.9mm,#1b3f8b 2.9mm 3.35mm),repeating-linear-gradient(-45deg,transparent 0 2.9mm,#1b3f8b 2.9mm 3.35mm),#f4f7fd}
+ body.carta-talavera::after{content:"";position:fixed;inset:12mm;z-index:-1;background:#fffdf8;border:1.6pt solid #1b3f8b;box-shadow:0 0 0 1.4mm #fffdf8,0 0 0 1.9mm #1b3f8b;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ body.carta-urbano::before{background:linear-gradient(rgba(255,255,255,.035) .3mm,transparent .3mm) 0 0/100% 6mm,radial-gradient(ellipse at 50% 0,color-mix(in srgb,var(--ac) 22%,transparent),transparent 60%),#0e0e13}
+ body.carta-cantina::before{background:radial-gradient(ellipse at 50% 45%,transparent 55%,rgba(110,70,25,.28)),radial-gradient(circle at 30% 20%,rgba(110,70,25,.07) 0 1px,transparent 1.5px) 0 0/6mm 6mm,#efe2c2}
+ body.carta-urbano{background:#0e0e13!important}body.carta-cantina{background:#efe2c2!important}
  body.carta-pizarron{background:#262a2e!important}body.carta-kraft{background:#d8c09a!important}body.carta-elegante{background:#141414!important}body.carta-madera{background:#6e4524!important}}
 /* Mexicano: papel picado arriba de cada hoja */
 #cartaP.est-mexicano{padding-top:30mm}
@@ -293,18 +298,45 @@ img.thumb{border-style:solid}
 #cartaP.est-madera .pq{background:rgba(0,0,0,.18);border-color:#ffd58a}
 #cartaP.est-madera .pdia{color:#ffd58a;border-color:#ffd58a}
 #cartaP.est-madera .cf{border-top-color:rgba(247,236,214,.35)}#cartaP.est-madera .cf b{color:var(--tx)}
-#cartaP.est-elegante .cf svg,#cartaP.est-madera .cf svg{background:#fff;padding:1.5mm;border-radius:2mm}
-/* Minimalista */
-#cartaP.est-minimal{padding:18mm 17mm}
-#cartaP.est-minimal .ch{border-bottom:none;text-align:left;padding-bottom:6mm}
-#cartaP.est-minimal .ch img{margin:0 0 3mm}
-#cartaP.est-minimal .ch h1{font:800 38pt/1 Rubik,sans-serif;letter-spacing:-1pt}
-#cartaP.est-minimal h2{font:700 10pt Inter,sans-serif;text-transform:uppercase;letter-spacing:2.5pt;color:#1d1320;border:none;margin-bottom:3mm}
-#cartaP.est-minimal h2:before{content:"";display:inline-block;width:6mm;height:2pt;background:var(--ac);vertical-align:middle;margin-right:2.5mm}
-#cartaP.est-minimal .pn i{border:none}#cartaP.est-minimal .pn b{font-weight:600}
-#cartaP.est-minimal .cols.dos{column-rule:none;column-gap:14mm}
-#cartaP.est-minimal .pq{background:none;border:none;border-left:2pt solid var(--ac);border-radius:0;padding:.5mm 0 .5mm 3mm}
-#cartaP.est-minimal .cf{border-top:none}
+/* Talavera: azul cobalto con orilla de azulejo */
+#cartaP.est-talavera{--az:#1b3f8b;padding:24mm 22mm;color:#1d2340}
+#cartaP.est-talavera .ch{border-bottom:none}
+#cartaP.est-talavera .ch h1{font:700 30pt/1.05 Georgia,serif;color:var(--az)}
+#cartaP.est-talavera .ch:after{content:"❖  ❖  ❖";display:block;color:#e8a317;font-size:9pt;letter-spacing:2pt;margin-top:2mm}
+#cartaP.est-talavera h2{font:700 14pt Georgia,serif;color:var(--az);text-align:center;border-bottom:1.2pt solid var(--az)}
+#cartaP.est-talavera .pn i{border-bottom-color:rgba(27,63,139,.4)}
+#cartaP.est-talavera .cols.dos{column-rule-color:rgba(27,63,139,.3)}
+#cartaP.est-talavera .pq{background:#eef3fc;border-color:var(--az)}
+#cartaP.est-talavera .pdia{color:var(--az);border-color:var(--az)}
+#cartaP.est-talavera .cf{border-top-color:rgba(27,63,139,.3)}
+/* Urbano: negro con letras tipo neón en el color del negocio */
+#cartaP.est-urbano{--ne:color-mix(in srgb,var(--ac) 55%,#fff);--tx:#f2f2f5;--mu:#a4a4b2;color:var(--tx)}
+#cartaP.est-urbano .ch{border-bottom:1pt solid var(--ne)}
+#cartaP.est-urbano .ch h1{color:#fff;text-transform:uppercase;letter-spacing:2pt;text-shadow:0 0 1.2mm var(--ac),0 0 3mm var(--ac),0 0 6mm var(--ac)}
+#cartaP.est-urbano .ch img{background:#fff;border-radius:3mm;padding:1.5mm}
+#cartaP.est-urbano .ch p,#cartaP.est-urbano .pd,#cartaP.est-urbano .cf div{color:var(--mu)}
+#cartaP.est-urbano h2{color:var(--ne);text-transform:uppercase;letter-spacing:1.5pt;text-shadow:0 0 2mm var(--ac);border-bottom-color:rgba(255,255,255,.15)}
+#cartaP.est-urbano .pn b{color:var(--ne)}
+#cartaP.est-urbano .pn i{border-bottom-color:rgba(255,255,255,.2)}
+#cartaP.est-urbano .cols.dos{column-rule-color:rgba(255,255,255,.12)}
+#cartaP.est-urbano .pq{background:rgba(255,255,255,.04);border-color:var(--ne);box-shadow:0 0 2mm color-mix(in srgb,var(--ac) 45%,transparent)}
+#cartaP.est-urbano .pdia{color:var(--ne);border-color:var(--ne)}
+#cartaP.est-urbano .cf{border-top-color:rgba(255,255,255,.15)}#cartaP.est-urbano .cf b{color:var(--ne)}
+/* Cantina vintage: papel viejito con letra de cartel */
+#cartaP.est-cantina{--tx:#3b2616;--mu:#6e5236;--rj:color-mix(in srgb,var(--ac) 70%,#3b2616);color:var(--tx);padding:16mm 15mm}
+#cartaP.est-cantina .ch{border-top:3pt double var(--tx);border-bottom:3pt double var(--tx);padding:3mm 0 4mm}
+#cartaP.est-cantina .ch h1{font:700 32pt/1 Georgia,'Times New Roman',serif;text-transform:uppercase;letter-spacing:3pt;color:var(--tx)}
+#cartaP.est-cantina .ch p,#cartaP.est-cantina .pd,#cartaP.est-cantina .cf div{color:var(--mu)}
+#cartaP.est-cantina h2{font:700 13pt Georgia,serif;text-transform:uppercase;letter-spacing:2pt;color:var(--rj);text-align:center;border-bottom:none}
+#cartaP.est-cantina h2:before{content:"★ "}#cartaP.est-cantina h2:after{content:" ★"}
+#cartaP.est-cantina .pn{font-family:Georgia,serif}
+#cartaP.est-cantina .pn b{font-family:Georgia,serif;color:var(--rj)}
+#cartaP.est-cantina .pn i{border-bottom-color:rgba(59,38,22,.45)}
+#cartaP.est-cantina .cols.dos{column-rule:1pt dashed rgba(59,38,22,.35)}
+#cartaP.est-cantina .pq{background:rgba(255,255,255,.3);border:1.2pt dashed var(--rj)}
+#cartaP.est-cantina .pdia{color:var(--rj);border-color:var(--rj)}
+#cartaP.est-cantina .cf{border-top:3pt double rgba(59,38,22,.6)}#cartaP.est-cantina .cf b{color:var(--tx)}
+#cartaP.est-urbano .cf svg,#cartaP.est-cantina .cf svg,#cartaP.est-elegante .cf svg,#cartaP.est-madera .cf svg{background:#fff;padding:1.5mm;border-radius:2mm}
 #cartaP.est-pizarron{--tx:#f4f0e6;--mu:#c9c3b6;--ln:rgba(255,255,255,.22);color:var(--tx)}
 #cartaP.est-pizarron .ch{border-bottom:2pt dashed color-mix(in srgb,var(--ac) 55%,#fff)}
 #cartaP.est-pizarron .ch img{background:#fff;border-radius:3mm;padding:1.5mm}
@@ -569,7 +601,7 @@ try{const c=localStorage.getItem('panelColor');if(localStorage.getItem('panelSes
       <div>
         <p class="msg" style="margin-top:0">El cliente escanea y ve tu menú con fotos y precios, sin poder pedir. Abajo le sale un botón para pedir para llevar por WhatsApp.</p>
         <p class="msg" style="overflow-wrap:anywhere"><a id="qrLink" href="#" target="_blank" rel="noopener"></a></p>
-        <p style="display:flex;gap:10px;flex-wrap:wrap;margin:0"><button class="btn" type="button" id="bQr">Imprimir QR</button><button class="btn alt" type="button" id="bCarta">Imprimir carta</button><select id="cartaEst" aria-label="Diseño de la carta" style="width:auto;min-height:44px"><option value="">Diseño: Clásica</option><option value="pizarron">Diseño: Pizarrón</option><option value="kraft">Diseño: Papel kraft</option><option value="marco">Diseño: Marco de color</option><option value="mexicano">Diseño: Mexicano (papel picado)</option><option value="elegante">Diseño: Elegante (negro y dorado)</option><option value="madera">Diseño: Madera rústica</option><option value="minimal">Diseño: Minimalista</option></select><a class="lnkb" id="qrVer" href="#" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;text-decoration:none">Ver el menú</a></p>
+        <p style="display:flex;gap:10px;flex-wrap:wrap;margin:0"><button class="btn" type="button" id="bQr">Imprimir QR</button><button class="btn alt" type="button" id="bCarta">Imprimir carta</button><select id="cartaEst" aria-label="Diseño de la carta" style="width:auto;min-height:44px"><option value="">Diseño: Clásica</option><option value="pizarron">Diseño: Pizarrón</option><option value="kraft">Diseño: Papel kraft</option><option value="marco">Diseño: Marco de color</option><option value="mexicano">Diseño: Mexicano (papel picado)</option><option value="elegante">Diseño: Elegante (negro y dorado)</option><option value="madera">Diseño: Madera rústica</option><option value="talavera">Diseño: Talavera</option><option value="urbano">Diseño: Urbano (neón)</option><option value="cantina">Diseño: Cantina vintage</option></select><a class="lnkb" id="qrVer" href="#" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;text-decoration:none">Ver el menú</a></p>
       </div>
     </div>
 
