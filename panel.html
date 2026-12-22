@@ -962,7 +962,8 @@ const nombreMesa=m=>isNaN(+m)?m:'Mesa '+m;
 function titulo(p){return p.origen==='mesa'?esc(nombreMesa(p.mesa)):esc(p.cliente||'WhatsApp')}
 const numTxt=p=>p.numero?`<span class="num">#${p.numero}</span>`:'';
 function subt(p){if(p.origen==='mesa')return 'Mesa';const s=['WhatsApp',p.tipo==='domicilio'?'A domicilio':'Para recoger'];if(p.pago)s.push(p.pago+(p.paga_con?' con '+money(p.paga_con):''));return esc(s.join(' · '))}
-const editable=p=>puedeEditar&&!(+p.pagado>0)&&['confirmar','pago','nuevo','plancha'].includes(p.estado);
+// el dueño puede editar cualquier pedido en curso (aunque ya esté pagado, con motivo); los empleados con permiso, solo los que no tienen pago
+const editable=p=>esDueno()?['confirmar','pago','nuevo','plancha','listo'].includes(p.estado):puedeEditar&&!(+p.pagado>0)&&['confirmar','pago','nuevo','plancha'].includes(p.estado);
 function totLinea(p){return `<div class="tot"><span>Total</span><span>${money(p.total)}${+p.envio>0?'':p.tipo==='domicilio'?' + envío':''}</span></div>${+p.envio>0?`<div class="sub">Incluye envío ${money(p.envio)}</div>`:''}
     ${+p.pagado>0?`<div class="sub">Ya pagó ${money(p.pagado)} · <b class="${p.total-p.pagado>0?'err':'ok'}">${p.total-p.pagado>0?'falta '+money(p.total-p.pagado):'pagado completo'}</b></div>`:''}`}
 const yaPagado=p=>+p.total>0&&(+p.pagado||0)>=+p.total;
@@ -1036,7 +1037,10 @@ $('curso').addEventListener('click',async e=>{
     await setEstado(id,{estado:'nuevo',pago:'transferencia',pagado:+p.total,pagos});await poll();return}
   if(a==='cancelar'){
     const pls=p.platos||[],hay=pls.some(x=>x.hecho)||+p.pagado>0;
-    const mot=await pedirMotivo(hay?'¿Cancelar lo que falta de este pedido?':'¿Cancelar este pedido?',hay?'Se quitan los platos que no se han entregado. Lo entregado y lo pagado se queda.':'El pedido se va al historial como cancelado.',hay?'Sí, cancelar lo nuevo':'Sí, cancelar');
+    const entr=pls.some(x=>x.hecho);
+    const mot=await pedirMotivo(entr?'¿Cancelar lo que falta de este pedido?':'¿Cancelar este pedido?',
+      entr?'Se quitan los platos que no se han entregado. Lo entregado y lo pagado se queda.':+p.pagado>0?`Ya está pagado: se va al historial como cancelado y queda registrada la devolución de ${money(+p.pagado)} en el corte.`:'El pedido se va al historial como cancelado.',
+      entr?'Sí, cancelar lo nuevo':'Sí, cancelar');
     if(!mot)return;
     const now=new Date().toISOString(),firma=`${mot} · canceló ${quien()}`;
     if(hay){const keep=pls.filter(x=>x.hecho),tot=keep.reduce((t,pl)=>t+sum(pl.items||[]),0)+(+p.envio||0);
@@ -1174,9 +1178,9 @@ $('pqSi').addEventListener('click',()=>{
   const fijos=agrupa(piezas.filter(x=>x.fijo));
   $('pqDlg').close();pqCb&&pqCb(itemPq(pqAct.pr,sel,1,fijos))});
 function abrirEditor(p,modo){
-  ed={p,modo,platos:JSON.parse(JSON.stringify(p.platos||[]))};
+  ed={p,modo,pagado:modo==='abierto'&&+p.pagado>0,platos:JSON.parse(JSON.stringify(p.platos||[]))};
   $('edT').textContent=`Editar ${p.numero?'#'+p.numero+' · ':''}${p.origen==='mesa'?nombreMesa(p.mesa):(p.cliente||'pedido')}`;
-  $('edMotBox').hidden=modo!=='cerrado';$('edMot').value='';$('edMsg').textContent='';$('edMsg').className='msg';
+  $('edMotBox').hidden=!(modo==='cerrado'||ed.pagado);$('edMot').value='';$('edMsg').textContent='';$('edMsg').className='msg';
   // agrupado por categoría, en el orden que el dueño les dio en Menú → Categorías
   const dispE=prods.filter(x=>x.disponible&&(!esPq(x)||pqHoy(x))),csE=[...new Set([...catNombres(),...dispE.map(x=>x.categoria)])].filter(c=>dispE.some(x=>x.categoria===c));
   $('edProd').innerHTML=csE.map(c=>`<optgroup label="${esc(c||'Otros')}">${dispE.filter(x=>x.categoria===c).map(x=>`<option value="${x.id}">${esc(x.nombre)} · ${money(x.precio)}</option>`).join('')}</optgroup>`).join('');
@@ -1227,7 +1231,12 @@ $('edSi').addEventListener('click',async()=>{
   if(!platos.length){$('edMsg').className='msg err';$('edMsg').textContent='El pedido quedaría vacío. Si ya no quiere nada, mejor cancélalo.';return}
   const p=ed.p,total=platos.reduce((t,pl)=>t+sum(pl.items),0)+(+p.envio||0),now=new Date().toISOString();
   let d={platos,total};
-  if(ed.modo==='abierto'&&total!==+p.total)d.cambios=[...(p.cambios||[]),{hora:now,por:quien(),motivo:'Editó el pedido en curso',antes:+p.total,despues:total}];
+  if(ed.pagado){   // pedido en curso que ya tiene pago: motivo obligatorio y, si baja, devolución
+    const mot=$('edMot').value.trim();if(!mot){$('edMsg').className='msg err';$('edMsg').textContent='Escribe el motivo del cambio.';return}
+    const dif=total-(+p.pagado||0);d.cambios=[...(p.cambios||[]),{hora:now,por:quien(),motivo:mot,antes:+p.total,despues:total}];
+    if(dif<0){d.pagos=[...(p.pagos||[]),{monto:dif,pago:'devolución',recibio:null,hora:now,por:quien()}];d.pagado=total}
+  }
+  else if(ed.modo==='abierto'&&total!==+p.total)d.cambios=[...(p.cambios||[]),{hora:now,por:quien(),motivo:'Editó el pedido en curso',antes:+p.total,despues:total}];
   if(ed.modo==='cerrado'){
     const mot=$('edMot').value.trim();if(!mot){$('edMsg').className='msg err';$('edMsg').textContent='Escribe el motivo del cambio.';return}
     const pagado=+p.pagado||0,dif=total-pagado,pagos=[...(p.pagos||[])];
@@ -1235,9 +1244,12 @@ $('edSi').addEventListener('click',async()=>{
     if(dif<0){pagos.push({monto:dif,pago:'devolución',recibio:null,hora:now,por:quien()});d.pagos=pagos;d.pagado=total}
     if(dif>0)d.estado='listo';
   }
+  // si estaba lista y se le agregó algo, regresa a cocina para que lo preparen
+  if(ed.modo==='abierto'&&p.estado==='listo'&&platos.some(pl=>!pl.hecho))d.estado='nuevo';
   $('edSi').disabled=true;
   const ok=await setEstado(p.id,d);$('edSi').disabled=false;
   if(ok){$('edDlg').close();await poll();if(tab==='hist')loadHist();
+    if(ed.pagado){const dif=total-(+p.pagado||0);if(dif>0)avisar('Falta cobrar '+money(dif),'Ya había pagado '+money(+p.pagado)+'. La diferencia se cobra al entregar.');if(dif<0)avisar('Devuelve '+money(-dif)+' al cliente','Quedó registrada la devolución en el corte.')}
     if(ed.modo==='cerrado'){const dif=total-(+p.pagado||0);if(dif>0)avisar('Falta cobrar '+money(dif),'El pedido regresó a "Por cobrar" para cobrar la diferencia.');if(dif<0)avisar('Devuelve '+money(-dif)+' al cliente','Quedó registrada la devolución en el corte.')}}
 });
 
