@@ -1436,22 +1436,26 @@ function imprimirNavegador(p,kind){
 // cierres la hoja de imprimir y la vista previa se rehace con la pantalla normal; ahí se limpia hasta que vuelves a tocar la página.
 // Fondo de la carta para imprimir. Va en el <html> con mosaicos de 279.4 mm (alto de la hoja carta, márgenes en 0),
 // para que cada hoja lleve su fondo y su marco completos en cualquier navegador.
-function fondoCarta(est,ac){
-  const W=215.9,H=279.4,P=`0 0/100% ${H}mm repeat-y`;
+// En iPhone (Safari o Chrome, mismo motor) la hoja no mide exacto 279.4 mm al imprimir: los marcos por hoja se recorrerían.
+// Ahí el marco va como líneas a los lados de arriba a abajo, y los degradados abarcan todo el documento.
+const esIPhone=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+function fondoCarta(est,ac,ios=esIPhone){
+  const W=215.9,H=279.4,P=ios?'0 0/100% 100% no-repeat':`0 0/100% ${H}mm repeat-y`;
+  const lados=lin=>lin.map(([d,g,c])=>`linear-gradient(90deg,transparent ${d}mm,${c} ${d}mm ${d+g}mm,transparent ${d+g}mm),linear-gradient(270deg,transparent ${d}mm,${c} ${d}mm ${d+g}mm,transparent ${d+g}mm)`).join(',');
   const svg=(w,h,inner)=>`url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}mm" height="${h}mm" viewBox="0 0 ${w} ${h}">${inner}</svg>`)}") 0 0/${w}mm ${h}mm`;
   const marco=(lin)=>svg(W,H,lin.map(([d,g,c])=>`<rect x="${d+g/2}" y="${d+g/2}" width="${W-2*d-g}" height="${H-2*d-g}" fill="none" stroke="${c}" stroke-width="${g}"/>`).join(''))+' repeat-y';
   const F={
     pizarron:`radial-gradient(ellipse at 20% 15%,rgba(255,255,255,.08),transparent 55%) ${P},radial-gradient(ellipse at 80% 85%,rgba(255,255,255,.05),transparent 50%) ${P},#262a2e`,
     kraft:`radial-gradient(circle at 12% 18%,rgba(90,60,30,.10) 0 1px,transparent 1.5px) 0 0/7mm 7mm,radial-gradient(circle at 60% 70%,rgba(90,60,30,.08) 0 1px,transparent 1.5px) 0 0/5mm 5mm,#d8c09a`,
-    marco:`${marco([[0,6,ac],[8.5,.7,ac]])},#fff`,
+    marco:`${ios?lados([[0,6,ac],[8.5,.7,ac]]):marco([[0,6,ac],[8.5,.7,ac]])},#fff`,
     mexicano:(()=>{const cs=['#e5197a','#f57c00','#fbc02d','#1fa855','#1e6fd9','#8e24aa'];let g=`<rect x="0" y="1.3" width="204" height=".25" fill="#5a4a3a"/>`;
       cs.forEach((c,k)=>g+=`<rect x="${k*34}" y="2" width="34" height="15" fill="${c}"/>`);
       for(let x=0;x<204;x+=6)g+=`<path d="M${x} 17.2 L${x+3} 13 L${x+6} 17.2 Z" fill="#fff"/>`;
       for(let x=3.4;x<204;x+=6.8)g+=`<circle cx="${x}" cy="7.5" r="1" fill="#fff"/>`;
-      return `${svg(204,H,g)} repeat,#fff`})(),
-    elegante:`${marco([[8,.4,'#c9a227'],[10,.25,'#c9a227']])},#141414`,
+      return `${svg(204,H,g)} ${ios?'repeat-x':'repeat'},#fff`})(),
+    elegante:`${ios?lados([[8,.4,'#c9a227'],[10,.25,'#c9a227']]):marco([[8,.4,'#c9a227'],[10,.25,'#c9a227']])},#141414`,
     madera:`repeating-linear-gradient(90deg,rgba(0,0,0,.07) 0 .4mm,transparent .4mm 7mm),repeating-linear-gradient(0deg,#6e4524 0 2.2mm,#744b2a 2.2mm 3.6mm,#68411f 3.6mm 6.5mm,#71482a 6.5mm 8mm),#6e4524`,
-    talavera:`${svg(W,H,`<rect x="10.35" y="10.35" width="${W-20.7}" height="${H-20.7}" fill="#fffdf8" stroke="#1b3f8b" stroke-width=".5"/><rect x="12.28" y="12.28" width="${W-24.56}" height="${H-24.56}" fill="none" stroke="#1b3f8b" stroke-width=".56"/>`)} repeat-y,radial-gradient(circle,#1b3f8b 0 1.3mm,transparent 1.45mm) 0 0/9mm 9mm,radial-gradient(circle,#fff 0 .5mm,transparent .6mm) 0 0/9mm 9mm,radial-gradient(circle,#e8a317 0 .7mm,transparent .8mm) 4.5mm 4.5mm/9mm 9mm,repeating-linear-gradient(45deg,transparent 0 2.9mm,#1b3f8b 2.9mm 3.35mm),repeating-linear-gradient(-45deg,transparent 0 2.9mm,#1b3f8b 2.9mm 3.35mm),#f4f7fd`,
+    talavera:`${ios?lados([[10.1,.5,'#1b3f8b'],[12,.56,'#1b3f8b']])+',linear-gradient(90deg,transparent 10.1mm,#fffdf8 10.1mm calc(100% - 10.1mm),transparent calc(100% - 10.1mm))':svg(W,H,`<rect x="10.35" y="10.35" width="${W-20.7}" height="${H-20.7}" fill="#fffdf8" stroke="#1b3f8b" stroke-width=".5"/><rect x="12.28" y="12.28" width="${W-24.56}" height="${H-24.56}" fill="none" stroke="#1b3f8b" stroke-width=".56"/>`)} repeat-y,radial-gradient(circle,#1b3f8b 0 1.3mm,transparent 1.45mm) 0 0/9mm 9mm,radial-gradient(circle,#fff 0 .5mm,transparent .6mm) 0 0/9mm 9mm,radial-gradient(circle,#e8a317 0 .7mm,transparent .8mm) 4.5mm 4.5mm/9mm 9mm,repeating-linear-gradient(45deg,transparent 0 2.9mm,#1b3f8b 2.9mm 3.35mm),repeating-linear-gradient(-45deg,transparent 0 2.9mm,#1b3f8b 2.9mm 3.35mm),#f4f7fd`,
     urbano:`linear-gradient(rgba(255,255,255,.035) .3mm,transparent .3mm) 0 0/100% 6mm,radial-gradient(ellipse at 50% 0,color-mix(in srgb,${ac} 22%,transparent),transparent 60%) ${P},#0e0e13`,
     cantina:`radial-gradient(ellipse at 50% 45%,transparent 55%,rgba(110,70,25,.28)) ${P},radial-gradient(circle at 30% 20%,rgba(110,70,25,.07) 0 1px,transparent 1.5px) 0 0/6mm 6mm,#efe2c2`};
   return F[est]?`@media print{html{background:${F[est]}!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}body,body.imp-carta{background:transparent!important}}`:'';
