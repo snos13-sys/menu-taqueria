@@ -832,7 +832,7 @@ try{const c=localStorage.getItem('panelColor');if(localStorage.getItem('panelSes
   <div id="edBody"></div>
   <div class="edadd">
     <div><label for="edProd">Agregar producto</label><select id="edProd"></select></div>
-    <div><label for="edPlato">¿A qué plato?</label><select id="edPlato"></select><small class="msg" id="edImpNota" hidden style="margin-top:4px">Los platos que ya están en cocina no se tocan: lo que agregues va en un plato nuevo y sale su comanda.</small></div>
+    <div><label for="edPlato">¿A qué plato?</label><select id="edPlato"></select></div>
     <button type="button" class="btn alt" id="edAdd">Agregar</button>
   </div>
   <div id="edMotBox"><label for="edMot">Motivo del cambio (obligatorio, queda registrado)</label><input id="edMot" placeholder="Ej. el cliente regresó 2 tacos"></div>
@@ -1343,7 +1343,6 @@ function drawEditor(){
     ${(pl.items||[]).map((x,j)=>`<div class="edit ${x.n?'':'cero'}"><span>${esc(x.nombre)} · ${money(x.precio)}${x.paq?`<small class="subpq">${esc(subPq(x))}</small>`:''}</span>${ok?`<span class="qty"><button type="button" data-k="${k}" data-j="${j}" data-d="-1" aria-label="Quitar uno" ${x.n?'':'disabled'}>−</button><span>${x.n}</span><button type="button" data-k="${k}" data-j="${j}" data-d="1"${pl._imp?' hidden':''} aria-label="Agregar uno">+</button></span>`:`<b>${x.n}</b>`}</div>`).join('')}${(pl.items||[]).some(x=>x.n)?'':'<p class="msg" style="margin:0">Plato vacío, se quita al guardar.</p>'}
   </div>`}).join('');
   $('edPlato').innerHTML=ed.platos.map((pl,k)=>edEditable(pl)&&!pl._imp?`<option value="${k}">Plato ${k+1}</option>`:'').join('')+'<option value="nuevo">Plato nuevo</option>';
-  $('edImpNota').hidden=!ed.platos.some(pl=>pl._imp&&!pl.hecho);
   $('edTot').textContent=money(edTotal());
 }
 const edTotal=()=>ed.platos.reduce((t,pl)=>t+sum(pl.items||[]),0)+(+ed.p.envio||0);
