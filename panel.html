@@ -248,13 +248,63 @@ img.thumb{border-style:solid}
 #cartaP .cf svg{width:26mm;height:26mm;display:block;margin:0 auto 1mm}
 #cartaP .cf b{display:block;color:#1d1320;font:800 11pt Rubik,sans-serif}
 /* Diseños de la carta: todos toman el color del negocio (--ac) */
-#cartaP.est-pizarron,#cartaP.est-kraft,#cartaP.est-marco{box-sizing:border-box;padding:13mm;-webkit-box-decoration-break:clone;box-decoration-break:clone;background:transparent!important}
+#cartaP[class*=est-]{box-sizing:border-box;padding:13mm;-webkit-box-decoration-break:clone;box-decoration-break:clone;background:transparent!important}
 /* el fondo va en una capa fija: al imprimir se repite en cada hoja y la cubre completa */
 @media print{body.carta-est::before{content:"";position:fixed;inset:0;z-index:-1;-webkit-print-color-adjust:exact;print-color-adjust:exact}
  body.carta-pizarron::before{background:radial-gradient(ellipse at 20% 15%,rgba(255,255,255,.08),transparent 55%),radial-gradient(ellipse at 80% 85%,rgba(255,255,255,.05),transparent 50%),#262a2e}
  body.carta-kraft::before{background:radial-gradient(circle at 12% 18%,rgba(90,60,30,.10) 0 1px,transparent 1.5px) 0 0/7mm 7mm,radial-gradient(circle at 60% 70%,rgba(90,60,30,.08) 0 1px,transparent 1.5px) 0 0/5mm 5mm,#d8c09a}
  body.carta-marco::before{background:#fff;border:6mm solid var(--ac);box-shadow:inset 0 0 0 2.5mm #fff,inset 0 0 0 3.2mm var(--ac)}
- body.carta-pizarron{background:#262a2e!important}body.carta-kraft{background:#d8c09a!important}}
+ body.carta-mexicano::before{background:
+   radial-gradient(circle,#fff 0 .9mm,transparent 1.1mm) 0 5mm/7mm 7mm repeat-x,
+   linear-gradient(135deg,#fff 50%,transparent 50%) 0 12mm/6mm 6mm repeat-x,linear-gradient(225deg,#fff 50%,transparent 50%) 0 12mm/6mm 6mm repeat-x,
+   linear-gradient(#5a4a3a,#5a4a3a) 0 1.5mm/100% .6pt no-repeat,
+   repeating-linear-gradient(90deg,#e5197a 0 34mm,#f57c00 34mm 68mm,#fbc02d 68mm 102mm,#1fa855 102mm 136mm,#1e6fd9 136mm 170mm,#8e24aa 170mm 204mm) 0 2mm/100% 13mm no-repeat,#fff}
+ body.carta-elegante::before{background:#141414;box-shadow:inset 0 0 0 8mm #141414,inset 0 0 0 8.4mm #c9a227,inset 0 0 0 10mm #141414,inset 0 0 0 10.25mm #c9a227}
+ body.carta-madera::before{background:repeating-linear-gradient(90deg,rgba(0,0,0,.07) 0 .4mm,transparent .4mm 7mm),repeating-linear-gradient(0deg,#6e4524 0 2.2mm,#744b2a 2.2mm 3.6mm,#68411f 3.6mm 6.5mm,#71482a 6.5mm 8mm),#6e4524}
+ body.carta-pizarron{background:#262a2e!important}body.carta-kraft{background:#d8c09a!important}body.carta-elegante{background:#141414!important}body.carta-madera{background:#6e4524!important}}
+/* Mexicano: papel picado arriba de cada hoja */
+#cartaP.est-mexicano{padding-top:30mm}
+#cartaP.est-mexicano .ch{border-bottom:2pt solid var(--ac)}
+#cartaP.est-mexicano .ch h1{color:var(--ac)}
+#cartaP.est-mexicano h2{color:#fff;background:var(--ac);border:none;padding:1mm 3mm;border-radius:6mm;display:inline-block}
+/* Elegante: negro con dorado */
+#cartaP.est-elegante{--tx:#f1ead8;--mu:#b9ad92;--go:#c9a227;color:var(--tx);padding:20mm 19mm}
+#cartaP.est-elegante .ch{border-bottom:none}
+#cartaP.est-elegante .ch h1{font:400 30pt/1.05 Georgia,'Times New Roman',serif;color:var(--go);letter-spacing:1.5pt;text-transform:uppercase}
+#cartaP.est-elegante .ch:after{content:"";display:block;width:30mm;height:.6pt;background:var(--go);margin:3mm auto 0}
+#cartaP.est-elegante .ch img{background:#fff;border-radius:3mm;padding:1.5mm}
+#cartaP.est-elegante .ch p,#cartaP.est-elegante .pd,#cartaP.est-elegante .cf div{color:var(--mu)}
+#cartaP.est-elegante h2{font:400 14pt Georgia,serif;color:var(--go);text-transform:uppercase;letter-spacing:2pt;text-align:center;border-bottom:.6pt solid rgba(201,162,39,.5)}
+#cartaP.est-elegante .pn{font-weight:600}#cartaP.est-elegante .pn b{color:var(--go);font-family:Georgia,serif;font-weight:400}
+#cartaP.est-elegante .pn i{border-bottom-color:rgba(201,162,39,.4)}
+#cartaP.est-elegante .cols.dos{column-rule-color:rgba(201,162,39,.35)}
+#cartaP.est-elegante .pq{background:transparent;border-color:var(--go)}
+#cartaP.est-elegante .pdia{color:var(--go);border-color:var(--go)}
+#cartaP.est-elegante .cf{border-top-color:rgba(201,162,39,.4)}#cartaP.est-elegante .cf b{color:var(--go)}
+/* Madera rústica */
+#cartaP.est-madera{--tx:#f7ecd6;--mu:#e2cfae;color:var(--tx)}
+#cartaP.est-madera .ch{border-bottom:2pt dashed rgba(247,236,214,.6)}
+#cartaP.est-madera .ch h1{font:700 30pt/1.05 Georgia,serif;color:var(--tx);text-shadow:0 1pt 0 rgba(0,0,0,.35)}
+#cartaP.est-madera .ch img{background:#fff;border-radius:3mm;padding:1.5mm}
+#cartaP.est-madera .ch p,#cartaP.est-madera .pd,#cartaP.est-madera .cf div{color:var(--mu)}
+#cartaP.est-madera h2{font:700 15pt Georgia,serif;color:#ffd58a;border-bottom-color:rgba(247,236,214,.35)}
+#cartaP.est-madera .pn i{border-bottom-color:rgba(247,236,214,.45)}
+#cartaP.est-madera .cols.dos{column-rule-color:rgba(247,236,214,.3)}
+#cartaP.est-madera .pq{background:rgba(0,0,0,.18);border-color:#ffd58a}
+#cartaP.est-madera .pdia{color:#ffd58a;border-color:#ffd58a}
+#cartaP.est-madera .cf{border-top-color:rgba(247,236,214,.35)}#cartaP.est-madera .cf b{color:var(--tx)}
+#cartaP.est-elegante .cf svg,#cartaP.est-madera .cf svg{background:#fff;padding:1.5mm;border-radius:2mm}
+/* Minimalista */
+#cartaP.est-minimal{padding:18mm 17mm}
+#cartaP.est-minimal .ch{border-bottom:none;text-align:left;padding-bottom:6mm}
+#cartaP.est-minimal .ch img{margin:0 0 3mm}
+#cartaP.est-minimal .ch h1{font:800 38pt/1 Rubik,sans-serif;letter-spacing:-1pt}
+#cartaP.est-minimal h2{font:700 10pt Inter,sans-serif;text-transform:uppercase;letter-spacing:2.5pt;color:#1d1320;border:none;margin-bottom:3mm}
+#cartaP.est-minimal h2:before{content:"";display:inline-block;width:6mm;height:2pt;background:var(--ac);vertical-align:middle;margin-right:2.5mm}
+#cartaP.est-minimal .pn i{border:none}#cartaP.est-minimal .pn b{font-weight:600}
+#cartaP.est-minimal .cols.dos{column-rule:none;column-gap:14mm}
+#cartaP.est-minimal .pq{background:none;border:none;border-left:2pt solid var(--ac);border-radius:0;padding:.5mm 0 .5mm 3mm}
+#cartaP.est-minimal .cf{border-top:none}
 #cartaP.est-pizarron{--tx:#f4f0e6;--mu:#c9c3b6;--ln:rgba(255,255,255,.22);color:var(--tx)}
 #cartaP.est-pizarron .ch{border-bottom:2pt dashed color-mix(in srgb,var(--ac) 55%,#fff)}
 #cartaP.est-pizarron .ch img{background:#fff;border-radius:3mm;padding:1.5mm}
@@ -519,7 +569,7 @@ try{const c=localStorage.getItem('panelColor');if(localStorage.getItem('panelSes
       <div>
         <p class="msg" style="margin-top:0">El cliente escanea y ve tu menú con fotos y precios, sin poder pedir. Abajo le sale un botón para pedir para llevar por WhatsApp.</p>
         <p class="msg" style="overflow-wrap:anywhere"><a id="qrLink" href="#" target="_blank" rel="noopener"></a></p>
-        <p style="display:flex;gap:10px;flex-wrap:wrap;margin:0"><button class="btn" type="button" id="bQr">Imprimir QR</button><button class="btn alt" type="button" id="bCarta">Imprimir carta</button><select id="cartaEst" aria-label="Diseño de la carta" style="width:auto;min-height:44px"><option value="">Diseño: Clásica</option><option value="pizarron">Diseño: Pizarrón</option><option value="kraft">Diseño: Papel kraft</option><option value="marco">Diseño: Marco de color</option></select><a class="lnkb" id="qrVer" href="#" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;text-decoration:none">Ver el menú</a></p>
+        <p style="display:flex;gap:10px;flex-wrap:wrap;margin:0"><button class="btn" type="button" id="bQr">Imprimir QR</button><button class="btn alt" type="button" id="bCarta">Imprimir carta</button><select id="cartaEst" aria-label="Diseño de la carta" style="width:auto;min-height:44px"><option value="">Diseño: Clásica</option><option value="pizarron">Diseño: Pizarrón</option><option value="kraft">Diseño: Papel kraft</option><option value="marco">Diseño: Marco de color</option><option value="mexicano">Diseño: Mexicano (papel picado)</option><option value="elegante">Diseño: Elegante (negro y dorado)</option><option value="madera">Diseño: Madera rústica</option><option value="minimal">Diseño: Minimalista</option></select><a class="lnkb" id="qrVer" href="#" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;text-decoration:none">Ver el menú</a></p>
       </div>
     </div>
 
@@ -1362,7 +1412,7 @@ function imprimirNavegador(p,kind){
   const im=tk.querySelector('img');
   if(im&&!im.complete){let ya=false;const go=()=>{if(!ya){ya=true;listo()}};im.onload=go;im.onerror=()=>{im.remove();go()};setTimeout(go,3000)}else listo();
 }
-window.addEventListener('afterprint',()=>{document.body.classList.remove('imp-tk','imp-rep','imp-qr','imp-carta','carta-est','carta-pizarron','carta-kraft','carta-marco');$('pageCss').textContent=''});
+window.addEventListener('afterprint',()=>{document.body.classList.remove('imp-tk','imp-rep','imp-qr','imp-carta');[...document.body.classList].filter(c=>c.startsWith('carta-')).forEach(c=>document.body.classList.remove(c));$('pageCss').textContent=''});
 
 /* ---------- Tomar orden ---------- */
 let mesa='',cur={},curPq=[],ronda=[];
@@ -2363,7 +2413,7 @@ async function imprimirCarta(){
     const imgs=[...$('cartaP').querySelectorAll('img')];
     await Promise.race([Promise.all(imgs.map(im=>im.complete?0:new Promise(r=>{im.onload=r;im.onerror=()=>{im.remove();r()}}))),new Promise(r=>setTimeout(r,6000))]);
     const est=$('cartaEst').value;$('cartaP').className=est?'est-'+est:'';
-    document.body.classList.remove('carta-est','carta-pizarron','carta-kraft','carta-marco');if(est)document.body.classList.add('carta-est','carta-'+est);
+    [...document.body.classList].filter(c=>c.startsWith('carta-')).forEach(c=>document.body.classList.remove(c));if(est)document.body.classList.add('carta-est','carta-'+est);
     document.body.style.setProperty('--ac',$('cartaP').style.getPropertyValue('--ac'));
     $('pageCss').textContent='@page{size:letter;margin:'+(est?'0':'10mm')+'}';document.body.classList.add('imp-carta');window.print();
   }catch(e){avisar('No se pudo armar la carta',e.message)}
