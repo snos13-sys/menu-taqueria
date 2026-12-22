@@ -102,9 +102,9 @@ dialog::backdrop{background:rgba(20,10,20,.55)}
 .hoja .mk{position:absolute;background:#999}
 .hoja .corte{outline:.2mm solid #9a9a9a}
 .pz.rd{border-radius:50%;background:var(--c);color:#fff;align-items:center;justify-content:center;gap:.25em}
-.pz.rd svg{width:4.4em;height:6.4em;margin-left:.9em}
+.pz.rd svg{width:4.4em;height:6.4em}
 .pz .guia{width:25mm;height:25mm;border-radius:50%;border:.35mm solid color-mix(in srgb,var(--c) 45%,#fff);display:grid;place-items:center;flex:none}
-.pz .guia svg{width:11mm;height:15mm;margin-left:2mm}
+.pz .guia svg{width:11mm;height:15mm}
 .pz .pnfc:has(.guia){width:auto}
 @media print{
   body{background:#fff!important}
@@ -378,7 +378,7 @@ $('lista').addEventListener('click',async e=>{
 // tarjeta: la pegatina va 1 mm más chica por lado que la tarjeta NFC (86 × 54) y con esquinas redondeadas. guia: círculo del tag NFC de 25 mm
 const TAM={'redonda':{w:25,h:25,cols:6,rows:8,land:false,red:true},'tarjeta':{w:84,h:52,cols:2,rows:4,land:false,tj:true,r:2.6},'7.5x10':{w:75,h:100,cols:3,rows:2,land:true},'10x15':{w:100,h:150,cols:2,rows:1,land:false,guia:true},'13x18':{w:130,h:180,cols:2,rows:1,land:true,guia:true},'15x21':{w:150,h:210,cols:1,rows:1,land:false,guia:true}};
 const NFC_SVG='<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="3" width="42" height="42" rx="11" stroke-width="2.6"/><path d="M15 19.5a6 6 0 0 1 0 9"/><path d="M20.5 15a12.5 12.5 0 0 1 0 18"/><path d="M26 10.5a19 19 0 0 1 0 27"/></svg>';
-const NFC_ONDAS='<svg viewBox="8 6 24 36" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" aria-hidden="true"><path d="M15 19.5a6 6 0 0 1 0 9"/><path d="M20.5 15a12.5 12.5 0 0 1 0 18"/><path d="M26 10.5a19 19 0 0 1 0 27"/></svg>';
+const NFC_ONDAS='<svg viewBox="10 7 26 34" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" aria-hidden="true"><path d="M15 19.5a6 6 0 0 1 0 9"/><path d="M20.5 15a12.5 12.5 0 0 1 0 18"/><path d="M26 10.5a19 19 0 0 1 0 27"/></svg>';
 let matN=null,matT=null,matL='menu';
 // Lo que dice cada pieza según a dónde lleva el QR / NFC
 const LIGA={menu:{chico:'Checa nuestro',grande:'menú aquí',pie:'Escanea el código o acerca tu celular'},
