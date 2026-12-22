@@ -73,7 +73,7 @@ h2{font-size:24px;margin:8px 0 12px}
 .vacio{color:var(--mut);font-size:17px;padding:30px 0}
 
 /* Tomar orden */
-.ped.compact .tag.pagadoTag{background:#1f7a45;color:#fff}
+.ped .hd .tag.pagadoTag{background:#1f7a45;color:#fff}
 .repTag{display:inline-block;margin:4px 0 2px;padding:3px 10px;border-radius:999px;background:#e8f0fb;color:#1d4f91;font-size:.85rem;font-weight:700}
 .orden{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:20px;align-items:start}
 @media(max-width:860px){.orden{grid-template-columns:1fr}}
@@ -977,14 +977,15 @@ function secundarios(p){
     <button type="button" data-a="comanda">🖨 Comanda</button><button type="button" data-a="ticket">🖨 Ticket</button>
     ${editable(p)?'<button type="button" data-a="editar">✎ Editar</button>':''}
     ${PREV[p.estado]?`<button type="button" data-a="${PREV[p.estado]}">↩ Regresar</button>`:''}
-    ${puedeCancelar?`<button type="button" class="rojo" data-a="cancelar" data-l="${hay?'Cancelar lo nuevo':'Cancelar'}">${hay?'Cancelar lo nuevo':'Cancelar'}</button>`:''}
+    ${puedeCancelar&&(!(p.platos||[]).length||(p.platos||[]).some(x=>!x.hecho))?`<button type="button" class="rojo" data-a="cancelar" data-l="${hay?'Cancelar lo nuevo':'Cancelar'}">${hay?'Cancelar lo nuevo':'Cancelar'}</button>`:''}
   </div>`;
 }
 function tarjeta(p){
   const viejo=pTurno(p)<turnoHoy();
   return `<article class="ped ${p.estado}${viejo?' viejo':''}" data-id="${p.id}">
     ${viejo?'<span class="viejoTag">Del turno anterior</span>':''}
-    <div class="hd"><h3>${numTxt(p)}${titulo(p)}</h3><span class="tag">${ETQ[p.estado]}</span></div>
+    <div class="hd"><h3>${numTxt(p)}${titulo(p)}</h3>${p.estado==='listo'&&yaPagado(p)?'<span class="tag pagadoTag">Pagado</span>':`<span class="tag">${ETQ[p.estado]}</span>`}</div>
+    ${p.estado==='listo'&&p.tipo==='domicilio'&&p.origen!=='mesa'?`<div class="repTag">🛵 Esperando repartidor${yaPagado(p)?'':' · cobra al regresar'}</div>`:''}
     <div class="sub">${subt(p)} · ${hora(p.creado)} (${hace(p.creado)})</div>
     ${p.telefono?`<div class="sub">📞 <a href="tel:${esc(p.telefono)}">${esc(p.telefono)}</a></div>`:''}
     ${p.direccion?`<div class="sub">📍 ${esc(p.direccion)}${p.referencia?' · '+esc(p.referencia):''}</div>`:''}
