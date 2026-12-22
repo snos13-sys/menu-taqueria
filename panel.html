@@ -1640,7 +1640,7 @@ async function loadHist(){
 $('bCorte').addEventListener('click',async()=>{
   if(!turnoRes)return;
   if(activos.length){avisar('No puedes hacer el corte todavía',`Tienes ${activos.length} pedido${activos.length==1?'':'s'} sin cerrar en "En curso". Cóbralos o cancélalos primero, para que el corte quede completo.`);return}
-  if(!await confirmar(`¿Hacer el corte con ${money(turnoRes.cobrado)}?`,`Efectivo ${money(turnoRes.efectivo)} · transferencia ${money(turnoRes.transferencia)} · ${turnoRes.pedidos} pedidos cerrados.${turnoRes.envios?(turnoRes.rep?` Aparte, ${money(turnoRes.envEf)} en efectivo de envíos son del repartidor.`:` Incluye ${money(turnoRes.envios)} de envíos.`):''} Después empieza un turno nuevo en ceros.`,'Sí, hacer corte'))return;
+  if(!await confirmar(`¿Hacer el corte con ${money(turnoRes.cobrado)}?`,`Efectivo ${money(turnoRes.efectivo)} · transferencia ${money(turnoRes.transferencia)} · ${turnoRes.pedidos} pedidos cerrados. Después empieza un turno nuevo en ceros.`,'Sí, hacer corte'))return;
   $('bCorte').disabled=true;
   try{await rest('cortes',{method:'POST',body:JSON.stringify(corteBody(turnoRes,{taqueria_id:taq.id,desde:turnoIni.toISOString(),hasta:new Date().toISOString(),turno:turnoDe(turnoIni)}))});
     await loadHist();$('mCorte').className='msg ok';$('mCorte').textContent='Corte hecho ✓ Empieza un turno nuevo.'}
