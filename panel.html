@@ -832,7 +832,7 @@ try{const c=localStorage.getItem('panelColor');if(localStorage.getItem('panelSes
   <div id="edBody"></div>
   <div class="edadd">
     <div><label for="edProd">Agregar producto</label><select id="edProd"></select></div>
-    <div><label for="edPlato">¿A qué plato?</label><select id="edPlato"></select></div>
+    <div><label for="edPlato">¿A qué plato?</label><select id="edPlato"></select><small class="msg" id="edImpNota" hidden style="margin-top:4px">Los platos que ya están en cocina no se tocan: lo que agregues va en un plato nuevo y sale su comanda.</small></div>
     <button type="button" class="btn alt" id="edAdd">Agregar</button>
   </div>
   <div id="edMotBox"><label for="edMot">Motivo del cambio (obligatorio, queda registrado)</label><input id="edMot" placeholder="Ej. el cliente regresó 2 tacos"></div>
@@ -1327,6 +1327,8 @@ function abrirEditor(p,modo){
   // pedido en curso con pago, o el dueño tocando platos ya entregados: pide motivo y queda registrado
   const dueAb=modo==='abierto'&&esDueno();
   ed={p,modo,dueAb,pagado:modo==='abierto'&&(+p.pagado>0||(dueAb&&(p.platos||[]).some(pl=>pl.hecho))),platos:JSON.parse(JSON.stringify(p.platos||[]))};
+  // si el pedido ya está en cocina, su comanda ya se imprimió: a esos platos no se les agrega (lo nuevo va en un plato nuevo, que sí se imprime)
+  if(modo==='abierto'&&['nuevo','plancha','listo'].includes(p.estado))ed.platos.forEach(pl=>pl._imp=true);
   $('edT').textContent=`Editar ${p.numero?'#'+p.numero+' · ':''}${p.origen==='mesa'?nombreMesa(p.mesa):(p.cliente||'pedido')}`;
   $('edMotBox').hidden=!(modo==='cerrado'||ed.pagado);$('edMot').value='';$('edMsg').textContent='';$('edMsg').className='msg';
   // agrupado por categoría, en el orden que el dueño les dio en Menú → Categorías
@@ -1337,10 +1339,11 @@ function abrirEditor(p,modo){
 const edEditable=pl=>ed.modo==='cerrado'||ed.dueAb||!pl.hecho;   // el dueño puede quitar lo ya entregado (ej. le regresaron un taco)
 function drawEditor(){
   $('edBody').innerHTML=ed.platos.map((pl,k)=>{const ok=edEditable(pl);return `<div class="edpl ${ok?'':'fijo'}">
-    <div class="h"><span>Plato ${k+1}${pl.nom?' · '+esc(pl.nom):''}${ok?'':' · ya se entregó'}</span>${ok&&ed.modo!=='cerrado'&&platoConOpt(pl)?`<select data-k="${k}" data-f="opt" aria-label="Cómo los quieren">${OPTS.map(o=>`<option ${pl.opt===o?'selected':''}>${o}</option>`).join('')}</select>`:''}</div>
-    ${(pl.items||[]).map((x,j)=>`<div class="edit ${x.n?'':'cero'}"><span>${esc(x.nombre)} · ${money(x.precio)}${x.paq?`<small class="subpq">${esc(subPq(x))}</small>`:''}</span>${ok?`<span class="qty"><button type="button" data-k="${k}" data-j="${j}" data-d="-1" aria-label="Quitar uno" ${x.n?'':'disabled'}>−</button><span>${x.n}</span><button type="button" data-k="${k}" data-j="${j}" data-d="1" aria-label="Agregar uno">+</button></span>`:`<b>${x.n}</b>`}</div>`).join('')}${(pl.items||[]).some(x=>x.n)?'':'<p class="msg" style="margin:0">Plato vacío, se quita al guardar.</p>'}
+    <div class="h"><span>Plato ${k+1}${pl.nom?' · '+esc(pl.nom):''}${ok?(pl._imp&&!pl.hecho?' · ya está en cocina':''):' · ya se entregó'}</span>${ok&&ed.modo!=='cerrado'&&platoConOpt(pl)?`<select data-k="${k}" data-f="opt" aria-label="Cómo los quieren">${OPTS.map(o=>`<option ${pl.opt===o?'selected':''}>${o}</option>`).join('')}</select>`:''}</div>
+    ${(pl.items||[]).map((x,j)=>`<div class="edit ${x.n?'':'cero'}"><span>${esc(x.nombre)} · ${money(x.precio)}${x.paq?`<small class="subpq">${esc(subPq(x))}</small>`:''}</span>${ok?`<span class="qty"><button type="button" data-k="${k}" data-j="${j}" data-d="-1" aria-label="Quitar uno" ${x.n?'':'disabled'}>−</button><span>${x.n}</span><button type="button" data-k="${k}" data-j="${j}" data-d="1"${pl._imp?' hidden':''} aria-label="Agregar uno">+</button></span>`:`<b>${x.n}</b>`}</div>`).join('')}${(pl.items||[]).some(x=>x.n)?'':'<p class="msg" style="margin:0">Plato vacío, se quita al guardar.</p>'}
   </div>`}).join('');
-  $('edPlato').innerHTML=ed.platos.map((pl,k)=>edEditable(pl)?`<option value="${k}">Plato ${k+1}</option>`:'').join('')+'<option value="nuevo">Plato nuevo</option>';
+  $('edPlato').innerHTML=ed.platos.map((pl,k)=>edEditable(pl)&&!pl._imp?`<option value="${k}">Plato ${k+1}</option>`:'').join('')+'<option value="nuevo">Plato nuevo</option>';
+  $('edImpNota').hidden=!ed.platos.some(pl=>pl._imp&&!pl.hecho);
   $('edTot').textContent=money(edTotal());
 }
 const edTotal=()=>ed.platos.reduce((t,pl)=>t+sum(pl.items||[]),0)+(+ed.p.envio||0);
@@ -1375,7 +1378,7 @@ $('edAdd').addEventListener('click',()=>{
 });
 $('edNo').addEventListener('click',()=>$('edDlg').close());
 $('edSi').addEventListener('click',async()=>{
-  const platos=ed.platos.map(pl=>({...pl,items:(pl.items||[]).filter(x=>x.n>0)})).filter(pl=>pl.items.length);
+  const platos=ed.platos.map(({_imp,...pl})=>({...pl,items:(pl.items||[]).filter(x=>x.n>0)})).filter(pl=>pl.items.length);
   if(!platos.length){$('edMsg').className='msg err';$('edMsg').textContent='El pedido quedaría vacío. Si ya no quiere nada, mejor cancélalo.';return}
   const p=ed.p,total=platos.reduce((t,pl)=>t+sum(pl.items),0)+(+p.envio||0),now=new Date().toISOString();
   let d={platos,total};
@@ -1901,11 +1904,21 @@ async function estacionImprime0(lista){
   const inicio=!m||m.t!==taq.id;if(inicio)m={t:taq.id,p:{}};
   const trabajos=[];
   lista.filter(p=>['nuevo','plancha','listo'].includes(p.estado)).forEach(p=>{
-    const n=(p.platos||[]).length,ya=m.p[p.id];
-    if(inicio){m.p[p.id]=n;return}                      // al prender la casilla no reimprime lo que ya estaba
-    if(ya===undefined){if(n)trabajos.push(p);m.p[p.id]=n}
-    else if(n>ya){trabajos.push({...p,platos:p.platos.slice(ya),agregado:true});m.p[p.id]=n}
-    else if(n<ya)m.p[p.id]=n;
+    // se guarda cuántas piezas lleva cada plato; si sube (plato nuevo o algo agregado a un plato), se imprime solo lo nuevo
+    const firma=(p.platos||[]).map(pl=>{const o={};(pl.items||[]).forEach(x=>{const k=x.nombre+(x.paq?'|'+JSON.stringify(x.paq):'');o[k]=(o[k]||0)+(+x.n||0)});return o});
+    const ya=m.p[p.id];
+    if(inicio||typeof ya==='number'){m.p[p.id]=firma;return}   // al prender la casilla (o con datos viejos) no reimprime lo que ya estaba
+    if(ya===undefined){if(firma.length)trabajos.push(p);m.p[p.id]=firma;return}
+    const nuevos=[];
+    (p.platos||[]).forEach((pl,k)=>{const viejo=ya[k];
+      if(!viejo){nuevos.push(pl);return}
+      const usados={},its=[];
+      (pl.items||[]).forEach(x=>{const key=x.nombre+(x.paq?'|'+JSON.stringify(x.paq):''),antes=Math.max(0,(viejo[key]||0)-(usados[key]||0)),n=+x.n||0;
+        usados[key]=(usados[key]||0)+Math.min(n,antes+0);if(n>antes)its.push({...x,n:n-antes})});
+      if(its.length)nuevos.push({...pl,items:its});
+    });
+    if(nuevos.length)trabajos.push({...p,platos:nuevos,agregado:true});
+    m.p[p.id]=firma;
   });
   const vivos=new Set(lista.map(p=>String(p.id)));Object.keys(m.p).forEach(k=>{if(!vivos.has(k))delete m.p[k]});
   try{localStorage.setItem('impHechas',JSON.stringify(m))}catch(e){}
