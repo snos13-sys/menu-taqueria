@@ -1,0 +1,17 @@
+{
+  "name": "tucomida · Panel",
+  "short_name": "tucomida",
+  "description": "Panel de tu taquería: pedidos, cocina, cobros y corte.",
+  "start_url": "/panel.html",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#fffdf7",
+  "theme_color": "#e5197a",
+  "lang": "es-MX",
+  "icons": [
+    { "src": "/icono-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icono-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icono-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
