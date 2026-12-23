@@ -1941,18 +1941,19 @@ async function estacionImprime0(lista){
   const inicio=!m||m.t!==taq.id;if(inicio)m={t:taq.id,p:{}};
   const trabajos=[];
   lista.filter(p=>['nuevo','plancha','listo'].includes(p.estado)).forEach(p=>{
-    // se guarda cuántas piezas lleva cada plato; si sube (plato nuevo o algo agregado a un plato), se imprime solo lo nuevo
-    const firma=(p.platos||[]).map(pl=>{const o={};(pl.items||[]).forEach(x=>{const k=x.nombre+(x.paq?'|'+JSON.stringify(x.paq):'');o[k]=(o[k]||0)+(+x.n||0)});return o});
-    const ya=m.p[p.id];
+    // se guarda cuántas piezas de cada cosa lleva el pedido (en total, no por plato). Si sube, se imprime solo lo que subió,
+    // tomado de los últimos platos (lo nuevo siempre va al final). Si bajó (quitaron un plato o piezas), no se imprime nada.
+    const kk=x=>x.nombre+(x.paq?'|'+JSON.stringify(x.paq):'');
+    const firma={};(p.platos||[]).forEach(pl=>(pl.items||[]).forEach(x=>{const k=kk(x);firma[k]=(firma[k]||0)+(+x.n||0)}));
+    let ya=m.p[p.id];
+    if(Array.isArray(ya)){const o={};ya.forEach(pl=>Object.entries(pl||{}).forEach(([k,n])=>o[k]=(o[k]||0)+n));ya=o}   // firma guardada con el formato anterior (por plato)
     if(inicio||typeof ya==='number'){m.p[p.id]=firma;return}   // al prender la casilla (o con datos viejos) no reimprime lo que ya estaba
-    if(ya===undefined){if(firma.length)trabajos.push(p);m.p[p.id]=firma;return}
+    if(ya===undefined){if((p.platos||[]).length)trabajos.push(p);m.p[p.id]=firma;return}
+    const falta={};Object.entries(firma).forEach(([k,n])=>{const d=n-(ya[k]||0);if(d>0)falta[k]=d});
     const nuevos=[];
-    (p.platos||[]).forEach((pl,k)=>{const viejo=ya[k];
-      if(!viejo){nuevos.push(pl);return}
-      const usados={},its=[];
-      (pl.items||[]).forEach(x=>{const key=x.nombre+(x.paq?'|'+JSON.stringify(x.paq):''),antes=Math.max(0,(viejo[key]||0)-(usados[key]||0)),n=+x.n||0;
-        usados[key]=(usados[key]||0)+Math.min(n,antes+0);if(n>antes)its.push({...x,n:n-antes})});
-      if(its.length)nuevos.push({...pl,items:its});
+    [...(p.platos||[])].reverse().forEach(pl=>{const its=[];
+      [...(pl.items||[])].reverse().forEach(x=>{const k=kk(x),t=Math.min(+x.n||0,falta[k]||0);if(t>0){falta[k]-=t;its.unshift({...x,n:t})}});
+      if(its.length)nuevos.unshift({...pl,items:its});
     });
     if(nuevos.length)trabajos.push({...p,platos:nuevos,agregado:true});
     m.p[p.id]=firma;
