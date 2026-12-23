@@ -1402,7 +1402,7 @@ $('edSi').addEventListener('click',async()=>{
   const ok=await setEstado(p.id,d);$('edSi').disabled=false;
   if(ok){$('edDlg').close();await poll();if(tab==='hist')loadHist();
     if(ed.pagado){const dif=total-(+p.pagado||0);if(dif>0)avisar('Falta cobrar '+money(dif),'Ya había pagado '+money(+p.pagado)+'. La diferencia se cobra al entregar.');if(dif<0)avisar('Devuelve '+money(-dif)+' al cliente','Quedó registrada la devolución en el corte.')}
-    if(ed.modo==='cerrado'){const dif=total-(+p.pagado||0);if(dif>0)avisar('Falta cobrar '+money(dif),'El pedido regresó a "Por cobrar" para cobrar la diferencia.');if(dif<0)avisar('Devuelve '+money(-dif)+' al cliente','Quedó registrada la devolución en el corte.')}}
+    if(ed.modo==='cerrado'){const dif=total-(+p.pagado||0);if(dif>0)avisar('Cobra '+money(dif)+' al cliente',`Quedó registrado como cobrado en ${$('edDif').value} en el corte. El pedido sigue cerrado.`);if(dif<0)avisar('Devuelve '+money(-dif)+' al cliente','Quedó registrada la devolución en el corte.')}}
 });
 
 /* ---------- Impresión ---------- */
