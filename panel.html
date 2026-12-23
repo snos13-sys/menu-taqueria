@@ -1132,6 +1132,7 @@ function tarjeta(p){
     ${secundarios(p)}
   </article>`;
 }
+// la compacta lleva los mismos botones que la tarjeta completa (secundarios)
 function compacta(p){
   const resumen=(p.platos||[]).flatMap(pl=>(pl.items||[]).map(x=>x.n+' '+x.nombre)).join(', ');
   return `<article class="ped listo compact" data-id="${p.id}">
@@ -1140,7 +1141,7 @@ function compacta(p){
     <div class="resumen">${esc(resumen)}</div>
     ${totLinea(p)}
     <div class="acts">${botonPrincipal(p)}</div>
-    <div class="acts2"><button type="button" data-a="ticket">🖨 Ticket</button><button type="button" data-a="plancha">↩ Regresar a cocina</button></div>
+    ${secundarios(p)}
   </article>`;
 }
 function drawCurso(){
