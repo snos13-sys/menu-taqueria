@@ -1617,7 +1617,6 @@ function detalle(r,soloVer){
     <div style="display:flex;gap:8px;flex-wrap:wrap">
       <button type="button" class="ver" data-tk="${r.id}">🖨 Imprimir ticket</button>
       ${puedeEditar?`<button type="button" class="ver" data-ed="${r.id}">✎ Editar pedido</button>`:''}
-      ${!soloVer&&r.origen==='mesa'&&(r.estado==='entregado'||r.estado==='cancelado')?`<button type="button" class="ver" data-re="${r.id}">Reabrir mesa</button>`:''}
     </div>
   </div>`;
 }
@@ -1626,9 +1625,7 @@ $('hist').addEventListener('click',async e=>{
   if(v){const d=$('det-'+v.dataset.v);d.hidden=!d.hidden;v.textContent=d.hidden?'Ver pedido':'Ocultar';return}
   const tk=e.target.closest('button[data-tk]');if(tk){const r=histRows.find(x=>x.id==tk.dataset.tk);if(r)imprimir(r,'ticket');return}
   const edb=e.target.closest('button[data-ed]');if(edb){const r=histRows.find(x=>x.id==edb.dataset.ed);if(r)abrirEditor(r,'cerrado');return}
-  const re=e.target.closest('button[data-re]');
-  if(re){if(!await confirmar('¿Reabrir esta mesa?','Regresa a "Por cobrar" para agregarle más o corregir el cobro.','Sí, reabrir'))return;
-    await setEstado(+re.dataset.re,{estado:'listo'});await poll();loadHist()}
+  // ya no hay "Reabrir mesa": un pedido cerrado solo lo corrige el dueño con Editar (se queda cerrado y se ajusta el dinero)
 });
 const limiteActual=()=>inicioTurno(turnoHoy());
 async function autoCortes(){
