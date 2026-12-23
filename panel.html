@@ -820,7 +820,8 @@ try{const c=localStorage.getItem('panelColor');if(localStorage.getItem('panelSes
     <div><label for="edPlato">¿A qué plato?</label><select id="edPlato"></select></div>
     <button type="button" class="btn alt" id="edAdd">Agregar</button>
   </div>
-  <div id="edMotBox"><label for="edMot">Motivo del cambio (obligatorio, queda registrado)</label><input id="edMot" placeholder="Ej. el cliente regresó 2 tacos"></div>
+  <div id="edMotBox"><label for="edMot">Motivo del cambio (obligatorio, queda registrado)</label><input id="edMot" placeholder="Ej. el cliente regresó 2 tacos">
+    <div id="edDifBox" hidden><label for="edDif">Si sube el total, ¿cómo cobraste la diferencia?</label><select id="edDif"><option value="efectivo">Efectivo</option><option value="transferencia">Transferencia</option></select></div></div>
   <div class="edtot"><span>Total nuevo</span><span id="edTot"></span></div>
   <p class="msg" id="edMsg"></p>
   <div class="dlgb"><button type="button" class="btn gh" id="edNo">Cancelar</button><button type="button" class="btn" id="edSi">Guardar cambios</button></div>
@@ -1319,6 +1320,8 @@ $('pqSi').addEventListener('click',()=>{
   const sel=agrupa([...piezas.filter(x=>!x.fijo),...Object.entries(pqSel).filter(([id,n])=>n&&!conOpc.has(+id)).map(([id,n])=>({pid:+id,n}))]);
   const fijos=agrupa(piezas.filter(x=>x.fijo));
   $('pqDlg').close();pqCb&&pqCb(itemPq(pqAct.pr,sel,1,fijos))});
+// cada plato nuevo lleva un id: así la comanda sabe qué plato es nuevo aunque quiten otros
+const idPlato=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 function abrirEditor(p,modo){
   // pedido en curso con pago, o el dueño tocando platos ya entregados: pide motivo y queda registrado
   const dueAb=modo==='abierto'&&esDueno();
@@ -1326,7 +1329,7 @@ function abrirEditor(p,modo){
   // si el pedido ya está en cocina, su comanda ya se imprimió: a esos platos no se les agrega (lo nuevo va en un plato nuevo, que sí se imprime)
   if(modo==='abierto'&&['nuevo','plancha','listo'].includes(p.estado))ed.platos.forEach(pl=>pl._imp=true);
   $('edT').textContent=`Editar ${p.numero?'#'+p.numero+' · ':''}${p.origen==='mesa'?nombreMesa(p.mesa):(p.cliente||'pedido')}`;
-  $('edMotBox').hidden=!(modo==='cerrado'||ed.pagado);$('edMot').value='';$('edMsg').textContent='';$('edMsg').className='msg';
+  $('edMotBox').hidden=!(modo==='cerrado'||ed.pagado);$('edDifBox').hidden=modo!=='cerrado';$('edMot').value='';$('edMsg').textContent='';$('edMsg').className='msg';
   // agrupado por categoría, en el orden que el dueño les dio en Menú → Categorías
   const dispE=prods.filter(x=>x.disponible&&(!esPq(x)||pqHoy(x))),csE=[...new Set([...catNombres(),...dispE.map(x=>x.categoria)])].filter(c=>dispE.some(x=>x.categoria===c));
   $('edProd').innerHTML=csE.map(c=>`<optgroup label="${esc(c||'Otros')}">${dispE.filter(x=>x.categoria===c).map(x=>`<option value="${x.id}">${esc(x.nombre)} · ${money(x.precio)}</option>`).join('')}</optgroup>`).join('');
@@ -1361,7 +1364,7 @@ $('edBody').addEventListener('change',e=>{const s=e.target.closest('select[data-
 $('edAdd').addEventListener('click',()=>{
   const pr=byId($('edProd').value);if(!pr)return;const k0=$('edPlato').value;
   const meter=(item,cnt=1)=>{let k=k0;   // cnt: cuántas piezas iguales (todas van al mismo plato, aunque sea plato nuevo)
-    if(k==='nuevo'){ed.platos.push({por:quien(),nom:'',opt:optP(pr)&&ed.modo!=='cerrado'?'Con todo':'',items:[]});k=ed.platos.length-1}
+    if(k==='nuevo'){ed.platos.push({id:idPlato(),...(ed.modo==='cerrado'?{hecho:true,hecho_en:new Date().toISOString()}:{}),por:quien(),nom:'',opt:optP(pr)&&ed.modo!=='cerrado'?'Con todo':'',items:[]});k=ed.platos.length-1}
     const pl=ed.platos[+k],ex=item?null:pl.items.find(x=>!x.paq&&!x.extras?.length&&!x.carne&&x.nombre===pr.nombre&&(!x.pid||x.pid==pr.id));   // solo se junta con el mismo producto sin extras ("Pastor" no se suma a "Pastor con queso")
     if(item&&Array.isArray(item.paq))sumarPq(pl.items,item);else if(item)pl.items.push(item);else if(ex)ex.n+=cnt;else pl.items.push({pid:pr.id,n:cnt,nombre:pr.nombre,precio:+pr.precio,t:pr.plancha!==false,cat:pr.categoria});
     if(ed.modo==='abierto'&&ed.p.estado==='listo')pl.hecho=false;
@@ -1389,7 +1392,9 @@ $('edSi').addEventListener('click',async()=>{
     const pagado=+p.pagado||0,dif=total-pagado,pagos=[...(p.pagos||[])];
     d.cambios=[...(p.cambios||[]),{hora:now,por:quien(),motivo:mot,antes:+p.total,despues:total}];
     if(dif<0){pagos.push({monto:dif,pago:'devolución',via:viaDev({ped:p}),recibio:null,hora:now,por:quien()});d.pagos=pagos;d.pagado=total}
-    if(dif>0)d.estado='listo';
+    // pedido cerrado: se queda cerrado, sin comanda ni cocina; solo se ajusta el dinero (lo que sobra se devuelve, lo que falta se registra como cobrado)
+    if(dif>0){const via=$('edDif').value;pagos.push({monto:dif,pago:via,recibio:null,hora:now,por:quien()});d.pagos=pagos;d.pagado=total;
+      const met=[...new Set(pagos.filter(x=>x.monto>0).map(x=>x.pago))];d.pago=met.length>1?'mixto':met[0]}
   }
   // si estaba lista y se le agregó algo, regresa a cocina para que lo preparen
   if(ed.modo==='abierto'&&p.estado==='listo'&&platos.some(pl=>!pl.hecho))d.estado='nuevo';
@@ -1533,7 +1538,7 @@ $('carta').addEventListener('click',e=>{const b=e.target.closest('button[data-id
   cur[b.dataset.id]=Math.max(0,(cur[b.dataset.id]||0)+ +b.dataset.d);drawRonda()});
 $('bPlato').addEventListener('click',()=>{
   const its=curItems();if(!its.length)return;
-  ronda.push({por:quien(),nom:$('pNom').value.trim(),opt:its.some(x=>optP(x.p))?$('pOpt').value:'',items:its.map(x=>x.it?x.it:({pid:x.p.id,n:x.n,nombre:x.p.nombre,precio:+x.p.precio,t:x.p.plancha!==false,cat:x.p.categoria}))});
+  ronda.push({id:idPlato(),por:quien(),nom:$('pNom').value.trim(),opt:its.some(x=>optP(x.p))?$('pOpt').value:'',items:its.map(x=>x.it?x.it:({pid:x.p.id,n:x.n,nombre:x.p.nombre,precio:+x.p.precio,t:x.p.plancha!==false,cat:x.p.categoria}))});
   cur={};curPq=[];$('pNom').value='';$('pOpt').selectedIndex=0;drawRonda();
 });
 $('platos').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(b){ronda.splice(+b.dataset.k,1);drawRonda()}});
@@ -1941,18 +1946,23 @@ async function estacionImprime0(lista){
   const inicio=!m||m.t!==taq.id;if(inicio)m={t:taq.id,p:{}};
   const trabajos=[];
   lista.filter(p=>['nuevo','plancha','listo'].includes(p.estado)).forEach(p=>{
-    // se guarda cuántas piezas de cada cosa lleva el pedido (en total, no por plato). Si sube, se imprime solo lo que subió,
-    // tomado de los últimos platos (lo nuevo siempre va al final). Si bajó (quitaron un plato o piezas), no se imprime nada.
+    // Qué ya se imprimió de cada pedido: por plato (los platos con id) y, para los platos sin id (los del menú del cliente),
+    // el total de piezas de cada cosa. Se imprime solo lo que entra nuevo; quitar platos o piezas no imprime nada.
     const kk=x=>x.nombre+(x.paq?'|'+JSON.stringify(x.paq):'');
-    const firma={};(p.platos||[]).forEach(pl=>(pl.items||[]).forEach(x=>{const k=kk(x);firma[k]=(firma[k]||0)+(+x.n||0)}));
-    let ya=m.p[p.id];
-    if(Array.isArray(ya)){const o={};ya.forEach(pl=>Object.entries(pl||{}).forEach(([k,n])=>o[k]=(o[k]||0)+n));ya=o}   // firma guardada con el formato anterior (por plato)
-    if(inicio||typeof ya==='number'){m.p[p.id]=firma;return}   // al prender la casilla (o con datos viejos) no reimprime lo que ya estaba
-    if(ya===undefined){if((p.platos||[]).length)trabajos.push(p);m.p[p.id]=firma;return}
-    const falta={};Object.entries(firma).forEach(([k,n])=>{const d=n-(ya[k]||0);if(d>0)falta[k]=d});
-    const nuevos=[];
-    [...(p.platos||[])].reverse().forEach(pl=>{const its=[];
-      [...(pl.items||[])].reverse().forEach(x=>{const k=kk(x),t=Math.min(+x.n||0,falta[k]||0);if(t>0){falta[k]-=t;its.unshift({...x,n:t})}});
+    const cuenta=(o,pl)=>{(pl.items||[]).forEach(x=>{const k=kk(x);o[k]=(o[k]||0)+(+x.n||0)});return o};
+    const pls=p.platos||[],firma={v:2,L:{},P:{}};
+    pls.forEach(pl=>{if(pl.id)firma.P[pl.id]=cuenta({},pl);else cuenta(firma.L,pl)});
+    const ya=m.p[p.id];
+    if(inicio||ya===null||(ya!==undefined&&ya.v!==2)){m.p[p.id]=firma;return}   // al prender la casilla (o con datos de antes) no reimprime lo que ya estaba
+    if(ya===undefined){   // primera vez que se ve: se imprime lo que no ha salido de cocina (si es un pedido reabierto con todo entregado, nada)
+      const pend=pls.filter(pl=>!pl.hecho);if(pend.length)trabajos.push(pend.length<pls.length?{...p,platos:pend,agregado:true}:p);m.p[p.id]=firma;return}
+    const nuevos=[],falta={};
+    Object.entries(firma.L).forEach(([k,n])=>{const d=n-((ya.L||{})[k]||0);if(d>0)falta[k]=d});
+    [...pls].reverse().forEach(pl=>{const its=[];
+      if(pl.id){const viejo=(ya.P||{})[pl.id];
+        if(!viejo){if(!pl.hecho)nuevos.unshift(pl);return}
+        const quedan={...viejo};(pl.items||[]).forEach(x=>{const k=kk(x),n=+x.n||0,a=Math.min(n,quedan[k]||0);quedan[k]=(quedan[k]||0)-a;if(n>a)its.push({...x,n:n-a})});}
+      else [...(pl.items||[])].reverse().forEach(x=>{const k=kk(x),t=Math.min(+x.n||0,falta[k]||0);if(t>0){falta[k]-=t;its.unshift({...x,n:t})}});
       if(its.length)nuevos.unshift({...pl,items:its});
     });
     if(nuevos.length)trabajos.push({...p,platos:nuevos,agregado:true});
