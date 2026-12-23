@@ -221,6 +221,13 @@ img.thumb{border-style:solid}
 .colores button[aria-checked=true]{box-shadow:0 0 0 3px var(--ink)}
 .colores button[aria-checked=true]::after{content:"✓"}
 #cartaP{display:none}
+/* vista de la carta en pantalla: la carta con una barra para regresar (la barra no se imprime) */
+body.ver-carta>*:not(#cartaP):not(#cartaBar):not(dialog){display:none!important}
+body.ver-carta #cartaP{display:block;max-width:215.9mm;margin:72px auto 24px;background:#fff;box-shadow:0 2px 16px #0003}
+#cartaBar{position:fixed;top:0;left:0;right:0;z-index:60;display:flex;gap:10px;justify-content:center;padding:10px;background:#1d1320}
+#cartaBar[hidden]{display:none}
+#cartaBar .gh{color:#fff;border-color:#ffffff88}
+@media print{#cartaBar{display:none!important}body.ver-carta #cartaP{margin:0;max-width:none;box-shadow:none}}
 @media print{body.imp-carta>*:not(#cartaP){display:none!important}body.imp-carta{background:#fff!important}body.imp-carta #cartaP{display:block}}
 #cartaP{color:#1d1320;background:#fff;font-family:Inter,system-ui,sans-serif;font-size:10.5pt;line-height:1.3;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 #cartaP .ch{text-align:center;padding-bottom:4mm;margin-bottom:5mm;border-bottom:2.5pt solid var(--ac,#e5197a)}
@@ -842,6 +849,7 @@ try{const c=localStorage.getItem('panelColor');if(localStorage.getItem('panelSes
 <div id="rep" hidden></div>
 <div id="qrp"></div>
 <div id="cartaP"></div>
+<div id="cartaBar" hidden><button type="button" class="btn gh" id="cartaVolver">← Regresar al panel</button><button type="button" class="btn" id="cartaOtra">🖨 Imprimir</button></div>
 <div id="tk"></div>
 
 <script>{
@@ -1474,14 +1482,18 @@ function fondoCarta(est,ac,ios=esIPhone){
     talavera:`${ios?lados([[10.1,.5,'#1b3f8b'],[12,.56,'#1b3f8b']])+',linear-gradient(90deg,transparent 10.1mm,#fffdf8 10.1mm calc(100% - 10.1mm),transparent calc(100% - 10.1mm))':svg(W,H,`<rect x="10.35" y="10.35" width="${W-20.7}" height="${H-20.7}" fill="#fffdf8" stroke="#1b3f8b" stroke-width=".5"/><rect x="12.28" y="12.28" width="${W-24.56}" height="${H-24.56}" fill="none" stroke="#1b3f8b" stroke-width=".56"/>`)} repeat-y,radial-gradient(circle,#1b3f8b 0 1.3mm,transparent 1.45mm) 0 0/9mm 9mm,radial-gradient(circle,#fff 0 .5mm,transparent .6mm) 0 0/9mm 9mm,radial-gradient(circle,#e8a317 0 .7mm,transparent .8mm) 4.5mm 4.5mm/9mm 9mm,repeating-linear-gradient(45deg,transparent 0 2.9mm,#1b3f8b 2.9mm 3.35mm),repeating-linear-gradient(-45deg,transparent 0 2.9mm,#1b3f8b 2.9mm 3.35mm),#f4f7fd`,
     urbano:`linear-gradient(rgba(255,255,255,.035) .3mm,transparent .3mm) 0 0/100% 6mm,radial-gradient(ellipse at 50% 0,color-mix(in srgb,${ac} 22%,transparent),transparent 60%) ${P},#0e0e13`,
     cantina:`radial-gradient(ellipse at 50% 45%,transparent 55%,rgba(110,70,25,.28)) ${P},radial-gradient(circle at 30% 20%,rgba(110,70,25,.07) 0 1px,transparent 1.5px) 0 0/6mm 6mm,#efe2c2`};
-  return F[est]?`@media print{html{background:${F[est]}!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}body,body.imp-carta{background:transparent!important}}`:'';
+  return F[est]?`@media screen{body.ver-carta #cartaP{background:${F[est]}!important}}@media print{html{background:${F[est]}!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}body,body.imp-carta{background:transparent!important}}`:'';
 }
 // En iPhone la impresión toma el ancho de la pantalla del teléfono: para la carta se pide un ancho de hoja carta (816 px) y se regresa al terminar
 const vpMeta=document.querySelector('meta[name=viewport]'),vpOrig=vpMeta?vpMeta.content:'';
-const limpiarImp=()=>{if(vpMeta&&vpMeta.content!==vpOrig)vpMeta.content=vpOrig;document.body.classList.remove('imp-tk','imp-rep','imp-qr','imp-carta');[...document.body.classList].filter(c=>c.startsWith('carta-')).forEach(c=>document.body.classList.remove(c));$('pageCss').textContent=''};
+const limpiarImp=()=>{if(vpMeta&&vpMeta.content!==vpOrig)vpMeta.content=vpOrig;$('cartaBar').hidden=true;document.body.classList.remove('imp-tk','imp-rep','imp-qr','imp-carta','ver-carta');[...document.body.classList].filter(c=>c.startsWith('carta-')).forEach(c=>document.body.classList.remove(c));$('pageCss').textContent=''};
 // en Android pasa algo parecido: Chrome avisa que ya imprimió mientras todavía arma la vista previa
-const esIOS=/iP(hone|ad|od)|Android/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-window.addEventListener('afterprint',()=>{if(!esIOS){limpiarImp();return}setTimeout(()=>document.addEventListener('pointerdown',limpiarImp,{once:true,capture:true}),300)});
+// (también con "sitio de escritorio" prendido: ahí el navegador dice ser compu, por eso se revisa la pantalla táctil)
+const esIOS=/iP(hone|ad|od)|Android/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)||(navigator.maxTouchPoints>0&&matchMedia('(pointer:coarse)').matches);
+const verCarta=()=>document.body.classList.contains('ver-carta');   // la carta se queda en pantalla hasta "Regresar al panel"
+window.addEventListener('afterprint',()=>{if(verCarta())return;if(!esIOS){limpiarImp();return}setTimeout(()=>document.addEventListener('pointerdown',()=>{if(!verCarta())limpiarImp()},{once:true,capture:true}),300)});
+$('cartaVolver').addEventListener('click',limpiarImp);
+$('cartaOtra').addEventListener('click',async()=>{if(esIPhone&&vpMeta&&vpMeta.content!=='width=816'){vpMeta.content='width=816';await new Promise(r=>setTimeout(r,400))}window.print()});
 
 /* ---------- Tomar orden ---------- */
 let mesa='',cur={},curPq=[],ronda=[];
@@ -2511,6 +2523,7 @@ async function imprimirCarta(){
     [...document.body.classList].filter(c=>c.startsWith('carta-')).forEach(c=>document.body.classList.remove(c));if(est)document.body.classList.add('carta-est','carta-'+est);
     document.body.style.setProperty('--ac',$('cartaP').style.getPropertyValue('--ac'));
     $('pageCss').textContent='@page{size:letter;margin:'+(est?'0':'10mm')+'}'+fondoCarta(est,$('cartaP').style.getPropertyValue('--ac')||'#e5197a');document.body.classList.add('imp-carta');
+    document.body.classList.add('ver-carta');$('cartaBar').hidden=false;window.scrollTo(0,0);
     if(esIPhone&&vpMeta){vpMeta.content='width=816';await new Promise(r=>setTimeout(r,400))}
     window.print();
   }catch(e){avisar('No se pudo armar la carta',e.message)}
