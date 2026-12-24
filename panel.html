@@ -126,7 +126,7 @@ th{color:var(--mut);font-weight:600}
 .cfg h3{font-size:20px;margin:22px 0 4px;padding-top:18px;border-top:1px solid var(--line)}.cfg h3:first-child{margin-top:0;padding-top:0;border-top:0}
 .savebar{position:sticky;bottom:0;background:var(--card);padding:12px 0 4px;margin:16px 0 0;border-top:1px solid var(--line)}
 nav .sep{flex:none;width:1px;background:#fff6;margin:10px 6px}
-nav .ts,header.top .ts{display:none}
+nav .ts,header.top .ts{display:none}nav .salirM{display:none}.estN{display:none}
 @media(max-width:600px){
  header.top{padding-top:calc(env(safe-area-inset-top,0px) + 8px)}
  header.top .wrap{gap:8px}header.top .wrap>nav{flex:0 0 100%}
@@ -137,10 +137,16 @@ nav .ts,header.top .ts{display:none}
  body:not(.rol-emp) .estado.ok{cursor:pointer}
  nav{margin-top:6px;gap:0;justify-content:space-between}
  body.rol-emp nav{justify-content:flex-start;gap:4px}body.rol-emp nav button{padding:10px 14px}
- nav button{font-size:14px;padding:10px 6px;min-height:42px}
- @media(max-width:370px){nav button{font-size:13px;padding:10px 5px}}
+ nav button{font-size:14px;padding:10px 5px;min-height:42px}
+ @media(max-width:370px){nav button{font-size:13px;padding:10px 3px}nav .salirM{min-width:30px;padding:0 4px}nav .sep{margin:10px 1px}}
  nav .n{min-width:20px;margin-left:4px;padding:0 5px;font-size:12px}
  nav .sep{margin:10px 2px}
+ header.top .wrap:has(#tabs:not([hidden]))>h1{display:none}
+ header.top .wrap:has(#tabs:not([hidden]))>div:not(:has(.abre.go,.abre.no)){display:none}
+ header.top #salir{display:none}
+ nav .salirM{display:grid;place-items:center;margin-left:auto;padding:0 6px;min-width:36px;border-radius:10px}
+ .estN{display:inline-block;max-width:55%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}.estN::after{content:'\a0·\a0'}.estado .estL{display:none}
+ .estado.cerrado .estN,.estado.hoyno .estN{display:block;max-width:none;font-size:13px;opacity:.9}.estado.cerrado .estN::after,.estado.hoyno .estN::after{content:''}
  nav .tl,header.top .tl{display:none}nav .ts,header.top .ts{display:inline}
  header.top .wrap:has(.abre.go,.abre.no) h1{flex-basis:100%}
  header.top .wrap:has(.abre.go,.abre.no)>div{margin-left:auto}
@@ -522,6 +528,7 @@ try{const c=localStorage.getItem('panelColor');if(localStorage.getItem('panelSes
     <span class="sep" aria-hidden="true"></span>
     <button type="button" data-t="menu">Menú</button>
     <button type="button" data-t="cuenta"><span class="tl">Mi c</span><span class="ts">C</span>uenta</button>
+    <button type="button" class="salirM" id="salirM" aria-label="Cerrar sesión" title="Cerrar sesión"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5"/><path d="M5 12h11"/></svg></button>
   </nav>
 </div>
 <div class="estado" id="estado" hidden role="status"></div>
@@ -946,6 +953,7 @@ $('fLogin').addEventListener('submit',async e=>{
   $('bLogin').disabled=false;
 });
 $('salir').addEventListener('click',()=>logout(''));
+$('salirM').addEventListener('click',async()=>{if(await confirmar('¿Cerrar sesión?','Para volver a entrar vas a necesitar tus datos de acceso.','Sí, cerrar sesión'))logout('')});
 function logout(m){ses=null;keep();if(typeof colorPanel==='function')colorPanel(null);$('cuentaBar').hidden=true;clearInterval(timer);['tabs','salir','bAbierto','bHoyNo','estado','t-curso','t-orden','t-hist','t-menu','t-cuenta'].forEach(id=>$(id).hidden=true);$('login').hidden=false;$('titulo').textContent='Panel de la taquería';$('mLogin').className='msg err';$('mLogin').textContent=m}
 
 const MSG_BAJA='Tu acceso fue dado de baja. Habla con el encargado del negocio.';
@@ -1043,16 +1051,16 @@ function fasesHorario(t){const hc=+t.hora_corte||0,rel=d=>((d.getHours()*60+d.ge
   if(!t.abre||!t.cierra)return '';const a=rel(new Date());return a<mm(t.abre)?'antes':a>=mm(t.cierra)?'despues':'dentro'}
 function drawAbierto(){
   const h=turnoHoy(),b=$('bAbierto'),n=$('bHoyNo');
-  const desc=(taq.dias_descanso||[]).includes(diaTurno()),e=$('estado');e.hidden=false;
-  if(taq.no_abre_turno===h){e.className='estado hoyno';e.innerHTML='HOY NO ABRIMOS<small>Los clientes no pueden mandar pedidos en este turno</small>'}
+  const desc=(taq.dias_descanso||[]).includes(diaTurno()),e=$('estado');e.hidden=false;const nm=`<span class="estN">${esc($('titulo').textContent)}</span>`;
+  if(taq.no_abre_turno===h){e.className='estado hoyno';e.innerHTML=nm+'HOY NO ABRIMOS<small>Los clientes no pueden mandar pedidos en este turno</small>'}
   const abierto=estaAbierto(taq),auto=taq.abre_auto&&taq.abre&&taq.cierra,fase=fasesHorario(taq),hh=x=>{const[a,m]=String(x).split(':').map(Number);return new Date(2000,0,1,a,m).toLocaleTimeString('es-MX',{hour:'numeric',minute:'2-digit'})};
   if(taq.no_abre_turno===h){}
-  else if(abierto){e.className='estado ok';e.textContent='● Abierto · recibiendo pedidos'+(auto&&taq.abierto_turno!==h?' · cierra solo a las '+hh(taq.cierra):'')}
+  else if(abierto){e.className='estado ok';e.innerHTML=nm+'● Abierto<span class="estL"> · recibiendo pedidos'+(auto&&taq.abierto_turno!==h?' · cierra solo a las '+hh(taq.cierra):'')+'</span>'}
   else{let sub='Los clientes ven el menú pero no pueden mandar pedidos.';
     if(auto&&!desc&&taq.cerrado_turno!==h&&fase==='antes')sub=`Abre solo a las ${hh(taq.abre)}`+(esDueno()?' · si quieres abrir antes, toca "Abrir".':'');
     else if(taq.cerrado_turno===h)sub='Lo cerraste a mano en este turno.'+(esDueno()?' Toca "Abrir" para volver a recibir pedidos.':'');
     else if(esDueno())sub+=' Toca "Abrir" cuando estés listo.';
-    e.className='estado cerrado';e.innerHTML=(desc?'CERRADO · DÍA DE DESCANSO':'CERRADO')+'<small>'+esc(sub)+'</small>'}
+    e.className='estado cerrado';e.innerHTML=nm+(desc?'CERRADO · DÍA DE DESCANSO':'CERRADO')+'<small>'+esc(sub)+'</small>'}
   if(taq.no_abre_turno===h){b.className='abre no';b.textContent='Hoy no abrimos';n.hidden=false;n.textContent='Deshacer';return}
   if(abierto){b.className='abre';b.textContent='● Abierto · recibiendo pedidos';n.hidden=true;return}
   b.className='abre go';b.innerHTML=desc?'<span class="tl">Hoy descansas · abrir de todos modos</span><span class="ts">Abrir de todos modos</span>':'<span class="tl">Abrir y recibir pedidos</span><span class="ts">Abrir</span>';n.hidden=desc;n.innerHTML='<span class="tl">Hoy no trabajamos</span><span class="ts">Hoy no abro</span>';
