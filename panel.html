@@ -1774,8 +1774,12 @@ $('bCorte').addEventListener('click',async()=>{
   if(activos.length){avisar('No puedes hacer el corte todavía',`Tienes ${activos.length} pedido${activos.length==1?'':'s'} sin cerrar en "En curso". Cóbralos o cancélalos primero, para que el corte quede completo.`);return}
   if(!await confirmar(`¿Hacer el corte con ${money(turnoRes.cobrado)}?`,`Efectivo ${money(turnoRes.efectivo)} · transferencia ${money(turnoRes.transferencia)} · ${turnoRes.pedidos} pedidos cerrados. Después empieza un turno nuevo en ceros.`,'Sí, hacer corte'))return;
   $('bCorte').disabled=true;
-  try{await rest('cortes',{method:'POST',body:JSON.stringify(corteBody(turnoRes,{taqueria_id:taq.id,desde:turnoIni.toISOString(),hasta:new Date().toISOString(),turno:turnoDe(turnoIni)}))});
-    await loadHist();$('mCorte').className='msg ok';$('mCorte').textContent='Corte hecho ✓ Empieza un turno nuevo.'}
+  const cDesde=new Date(turnoIni),cHasta=new Date();
+  try{await rest('cortes',{method:'POST',body:JSON.stringify(corteBody(turnoRes,{taqueria_id:taq.id,desde:cDesde.toISOString(),hasta:cHasta.toISOString(),turno:turnoDe(turnoIni)}))});
+    await loadHist();$('mCorte').className='msg ok';$('mCorte').textContent='Corte hecho ✓ Empieza un turno nuevo.';
+    // el corte no imprime solo: se pregunta. Sin impresora directa en este equipo, se ofrece el reporte para imprimirlo o guardarlo
+    if(usarRawbt()){if(await confirmar('¿Imprimir el ticket del corte?','Sale en la impresora de tickets de este equipo. También lo puedes imprimir después en Historial.','Sí, imprimir'))reporte(cDesde,cHasta,'Corte de caja',true)}
+    else if(await confirmar('¿Ver el reporte del corte?','Desde ahí lo imprimes o lo guardas en PDF. También está después en Historial.','Sí, ver reporte'))reporte(cDesde,cHasta,'Corte de caja')}
   catch(err){$('mCorte').className='msg err';$('mCorte').textContent=err.message;$('bCorte').disabled=false}
 });
 $('cortes').addEventListener('click',e=>{
@@ -1795,7 +1799,7 @@ document.querySelector('.repf').addEventListener('click',e=>{
   if(z<a){$('mRep').className='msg err';$('mRep').textContent='"Hasta" no puede ser antes de "Desde".';return}
   $('mRep').textContent='';reporte(inicioTurno(a),new Date(inicioTurno(z).getTime()+dia),'Reporte por fechas');
 });
-async function reporte(desde,hasta,tit){
+async function reporte(desde,hasta,tit,autoTk){
   // si el reporte abarca más de un turno (ej. el del mes), cada pedido lleva su fecha; en uno de un día basta la hora
   const varDias=(hasta?new Date(hasta):new Date())-new Date(desde)>30*3600e3;
   const box=$('rep');box.hidden=false;box.innerHTML='<div class="wrap"><p class="msg">Armando el reporte…</p></div>';
@@ -1825,6 +1829,7 @@ async function reporte(desde,hasta,tit){
     $('repX').onclick=()=>{box.hidden=true};
     $('repP').onclick=()=>{limpiarImp();$('pageCss').textContent='@page{size:auto;margin:12mm}';document.body.classList.add('imp-rep');window.print()};
     if($('repT'))$('repT').onclick=()=>rawbt(escCorte(r,tit,desde,fin,prodsL));
+    if(autoTk&&$('repT'))$('repT').click();   // recién hecho el corte y el dueño pidió el ticket
   }catch(err){box.innerHTML=`<div class="wrap"><p class="err">${esc(err.message)}</p><button class="btn gh" type="button" onclick="this.closest('#rep').hidden=true">Volver</button></div>`}
 }
 
