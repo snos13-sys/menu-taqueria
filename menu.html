@@ -47,9 +47,10 @@ select{width:100%;font:16px Inter,sans-serif;padding:8px;border-radius:10px;bord
 @media(max-width:480px){.plato .row{grid-template-columns:1fr}}
 .bar{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--ink);color:var(--bg);display:flex;align-items:center;gap:12px;padding:10px max(5vw,16px);padding-bottom:calc(10px + env(safe-area-inset-bottom,0px));box-shadow:0 -6px 20px rgba(0,0,0,.2)}
 .bar span{flex:1;font-weight:600;font-size:15px}
+.bar{flex-wrap:wrap}.barOpt{flex:0 0 100%;display:flex;align-items:center;gap:10px}.barOpt[hidden]{display:none}.barOpt label{margin:0;color:var(--bg);font-weight:600;font-size:14px;white-space:nowrap}.barOpt select{flex:1;min-width:0;height:44px;margin:0}
 .bar button{height:48px;padding:0 18px;border:0;border-radius:12px;background:var(--pink);color:#fff;font:800 16px Rubik,sans-serif;cursor:pointer}
 .bar .x{background:transparent;color:var(--bg);border:1px solid currentColor;font-weight:600;padding:0 12px}
-body.conbar main{padding-bottom:90px}
+body.conbar main{padding-bottom:90px}body.conopt main{padding-bottom:150px}
 .pl{border-bottom:1px dashed var(--line);padding:8px 0}
 .pl header{all:unset;display:flex;justify-content:space-between;gap:8px;font-weight:600}
 .pl ul{list-style:none;margin:4px 0 0;padding:0;font-size:15px;color:var(--mut)}
@@ -207,7 +208,7 @@ try{const q=new URLSearchParams(location.search),sg=location.pathname.split('/')
       <p>Escoge los tacos de este plato y agrégalo al pedido. Luego armas el siguiente.</p>
       <div class="row">
         <div><label for="pNom">¿Para quién? (opcional)</label><input id="pNom" placeholder="Ej. Juan"></div>
-        <div><label for="pOpt">¿Cómo los quieres?</label><select id="pOpt"></select></div>
+        <div hidden><!-- "¿Cómo los quieres?" ahora va en la barra de abajo, junto a "Agregar plato" --><select id="pOpt"></select></div>
       </div>
     </div>
     <div id="menu"></div>
@@ -322,6 +323,7 @@ try{const q=new URLSearchParams(location.search),sg=location.pathname.split('/')
 <div class="pedir" id="pedir" hidden><a id="pedirA" href="#">Pedir para llevar por WhatsApp</a></div>
 
 <div class="bar" id="bar" hidden>
+  <div class="barOpt" id="barOpt" hidden><label for="pOpt2">¿Cómo los quieres?</label><select id="pOpt2"></select></div>
   <span id="barTxt"></span>
   <button type="button" class="x" id="vaciar">Vaciar</button>
   <button type="button" id="agregar">Agregar plato</button>
@@ -490,7 +492,8 @@ if(SOLO){
   const u=new URL(location.href);u.searchParams.delete('ver');$('pedirA').href=u.pathname+u.search;$('pedir').hidden=false;
   render();return;
 }
-$('pOpt').innerHTML=OPTS.map(x=>`<option>${x}</option>`).join('');
+$('pOpt').innerHTML=$('pOpt2').innerHTML=OPTS.map(x=>`<option>${x}</option>`).join('');
+$('pOpt2').addEventListener('change',()=>{$('pOpt').value=$('pOpt2').value});
 $('menu').innerHTML=M.map(c=>`<h2>${esc(c.cat)}</h2>`+c.items.map(i=>`
  <div class="item">
   <div><h3>${esc(i.n)}</h3><small>${i.d?esc(i.d)+' · ':''}<span class="price">${money(i.p)}</span></small>${i.pq&&diasLim(i.dias)?`<br><span class="dpq">Hoy sí hay · solo ${diasTxt(i.dias)}</span>`:''}${!i.pq&&pideCarne(i)?`<br><span class="dpq">Escoges la carne</span>`:''}${!i.pq&&!pideCarne(i)&&extrasDe(i).length?`<br><button type="button" class="extb" data-id="${i.id}" data-d="0" data-ext="1">${extrasDe(i).length===1?'+ Con '+esc(exN(extrasDe(i)[0]).toLowerCase())+' (+'+money(extrasDe(i)[0].precio)+')':'+ Con extras'}</button>`:''}</div>
@@ -556,10 +559,10 @@ $('opcSi').addEventListener('click',()=>{
   if(prev)prev.n+=opcN;else curVar.push({i:it,n:opcN,key,carne:carne?carne.pid:null,extras:ex.map(e=>e.id),nm:nmx,pu:it.p+ex.reduce((t,e)=>t+ +e.precio,0)});
   $('opcDlg').close();render();
 });
+// "con todo / sin verdura" solo si algo del plato tiene esa casilla (en paquetes, lo que trae adentro)
+function optDe(i){return i.pq?i.pq.some(q=>q.pid?(prodDe(q.pid)||{}).opt:all.some(a=>a.cat===q.cat&&!a.pq&&a.opt)):i.opt}
 $('agregar').addEventListener('click',()=>{
   const items=curItems();if(!items.length)return;
-  // "con todo / sin verdura" solo si algo del plato tiene esa casilla (en paquetes, lo que trae adentro)
-  const optDe=i=>i.pq?i.pq.some(q=>q.pid?(prodDe(q.pid)||{}).opt:all.some(a=>a.cat===q.cat&&!a.pq&&a.opt)):i.opt;
   const hasOpt=items.some(x=>optDe(x.i));
   plates.push({nom:$('pNom').value.trim(),opt:hasOpt?$('pOpt').value:'',items});
   cur={};curPq=[];curVar=[];$('pNom').value='';$('pOpt').selectedIndex=0;render();
@@ -670,6 +673,7 @@ function render(){
   const ci=curItems();
   $('platoT').textContent='Plato '+(plates.length+1);
   $('bar').hidden=!ci.length;document.body.classList.toggle('conbar',!!ci.length);
+  {const o=ci.some(x=>optDe(x.i));$('barOpt').hidden=!o;document.body.classList.toggle('conopt',o);if(o)$('pOpt2').value=$('pOpt').value;}
   $('barTxt').textContent=`Plato ${plates.length+1}: ${pieces(ci)} pza${pieces(ci)==1?'':'s'} · ${money(sum(ci))}`;
 
   const L=$('lines');
