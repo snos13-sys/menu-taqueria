@@ -263,22 +263,14 @@ img.thumb{border-style:solid}
 .colores button[aria-checked=true]{box-shadow:0 0 0 3px var(--ink)}
 .colores button[aria-checked=true]::after{content:"✓"}
 #cartaP{display:none}
-/* vista de la carta en pantalla: la carta con una barra para regresar (la barra no se imprime) */
-body.ver-carta>*:not(#cartaP):not(#cartaBar):not(dialog){display:none!important}
-body.ver-carta #cartaP{display:block;max-width:215.9mm;margin:72px auto 24px;background:#fff;box-shadow:0 2px 16px #0003}
-#cartaBar{position:fixed;top:0;left:0;right:0;z-index:60;display:flex;gap:10px;justify-content:center;padding:10px;background:#1d1320}
-#cartaBar[hidden]{display:none}
-#cartaBar .gh{color:#fff;border-color:#ffffff88}
-@media print{#cartaBar{display:none!important}body.ver-carta #cartaP{margin:0;max-width:none;box-shadow:none}}
 @media print{body.imp-carta>*:not(#cartaP){display:none!important}body.imp-carta{background:#fff!important}body.imp-carta #cartaP{display:block}}
 #cartaP{color:#1d1320;background:#fff;font-family:Inter,system-ui,sans-serif;font-size:10.5pt;line-height:1.3;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 #cartaP .ch{text-align:center;padding-bottom:4mm;margin-bottom:5mm;border-bottom:2.5pt solid var(--ac,#e5197a)}
 #cartaP .ch img{max-height:26mm;max-width:60mm;object-fit:contain;display:block;margin:0 auto 2mm}
 #cartaP .ch h1{font:800 28pt/1.05 Rubik,system-ui,sans-serif;margin:0;letter-spacing:-.5pt}
 #cartaP .ch p{margin:1.5mm 0 0;color:#6b5d6e;font-size:10pt}
-#cartaP .cols{display:block;column-gap:9mm}
-#cartaP .cols.dos{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:9mm}
-#cartaP .cols.dos>.col+.col{border-left:.5pt solid #efe4ea;padding-left:9mm;margin-left:-4.5mm}#cartaP .cols.dos>.col:first-child{padding-right:4.5mm}
+#cartaP .cols{column-gap:9mm}
+#cartaP .cols.dos{column-count:2;column-rule:.5pt solid #efe4ea}
 #cartaP .cat{break-inside:avoid-column;margin:0 0 6mm}
 #cartaP .cat.larga{break-inside:auto}
 #cartaP .cb{position:relative;height:24mm;border-radius:3mm;overflow:hidden;margin-bottom:2.5mm;break-after:avoid}
@@ -317,7 +309,7 @@ body.ver-carta #cartaP{display:block;max-width:215.9mm;margin:72px auto 24px;bac
 #cartaP.est-elegante h2{font:400 14pt Georgia,serif;color:var(--go);text-transform:uppercase;letter-spacing:2pt;text-align:center;border-bottom:.6pt solid rgba(201,162,39,.5)}
 #cartaP.est-elegante .pn{font-weight:600}#cartaP.est-elegante .pn b{color:var(--go);font-family:Georgia,serif;font-weight:400}
 #cartaP.est-elegante .pn i{border-bottom-color:rgba(201,162,39,.4)}
-#cartaP.est-elegante .cols.dos>.col+.col{border-left-color:rgba(201,162,39,.35)}
+#cartaP.est-elegante .cols.dos{column-rule-color:rgba(201,162,39,.35)}
 #cartaP.est-elegante .pq{background:transparent;border-color:var(--go)}
 #cartaP.est-elegante .pdia{color:var(--go);border-color:var(--go)}
 #cartaP.est-elegante .cf{border-top-color:rgba(201,162,39,.4)}#cartaP.est-elegante .cf b{color:var(--go)}
@@ -329,7 +321,7 @@ body.ver-carta #cartaP{display:block;max-width:215.9mm;margin:72px auto 24px;bac
 #cartaP.est-madera .ch p,#cartaP.est-madera .pd,#cartaP.est-madera .cf div{color:var(--mu)}
 #cartaP.est-madera h2{font:700 15pt Georgia,serif;color:#ffd58a;border-bottom-color:rgba(247,236,214,.35)}
 #cartaP.est-madera .pn i{border-bottom-color:rgba(247,236,214,.45)}
-#cartaP.est-madera .cols.dos>.col+.col{border-left-color:rgba(247,236,214,.3)}
+#cartaP.est-madera .cols.dos{column-rule-color:rgba(247,236,214,.3)}
 #cartaP.est-madera .pq{background:rgba(0,0,0,.18);border-color:#ffd58a}
 #cartaP.est-madera .pdia{color:#ffd58a;border-color:#ffd58a}
 #cartaP.est-madera .cf{border-top-color:rgba(247,236,214,.35)}#cartaP.est-madera .cf b{color:var(--tx)}
@@ -340,7 +332,7 @@ body.ver-carta #cartaP{display:block;max-width:215.9mm;margin:72px auto 24px;bac
 #cartaP.est-talavera .ch:after{content:"❖  ❖  ❖";display:block;color:#e8a317;font-size:9pt;letter-spacing:2pt;margin-top:2mm}
 #cartaP.est-talavera h2{font:700 14pt Georgia,serif;color:var(--az);text-align:center;border-bottom:1.2pt solid var(--az)}
 #cartaP.est-talavera .pn i{border-bottom-color:rgba(27,63,139,.4)}
-#cartaP.est-talavera .cols.dos>.col+.col{border-left-color:rgba(27,63,139,.3)}
+#cartaP.est-talavera .cols.dos{column-rule-color:rgba(27,63,139,.3)}
 #cartaP.est-talavera .pq{background:#eef3fc;border-color:var(--az)}
 #cartaP.est-talavera .pdia{color:var(--az);border-color:var(--az)}
 #cartaP.est-talavera .cf{border-top-color:rgba(27,63,139,.3)}
@@ -353,7 +345,7 @@ body.ver-carta #cartaP{display:block;max-width:215.9mm;margin:72px auto 24px;bac
 #cartaP.est-urbano h2{color:var(--ne);text-transform:uppercase;letter-spacing:1.5pt;text-shadow:0 0 2mm var(--ac);border-bottom-color:rgba(255,255,255,.15)}
 #cartaP.est-urbano .pn b{color:var(--ne)}
 #cartaP.est-urbano .pn i{border-bottom-color:rgba(255,255,255,.2)}
-#cartaP.est-urbano .cols.dos>.col+.col{border-left-color:rgba(255,255,255,.12)}
+#cartaP.est-urbano .cols.dos{column-rule-color:rgba(255,255,255,.12)}
 #cartaP.est-urbano .pq{background:rgba(255,255,255,.04);border-color:var(--ne);box-shadow:0 0 2mm color-mix(in srgb,var(--ac) 45%,transparent)}
 #cartaP.est-urbano .pdia{color:var(--ne);border-color:var(--ne)}
 #cartaP.est-urbano .cf{border-top-color:rgba(255,255,255,.15)}#cartaP.est-urbano .cf b{color:var(--ne)}
@@ -367,7 +359,7 @@ body.ver-carta #cartaP{display:block;max-width:215.9mm;margin:72px auto 24px;bac
 #cartaP.est-cantina .pn{font-family:Georgia,serif}
 #cartaP.est-cantina .pn b{font-family:Georgia,serif;color:var(--rj)}
 #cartaP.est-cantina .pn i{border-bottom-color:rgba(59,38,22,.45)}
-#cartaP.est-cantina .cols.dos>.col+.col{border-left:1pt dashed rgba(59,38,22,.35)}
+#cartaP.est-cantina .cols.dos{column-rule:1pt dashed rgba(59,38,22,.35)}
 #cartaP.est-cantina .pq{background:rgba(255,255,255,.3);border:1.2pt dashed var(--rj)}
 #cartaP.est-cantina .pdia{color:var(--rj);border-color:var(--rj)}
 #cartaP.est-cantina .cf{border-top:3pt double rgba(59,38,22,.6)}#cartaP.est-cantina .cf b{color:var(--tx)}
@@ -379,7 +371,7 @@ body.ver-carta #cartaP{display:block;max-width:215.9mm;margin:72px auto 24px;bac
 #cartaP.est-pizarron .ch p,#cartaP.est-pizarron .pd,#cartaP.est-pizarron .cf div{color:var(--mu)}
 #cartaP.est-pizarron h2{color:color-mix(in srgb,var(--ac) 55%,#fff);border-bottom-color:var(--ln)}
 #cartaP.est-pizarron .pn i{border-bottom-color:var(--ln)}
-#cartaP.est-pizarron .cols.dos>.col+.col{border-left-color:var(--ln)}
+#cartaP.est-pizarron .cols.dos{column-rule-color:var(--ln)}
 #cartaP.est-pizarron .pq{background:rgba(255,255,255,.06);border-color:color-mix(in srgb,var(--ac) 55%,#fff)}
 #cartaP.est-pizarron .pdia{color:color-mix(in srgb,var(--ac) 45%,#fff);border-color:color-mix(in srgb,var(--ac) 45%,#fff)}
 #cartaP.est-pizarron .cf{border-top-color:var(--ln)}
@@ -391,7 +383,7 @@ body.ver-carta #cartaP{display:block;max-width:215.9mm;margin:72px auto 24px;bac
 #cartaP.est-kraft .ch p,#cartaP.est-kraft .pd,#cartaP.est-kraft .cf div{color:var(--mu)}
 #cartaP.est-kraft h2{color:color-mix(in srgb,var(--ac) 75%,#000);font-family:Georgia,serif;border-bottom-color:rgba(58,39,22,.35)}
 #cartaP.est-kraft .pn i{border-bottom-color:rgba(58,39,22,.45)}
-#cartaP.est-kraft .cols.dos>.col+.col{border-left-color:rgba(58,39,22,.3)}
+#cartaP.est-kraft .cols.dos{column-rule-color:rgba(58,39,22,.3)}
 #cartaP.est-kraft .pq{background:rgba(255,255,255,.28);border-color:color-mix(in srgb,var(--ac) 75%,#000)}
 #cartaP.est-kraft .pdia{color:color-mix(in srgb,var(--ac) 75%,#000);border-color:color-mix(in srgb,var(--ac) 75%,#000)}
 #cartaP.est-kraft .cf{border-top-color:rgba(58,39,22,.35)}
@@ -908,7 +900,6 @@ try{const c=localStorage.getItem('panelColor');if(localStorage.getItem('panelSes
 <div id="rep" hidden></div>
 <div id="qrp"></div>
 <div id="cartaP"></div>
-<div id="cartaBar" hidden><button type="button" class="btn gh" id="cartaVolver">← Regresar al panel</button><button type="button" class="btn" id="cartaOtra">🖨 Imprimir</button></div>
 <div id="tk"></div>
 
 <script>{
@@ -1526,18 +1517,6 @@ function imprimirNavegador(p,kind){
 // En iPhone (Safari o Chrome, mismo motor) la hoja no mide exacto 279.4 mm al imprimir: los marcos por hoja se recorrerían.
 // Ahí el marco va como líneas a los lados de arriba a abajo, y los degradados abarcan todo el documento.
 const esIPhone=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-// Reparte las categorías entre las dos columnas midiendo lo que ocupa cada una ya dibujada al ancho de la hoja
-// (los paquetes con recuadro y descripción ocupan mucho más que una bebida). Conserva el orden de las categorías.
-function balancearCarta(){
-  const P=$('cartaP'),cols=P.querySelectorAll('.cols.dos>.col');if(cols.length!==2)return;
-  const css=P.style.cssText;P.style.cssText=css+';display:block!important;position:fixed;left:-10000px;top:0;width:215.9mm;visibility:hidden';
-  try{const secs=[...P.querySelectorAll('.cols.dos .cat')];cols[0].append(...secs);
-    const h=secs.map(x=>{const r=x.getBoundingClientRect(),m=parseFloat(getComputedStyle(x).marginBottom)||0;return r.height+m});
-    const tot=h.reduce((a,b)=>a+b,0);let best=1,dif=Infinity,acc=0;
-    for(let k=1;k<secs.length;k++){acc+=h[k-1];const d=Math.abs(acc-(tot-acc));if(d<dif){dif=d;best=k}}
-    cols[0].append(...secs.slice(0,best));cols[1].append(...secs.slice(best));
-  }finally{P.style.cssText=css}
-}
 function fondoCarta(est,ac,ios=esIPhone){
   const W=215.9,H=279.4,P=ios?'0 0/100% 100% no-repeat':`0 0/100% ${H}mm repeat-y`;
   const lados=lin=>lin.map(([d,g,c])=>`linear-gradient(90deg,transparent ${d}mm,${c} ${d}mm ${d+g}mm,transparent ${d+g}mm),linear-gradient(270deg,transparent ${d}mm,${c} ${d}mm ${d+g}mm,transparent ${d+g}mm)`).join(',');
@@ -1557,18 +1536,14 @@ function fondoCarta(est,ac,ios=esIPhone){
     talavera:`${ios?lados([[10.1,.5,'#1b3f8b'],[12,.56,'#1b3f8b']])+',linear-gradient(90deg,transparent 10.1mm,#fffdf8 10.1mm calc(100% - 10.1mm),transparent calc(100% - 10.1mm))':svg(W,H,`<rect x="10.35" y="10.35" width="${W-20.7}" height="${H-20.7}" fill="#fffdf8" stroke="#1b3f8b" stroke-width=".5"/><rect x="12.28" y="12.28" width="${W-24.56}" height="${H-24.56}" fill="none" stroke="#1b3f8b" stroke-width=".56"/>`)} repeat-y,radial-gradient(circle,#1b3f8b 0 1.3mm,transparent 1.45mm) 0 0/9mm 9mm,radial-gradient(circle,#fff 0 .5mm,transparent .6mm) 0 0/9mm 9mm,radial-gradient(circle,#e8a317 0 .7mm,transparent .8mm) 4.5mm 4.5mm/9mm 9mm,repeating-linear-gradient(45deg,transparent 0 2.9mm,#1b3f8b 2.9mm 3.35mm),repeating-linear-gradient(-45deg,transparent 0 2.9mm,#1b3f8b 2.9mm 3.35mm),#f4f7fd`,
     urbano:`linear-gradient(rgba(255,255,255,.035) .3mm,transparent .3mm) 0 0/100% 6mm,radial-gradient(ellipse at 50% 0,color-mix(in srgb,${ac} 22%,transparent),transparent 60%) ${P},#0e0e13`,
     cantina:`radial-gradient(ellipse at 50% 45%,transparent 55%,rgba(110,70,25,.28)) ${P},radial-gradient(circle at 30% 20%,rgba(110,70,25,.07) 0 1px,transparent 1.5px) 0 0/6mm 6mm,#efe2c2`};
-  return F[est]?`@media screen{body.ver-carta #cartaP{background:${F[est]}!important}}@media print{html{background:${F[est]}!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}body,body.imp-carta{background:transparent!important}}`:'';
+  return F[est]?`@media print{html{background:${F[est]}!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}body,body.imp-carta{background:transparent!important}}`:'';
 }
 // En iPhone la impresión toma el ancho de la pantalla del teléfono: para la carta se pide un ancho de hoja carta (816 px) y se regresa al terminar
 const vpMeta=document.querySelector('meta[name=viewport]'),vpOrig=vpMeta?vpMeta.content:'';
-const limpiarImp=()=>{if(vpMeta&&vpMeta.content!==vpOrig)vpMeta.content=vpOrig;$('cartaBar').hidden=true;document.body.classList.remove('imp-tk','imp-rep','imp-qr','imp-carta','ver-carta');[...document.body.classList].filter(c=>c.startsWith('carta-')).forEach(c=>document.body.classList.remove(c));$('pageCss').textContent=''};
+const limpiarImp=()=>{if(vpMeta&&vpMeta.content!==vpOrig)vpMeta.content=vpOrig;document.body.classList.remove('imp-tk','imp-rep','imp-qr','imp-carta');[...document.body.classList].filter(c=>c.startsWith('carta-')).forEach(c=>document.body.classList.remove(c));$('pageCss').textContent=''};
 // en Android pasa algo parecido: Chrome avisa que ya imprimió mientras todavía arma la vista previa
-// (también con "sitio de escritorio" prendido: ahí el navegador dice ser compu, por eso se revisa la pantalla táctil)
-const esIOS=/iP(hone|ad|od)|Android/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)||(navigator.maxTouchPoints>0&&matchMedia('(pointer:coarse)').matches);
-const verCarta=()=>document.body.classList.contains('ver-carta');   // la carta se queda en pantalla hasta "Regresar al panel"
-window.addEventListener('afterprint',()=>{if(verCarta())return;if(!esIOS){limpiarImp();return}setTimeout(()=>document.addEventListener('pointerdown',()=>{if(!verCarta())limpiarImp()},{once:true,capture:true}),300)});
-$('cartaVolver').addEventListener('click',limpiarImp);
-$('cartaOtra').addEventListener('click',async()=>{if(esIPhone&&vpMeta&&vpMeta.content!=='width=816'){vpMeta.content='width=816';await new Promise(r=>setTimeout(r,400))}window.print()});
+const esIOS=/iP(hone|ad|od)|Android/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+window.addEventListener('afterprint',()=>{if(!esIOS){limpiarImp();return}setTimeout(()=>document.addEventListener('pointerdown',limpiarImp,{once:true,capture:true}),300)});
 
 /* ---------- Tomar orden ---------- */
 let mesa='',cur={},curPq=[],ronda=[],oTipo='mesa';
@@ -2602,37 +2577,24 @@ async function imprimirCarta(){
     if(!cs.length)throw new Error('No tienes productos disponibles para poner en la carta.');
     const fotoCat=c=>cats.find(x=>x.nombre===c)?.foto;
     const item=p=>`<div class="pi ${esPq(p)?'pq':''}">${p.foto?`<img src="${esc(p.foto)}" alt="">`:''}<div class="pt"><div class="pn"><span>${esc(p.nombre)}</span><i></i><b>${money(p.precio)}</b></div>${(esPq(p)?descPq(p):p.descripcion)?`<div class="pd">${esc(esPq(p)?descPq(p):p.descripcion)}</div>`:''}${esPq(p)&&diasLim(p.dias)?`<span class="pdia">Solo ${esc(lista(p.dias))}</span>`:''}</div></div>`;
-    const secs=cs.map(c=>{const its=ps.filter(p=>p.categoria===c),f=fotoCat(c);
-      return {peso:its.length+(f?4:2),html:`<section class="cat">${f?`<div class="cb"><img src="${esc(f)}" alt=""><span>${esc(c)}</span></div>`:`<h2>${esc(c)}</h2>`}${its.map(item).join('')}</section>`}});
-    // Dos columnas armadas a mano (no con columnas de CSS): así salen igual en celular, tablet o compu.
-    // Las categorías se reparten en orden: la izquierda se llena hasta la mitad del total.
-    const dos=ps.length>12&&secs.length>1;let bloques;
-    if(dos){const tot=secs.reduce((t,x)=>t+x.peso,0);let acc=0,k=0;
-      while(k<secs.length-1&&acc+secs[k].peso/2<=tot/2){acc+=secs[k].peso;k++}if(k===0)k=1;
-      bloques=`<div class="col">${secs.slice(0,k).map(x=>x.html).join('')}</div><div class="col">${secs.slice(k).map(x=>x.html).join('')}</div>`}
-    else bloques=secs.map(x=>x.html).join('');
+    const bloques=cs.map(c=>{const its=ps.filter(p=>p.categoria===c),f=fotoCat(c);
+      return `<section class="cat ${its.length>9?'larga':''}">${f?`<div class="cb"><img src="${esc(f)}" alt=""><span>${esc(c)}</span></div>`:`<h2>${esc(c)}</h2>`}${its.map(item).join('')}</section>`}).join('');
     const hor=taq.abre&&taq.cierra?`Abrimos de ${h12(taq.abre)} a ${h12(taq.cierra)}`+((taq.dias_descanso||[]).length?` · descansamos ${lista(taq.dias_descanso)}`:''):'';
     const wa=String(taq.whatsapp||'').replace(/\D/g,'').slice(-10);
     const red=taq.redes&&Object.values(taq.redes).some(Boolean);
     const [qm,qr]=await Promise.all([qrSvg(ligaNeg(taq.slug)),red?qrSvg(redesUrl()):null]);
     $('cartaP').style.setProperty('--ac',/^#[0-9a-f]{6}$/i.test(taq.color||'')?taq.color:'#e5197a');
     $('cartaP').innerHTML=`<div class="ch">${taq.logo?`<img src="${esc(taq.logo)}" alt="">`:''}<h1>${esc(taq.nombre)}</h1>${hor?`<p>${esc(hor)}</p>`:''}${wa?`<p>Pedidos por WhatsApp: <b>${wa.replace(/(\d{3})(\d{3})(\d{4})/,'$1 $2 $3')}</b></p>`:''}</div>
-      <div class="cols ${dos?'dos':''}">${bloques}</div>
+      <div class="cols ${ps.length>12?'dos':''}">${bloques}</div>
       <div class="cf"><div>${qm}<b>Pide desde tu celular</b>Para llevar o a domicilio</div>${qr?`<div>${qr}<b>Síguenos</b>Y déjanos tu reseña</div>`:''}</div>`;
     const imgs=[...$('cartaP').querySelectorAll('img')];
     await Promise.race([Promise.all(imgs.map(im=>im.complete?0:new Promise(r=>{im.onload=r;im.onerror=()=>{im.remove();r()}}))),new Promise(r=>setTimeout(r,6000))]);
     limpiarImp();const est=$('cartaEst').value;$('cartaP').className=est?'est-'+est:'';
     [...document.body.classList].filter(c=>c.startsWith('carta-')).forEach(c=>document.body.classList.remove(c));if(est)document.body.classList.add('carta-est','carta-'+est);
     document.body.style.setProperty('--ac',$('cartaP').style.getPropertyValue('--ac'));
-    balancearCarta();
     $('pageCss').textContent='@page{size:letter;margin:'+(est?'0':'10mm')+'}'+fondoCarta(est,$('cartaP').style.getPropertyValue('--ac')||'#e5197a');document.body.classList.add('imp-carta');
-    // Sin pantalla intermedia: la carta solo existe al imprimir; en pantalla se queda el panel.
-    // Las dos columnas ya no dependen del ancho de la pantalla. Solo el iPhone necesita ancho de hoja para los fondos.
-    // En Apple, Safari imprime al ancho de la pantalla: el iPhone (angosto) necesita ancho de hoja; el iPad ya es lo bastante ancho.
-    if(esIPhone&&vpMeta&&window.innerWidth<816){vpMeta.content='width=816';await new Promise(r=>setTimeout(r,400))}
+    if(esIPhone&&vpMeta){vpMeta.content='width=816';await new Promise(r=>setTimeout(r,400))}
     window.print();
-    // Por si el navegador no avisa que terminó: al primer toque después de imprimir, todo vuelve a la normalidad
-    if(esIOS)setTimeout(()=>document.addEventListener('pointerdown',()=>limpiarImp(),{once:true,capture:true}),1200);
   }catch(e){avisar('No se pudo armar la carta',e.message)}
   b.disabled=false;b.textContent='Imprimir carta';
 }
