@@ -127,6 +127,9 @@ th{color:var(--mut);font-weight:600}
 .savebar{position:sticky;bottom:0;background:var(--card);padding:12px 0 4px;margin:16px 0 0;border-top:1px solid var(--line)}
 nav .sep{flex:none;width:1px;background:#fff6;margin:10px 6px}
 nav .ts,header.top .ts{display:none}
+/* Logo chico junto a las pestañas (tablet y compu); en celular va en la franja, junto al nombre */
+nav .navLogo{flex:none;align-self:center;height:38px;max-width:90px;object-fit:contain;background:#fff;border-radius:8px;padding:2px 4px;margin-right:8px}
+.estLogo{display:none}
 /* Encabezado compacto (celular y tablet): el nombre va en la franja de estado y "Cerrar sesión" es un iconito junto a las pestañas */
 header.top{padding-top:calc(env(safe-area-inset-top,0px) + 8px)}
 header.top .wrap{gap:8px}header.top .wrap>nav{flex:0 0 100%}
@@ -153,6 +156,8 @@ header.top .estado{padding:8px max(4vw,16px);font-size:16px}
  nav .salirM{padding:0 6px;min-width:36px}
  .estN{max-width:55%}.estado .estL{display:none}
  .estado.cerrado .estN,.estado.hoyno .estN{font-size:13px}
+ nav .navLogo{display:none}
+ .estLogo{display:inline-block;height:1.15em;max-width:40px;object-fit:contain;background:#fff;border-radius:4px;padding:1px 2px;margin-right:6px;vertical-align:-.2em}
  nav .tl,header.top .tl{display:none}nav .ts,header.top .ts{display:inline}
  header.top .estado{padding:6px 16px;font-size:15px}
 }
@@ -527,6 +532,7 @@ try{const c=localStorage.getItem('panelColor');if(localStorage.getItem('panelSes
   <h1 id="titulo">Panel de la taquería</h1>
   <div style="display:flex;gap:8px;align-items:center"><button type="button" class="abre" id="bAbierto" hidden></button><button type="button" class="out" id="bHoyNo" hidden></button><button type="button" class="out" id="salir" hidden>Cerrar sesión</button></div>
   <nav id="tabs" hidden style="width:100%">
+    <img id="navLogo" class="navLogo" alt="" hidden>
     <button type="button" data-t="curso" class="on">En curso<span class="n" id="nCurso">0</span></button>
     <button type="button" data-t="orden"><span class="tl">Tomar o</span><span class="ts">O</span>rden</button>
     <button type="button" data-t="hist">Historial</button>
@@ -1056,7 +1062,8 @@ function fasesHorario(t){const hc=+t.hora_corte||0,rel=d=>((d.getHours()*60+d.ge
   if(!t.abre||!t.cierra)return '';const a=rel(new Date());return a<mm(t.abre)?'antes':a>=mm(t.cierra)?'despues':'dentro'}
 function drawAbierto(){
   const h=turnoHoy(),b=$('bAbierto'),n=$('bHoyNo');
-  const desc=(taq.dias_descanso||[]).includes(diaTurno()),e=$('estado');e.hidden=false;const nm=`<span class="estN">${esc($('titulo').textContent)}</span>`;
+  const desc=(taq.dias_descanso||[]).includes(diaTurno()),e=$('estado');e.hidden=false;const nm=`<span class="estN">${taq.logo?`<img class="estLogo" src="${esc(taq.logo)}" alt="">`:''}${esc($('titulo').textContent)}</span>`;
+  const nl=$('navLogo');if(taq.logo){if(nl.getAttribute('src')!==taq.logo)nl.src=taq.logo;nl.hidden=false}else nl.hidden=true;
   if(taq.no_abre_turno===h){e.className='estado hoyno';e.innerHTML=nm+'HOY NO ABRIMOS<small>Los clientes no pueden mandar pedidos en este turno</small>'}
   const abierto=estaAbierto(taq),auto=taq.abre_auto&&taq.abre&&taq.cierra,fase=fasesHorario(taq),hh=x=>{const[a,m]=String(x).split(':').map(Number);return new Date(2000,0,1,a,m).toLocaleTimeString('es-MX',{hour:'numeric',minute:'2-digit'})};
   if(taq.no_abre_turno===h){}
@@ -1517,8 +1524,20 @@ function imprimirNavegador(p,kind){
 // Fondo de la carta para imprimir. Va en el <html> con mosaicos de 279.4 mm (alto de la hoja carta, márgenes en 0),
 // para que cada hoja lleve su fondo y su marco completos en cualquier navegador.
 // En iPhone (Safari o Chrome, mismo motor) la hoja no mide exacto 279.4 mm al imprimir: los marcos por hoja se recorrerían.
-// Ahí el marco va como líneas a los lados de arriba a abajo, y los degradados abarcan todo el documento.
+// Ahí no se dibuja el marco (Safari no repite nada por hoja y las líneas salían chuecas o incompletas); los degradados abarcan todo el documento.
 const esIPhone=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+// Reparte las categorías entre las dos columnas midiendo lo que ocupa cada una ya dibujada al ancho de la hoja
+// (los paquetes con recuadro y descripción ocupan mucho más que una bebida). Conserva el orden de las categorías.
+function balancearCarta(){
+  const P=$('cartaP'),cols=P.querySelectorAll('.cols.dos>.col');if(cols.length!==2)return;
+  const css=P.style.cssText;P.style.cssText=css+';display:block!important;position:fixed;left:-10000px;top:0;width:215.9mm;visibility:hidden';
+  try{const secs=[...P.querySelectorAll('.cols.dos .cat')];cols[0].append(...secs);
+    const h=secs.map(x=>{const r=x.getBoundingClientRect(),m=parseFloat(getComputedStyle(x).marginBottom)||0;return r.height+m});
+    const tot=h.reduce((a,b)=>a+b,0);let best=1,dif=Infinity,acc=0;
+    for(let k=1;k<secs.length;k++){acc+=h[k-1];const d=Math.abs(acc-(tot-acc));if(d<dif){dif=d;best=k}}
+    cols[0].append(...secs.slice(0,best));cols[1].append(...secs.slice(best));
+  }finally{P.style.cssText=css}
+}
 function fondoCarta(est,ac,ios=esIPhone){
   const W=215.9,H=279.4,P=ios?'0 0/100% 100% no-repeat':`0 0/100% ${H}mm repeat-y`;
   const lados=lin=>lin.map(([d,g,c])=>`linear-gradient(90deg,transparent ${d}mm,${c} ${d}mm ${d+g}mm,transparent ${d+g}mm),linear-gradient(270deg,transparent ${d}mm,${c} ${d}mm ${d+g}mm,transparent ${d+g}mm)`).join(',');
@@ -1527,15 +1546,15 @@ function fondoCarta(est,ac,ios=esIPhone){
   const F={
     pizarron:`radial-gradient(ellipse at 20% 15%,rgba(255,255,255,.08),transparent 55%) ${P},radial-gradient(ellipse at 80% 85%,rgba(255,255,255,.05),transparent 50%) ${P},#262a2e`,
     kraft:`radial-gradient(circle at 12% 18%,rgba(90,60,30,.10) 0 1px,transparent 1.5px) 0 0/7mm 7mm,radial-gradient(circle at 60% 70%,rgba(90,60,30,.08) 0 1px,transparent 1.5px) 0 0/5mm 5mm,#d8c09a`,
-    marco:`${ios?lados([[0,6,ac],[8.5,.7,ac]]):marco([[0,6,ac],[8.5,.7,ac]])},#fff`,
+    marco:`${ios?'none':marco([[0,6,ac],[8.5,.7,ac]])},#fff`,
     mexicano:(()=>{const cs=['#e5197a','#f57c00','#fbc02d','#1fa855','#1e6fd9','#8e24aa'];let g=`<rect x="0" y="1.3" width="204" height=".25" fill="#5a4a3a"/>`;
       cs.forEach((c,k)=>g+=`<rect x="${k*34}" y="2" width="34" height="15" fill="${c}"/>`);
       for(let x=0;x<204;x+=6)g+=`<path d="M${x} 17.2 L${x+3} 13 L${x+6} 17.2 Z" fill="#fff"/>`;
       for(let x=3.4;x<204;x+=6.8)g+=`<circle cx="${x}" cy="7.5" r="1" fill="#fff"/>`;
       return `${svg(204,H,g)} ${ios?'repeat-x':'repeat'},#fff`})(),
-    elegante:`${ios?lados([[8,.4,'#c9a227'],[10,.25,'#c9a227']]):marco([[8,.4,'#c9a227'],[10,.25,'#c9a227']])},#141414`,
+    elegante:`${ios?'none':marco([[8,.4,'#c9a227'],[10,.25,'#c9a227']])},#141414`,
     madera:`repeating-linear-gradient(90deg,rgba(0,0,0,.07) 0 .4mm,transparent .4mm 7mm),repeating-linear-gradient(0deg,#6e4524 0 2.2mm,#744b2a 2.2mm 3.6mm,#68411f 3.6mm 6.5mm,#71482a 6.5mm 8mm),#6e4524`,
-    talavera:`${ios?lados([[10.1,.5,'#1b3f8b'],[12,.56,'#1b3f8b']])+',linear-gradient(90deg,transparent 10.1mm,#fffdf8 10.1mm calc(100% - 10.1mm),transparent calc(100% - 10.1mm))':svg(W,H,`<rect x="10.35" y="10.35" width="${W-20.7}" height="${H-20.7}" fill="#fffdf8" stroke="#1b3f8b" stroke-width=".5"/><rect x="12.28" y="12.28" width="${W-24.56}" height="${H-24.56}" fill="none" stroke="#1b3f8b" stroke-width=".56"/>`)} repeat-y,radial-gradient(circle,#1b3f8b 0 1.3mm,transparent 1.45mm) 0 0/9mm 9mm,radial-gradient(circle,#fff 0 .5mm,transparent .6mm) 0 0/9mm 9mm,radial-gradient(circle,#e8a317 0 .7mm,transparent .8mm) 4.5mm 4.5mm/9mm 9mm,repeating-linear-gradient(45deg,transparent 0 2.9mm,#1b3f8b 2.9mm 3.35mm),repeating-linear-gradient(-45deg,transparent 0 2.9mm,#1b3f8b 2.9mm 3.35mm),#f4f7fd`,
+    talavera:`${ios?'linear-gradient(90deg,transparent 10.1mm,#fffdf8 10.1mm calc(100% - 10.1mm),transparent calc(100% - 10.1mm))':svg(W,H,`<rect x="10.35" y="10.35" width="${W-20.7}" height="${H-20.7}" fill="#fffdf8" stroke="#1b3f8b" stroke-width=".5"/><rect x="12.28" y="12.28" width="${W-24.56}" height="${H-24.56}" fill="none" stroke="#1b3f8b" stroke-width=".56"/>`)} repeat-y,radial-gradient(circle,#1b3f8b 0 1.3mm,transparent 1.45mm) 0 0/9mm 9mm,radial-gradient(circle,#fff 0 .5mm,transparent .6mm) 0 0/9mm 9mm,radial-gradient(circle,#e8a317 0 .7mm,transparent .8mm) 4.5mm 4.5mm/9mm 9mm,repeating-linear-gradient(45deg,transparent 0 2.9mm,#1b3f8b 2.9mm 3.35mm),repeating-linear-gradient(-45deg,transparent 0 2.9mm,#1b3f8b 2.9mm 3.35mm),#f4f7fd`,
     urbano:`linear-gradient(rgba(255,255,255,.035) .3mm,transparent .3mm) 0 0/100% 6mm,radial-gradient(ellipse at 50% 0,color-mix(in srgb,${ac} 22%,transparent),transparent 60%) ${P},#0e0e13`,
     cantina:`radial-gradient(ellipse at 50% 45%,transparent 55%,rgba(110,70,25,.28)) ${P},radial-gradient(circle at 30% 20%,rgba(110,70,25,.07) 0 1px,transparent 1.5px) 0 0/6mm 6mm,#efe2c2`};
   return F[est]?`@media screen{body.ver-carta #cartaP{background:${F[est]}!important}}@media print{html{background:${F[est]}!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}body,body.imp-carta{background:transparent!important}}`:'';
@@ -2605,10 +2624,12 @@ async function imprimirCarta(){
     limpiarImp();const est=$('cartaEst').value;$('cartaP').className=est?'est-'+est:'';
     [...document.body.classList].filter(c=>c.startsWith('carta-')).forEach(c=>document.body.classList.remove(c));if(est)document.body.classList.add('carta-est','carta-'+est);
     document.body.style.setProperty('--ac',$('cartaP').style.getPropertyValue('--ac'));
+    balancearCarta();
     $('pageCss').textContent='@page{size:letter;margin:'+(est?'0':'10mm')+'}'+fondoCarta(est,$('cartaP').style.getPropertyValue('--ac')||'#e5197a');document.body.classList.add('imp-carta');
     // Sin pantalla intermedia: la carta solo existe al imprimir; en pantalla se queda el panel.
     // Las dos columnas ya no dependen del ancho de la pantalla. Solo el iPhone necesita ancho de hoja para los fondos.
-    if(esIPhone&&vpMeta){vpMeta.content='width=816';await new Promise(r=>setTimeout(r,400))}
+    // En Apple, Safari imprime al ancho de la pantalla: el iPhone (angosto) necesita ancho de hoja; el iPad ya es lo bastante ancho.
+    if(esIPhone&&vpMeta&&window.innerWidth<816){vpMeta.content='width=816';await new Promise(r=>setTimeout(r,400))}
     window.print();
     // Por si el navegador no avisa que terminó: al primer toque después de imprimir, todo vuelve a la normalidad
     if(esIOS)setTimeout(()=>document.addEventListener('pointerdown',()=>limpiarImp(),{once:true,capture:true}),1200);
