@@ -2584,7 +2584,7 @@ async function imprimirCarta(){
     const red=taq.redes&&Object.values(taq.redes).some(Boolean);
     const [qm,qr]=await Promise.all([qrSvg(ligaNeg(taq.slug)),red?qrSvg(redesUrl()):null]);
     $('cartaP').style.setProperty('--ac',/^#[0-9a-f]{6}$/i.test(taq.color||'')?taq.color:'#e5197a');
-    $('cartaP').innerHTML=`<div class="ch">${taq.logo?`<img src="${esc(taq.logo)}" alt="">`:''}<h1>${esc(taq.nombre)}</h1>${hor?`<p>${esc(hor)}</p>`:''}${wa?`<p>Pedidos por WhatsApp: <b>${wa.replace(/(\d{3})(\d{3})(\d{4})/,'$1 $2 $3')}</b></p>`:''}</div>
+    $('cartaP').innerHTML=`<div class="ch"><h1>${esc(taq.nombre)}</h1>${hor?`<p>${esc(hor)}</p>`:''}${wa?`<p>Pedidos por WhatsApp: <b>${wa.replace(/(\d{3})(\d{3})(\d{4})/,'$1 $2 $3')}</b></p>`:''}</div>
       <div class="cols ${ps.length>12?'dos':''}">${bloques}</div>
       <div class="cf"><div>${qm}<b>Pide desde tu celular</b>Para llevar o a domicilio</div>${qr?`<div>${qr}<b>Síguenos</b>Y déjanos tu reseña</div>`:''}</div>`;
     const imgs=[...$('cartaP').querySelectorAll('img')];
