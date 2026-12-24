@@ -2594,9 +2594,13 @@ async function imprimirCarta(){
     [...document.body.classList].filter(c=>c.startsWith('carta-')).forEach(c=>document.body.classList.remove(c));if(est)document.body.classList.add('carta-est','carta-'+est);
     document.body.style.setProperty('--ac',$('cartaP').style.getPropertyValue('--ac'));
     $('pageCss').textContent='@page{size:letter;margin:'+(est?'0':'10mm')+'}'+fondoCarta(est,$('cartaP').style.getPropertyValue('--ac')||'#e5197a');document.body.classList.add('imp-carta');
-    document.body.classList.add('ver-carta');$('cartaBar').hidden=false;window.scrollTo(0,0);
-    if(esIPhone&&vpMeta){vpMeta.content='width=816';await new Promise(r=>setTimeout(r,400))}
+    // Sin pantalla intermedia: la carta solo existe al imprimir; en pantalla se queda el panel.
+    // En pantallas angostas (celular) se arma a ancho de hoja carta para que salgan las dos columnas.
+    const angosta=esIPhone||(esIOS&&window.innerWidth<816);
+    if(angosta&&vpMeta){vpMeta.content='width=816';await new Promise(r=>setTimeout(r,400))}
     window.print();
+    // Por si el navegador no avisa que terminó: al primer toque después de imprimir, todo vuelve a la normalidad
+    if(esIOS)setTimeout(()=>document.addEventListener('pointerdown',()=>limpiarImp(),{once:true,capture:true}),1200);
   }catch(e){avisar('No se pudo armar la carta',e.message)}
   b.disabled=false;b.textContent='Imprimir carta';
 }
