@@ -225,7 +225,12 @@ dialog::backdrop{background:rgba(20,10,20,.55)}
     <option value="13x18">13 × 18 cm · salen 2 por hoja</option>
     <option value="15x21">15 × 21 cm (grande) · sale 1 por hoja</option>
     <option value="redonda">Calcomanía redonda 25 mm (para el tag NFC) · salen 48 por hoja</option>
-    <option value="tarjeta">Tarjeta NFC 8.6 × 5.4 cm (pegatina) · salen 8 por hoja</option>
+    <option value="tarjeta">Tarjeta NFC 8.56 × 5.4 cm (pegatina) · salen 8 por hoja</option>
+  </select>
+  <label for="matPapel">Hoja</label>
+  <select id="matPapel">
+    <option value="carta">Carta (21.6 × 27.9 cm)</option>
+    <option value="a4">A4 (21 × 29.7 cm), la de muchas hojas de pegatinas</option>
   </select>
   <label>¿A dónde lleva el QR y el NFC?</label>
   <div class="ligas" id="matLigas" role="group" aria-label="Liga del QR y NFC">
@@ -408,8 +413,8 @@ $('lista').addEventListener('click',async e=>{
 
 /* ---------- Material para mesa: QR del menú + NFC, para acrílico ---------- */
 // Medidas en mm. Hoja carta (215.9 × 279.4). "land" = la hoja va acostada para que quepan más.
-// tarjeta: la pegatina va 1 mm más chica por lado que la tarjeta NFC (86 × 54) y con esquinas redondeadas. guia: círculo del tag NFC de 25 mm
-const TAM={'redonda':{w:25,h:25,cols:6,rows:8,land:false,red:true},'tarjeta':{w:84,h:52,cols:2,rows:4,land:false,tj:true,r:2.6},'7.5x10':{w:75,h:100,cols:3,rows:2,land:true},'10x15':{w:100,h:150,cols:2,rows:1,land:false,guia:true},'13x18':{w:130,h:180,cols:2,rows:1,land:true,guia:true},'15x21':{w:150,h:210,cols:1,rows:1,land:false,guia:true}};
+// tarjeta: la pegatina va del tamaño exacto de la tarjeta NFC (85.6 × 54, como una de crédito) y con sus esquinas redondeadas (3.18 mm). guia: círculo del tag NFC de 25 mm
+const TAM={'redonda':{w:25,h:25,cols:6,rows:8,land:false,red:true},'tarjeta':{w:85.6,h:54,cols:2,rows:4,land:false,tj:true,r:3.18},'7.5x10':{w:75,h:100,cols:3,rows:2,land:true},'10x15':{w:100,h:150,cols:2,rows:1,land:false,guia:true},'13x18':{w:130,h:180,cols:2,rows:1,land:true,guia:true},'15x21':{w:150,h:210,cols:1,rows:1,land:false,guia:true}};
 const NFC_SVG='<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="3" width="42" height="42" rx="11" stroke-width="2.6"/><path d="M15 19.5a6 6 0 0 1 0 9"/><path d="M20.5 15a12.5 12.5 0 0 1 0 18"/><path d="M26 10.5a19 19 0 0 1 0 27"/></svg>';
 const NFC_ONDAS='<svg viewBox="10 7 26 34" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" aria-hidden="true"><path d="M15 19.5a6 6 0 0 1 0 9"/><path d="M20.5 15a12.5 12.5 0 0 1 0 18"/><path d="M26 10.5a19 19 0 0 1 0 27"/></svg>';
 let matN=null,matT=null,matL='menu',matImg='';
@@ -465,13 +470,15 @@ function matPrev(){
   const caja=h=>`<div style="width:${T.w*3.78*k}px;height:${T.h*3.78*k}px"><div style="transform:scale(${k});transform-origin:0 0;box-shadow:0 2px 10px #0002">${h}</div></div>`;
   $('matPrev').innerHTML=res?`<div style="display:flex;gap:14px">${caja(resHtml(matN,matT,T.w,T.h,T.r))}${$('matVuelta').checked?caja(resHtml(matN,matT,T.w,T.h,T.r,true)):''}</div>`:caja(piezaHtml(matN,matT,T.w,T.h,T.tj,T.guia,T.r,T.red));
 }
+try{const v=localStorage.getItem('matPapel');if(v==='a4'||v==='carta')$('matPapel').value=v}catch(e){}
+$('matPapel').addEventListener('change',()=>{try{localStorage.setItem('matPapel',papel())}catch(e){}matPrev()});
 $('matTam').addEventListener('change',()=>{const T=dimRes(TAM[$('matTam').value]);$('matN').value=T.cols*T.rows;$('matDoble').checked=!T.tj&&!T.red;matPrev()});   // las pegatinas de tarjeta van de una sola cara
 $('matCerrar').addEventListener('click',()=>$('dMat').close());
 $('matCopiar').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('matLiga').value);$('matMsg').className='msg ok';$('matMsg').textContent='Liga copiada ✓ Grábala en la etiqueta con la app NFC Tools.'}catch(e){$('matLiga').select()}});
 
 // Tarjeta de reseña: frente (imagen que subas, estrellas, "Califícanos en Google") y vuelta (QR, contacto, 3 pasos)
 const esRes=()=>matL==='resena';
-const dimRes=T=>esRes()&&T.tj?{...T,w:52,h:84,cols:3,rows:3}:T;   // en reseña la tarjeta va parada
+const dimRes=T=>esRes()&&T.tj?{...T,w:54,h:85.6,cols:3,rows:3}:T;   // en reseña la tarjeta va parada
 const telFmt=v=>{const d=String(v||'').replace(/\D/g,'').slice(-10);return d.length===10?`${d.slice(0,3)} ${d.slice(3,6)} ${d.slice(6)}`:''};
 function resHtml(n,t,w,h,r,vuelta){
   const c=$('matColor').value||(t&&t.color)||'#e5197a',st=`--w:${w}mm;--h:${h}mm;--em:${Math.min(w/10,h/16)}mm;--c:${esc(c)};border-radius:${r||0}mm`;
@@ -488,8 +495,10 @@ function resHtml(n,t,w,h,r,vuelta){
     <div class="rpasos"><i>☆☆☆☆☆</i><span>1. Escanea el código<br>2. Deja tu reseña<br>3. ¡Listo!</span></div>
   </div>`;
 }
+// Hoja: carta o A4 (muchas hojas de pegatinas vienen en A4). Se recuerda en este equipo.
+const papel=()=>$('matPapel').value;
 function hojaHtml(T,cuantas,vuelta){
-  const PW=T.land?279.4:215.9,PH=T.land?215.9:279.4,M=5;   // M: orilla mínima para la impresora (mm)
+  const [a,b]=papel()==='a4'?[210,297]:[215.9,279.4],PW=T.land?b:a,PH=T.land?a:b,M=5;   // M: orilla mínima para la impresora (mm)
   // separación entre piezas: hasta 1 cm, lo que alcance dejando la orilla mínima
   const gx=T.cols>1?Math.max(0,Math.min(10,(PW-T.cols*T.w-2*M)/(T.cols-1))):0,gy=T.rows>1?Math.max(0,Math.min(10,(PH-T.rows*T.h-2*M)/(T.rows-1))):0;
   const GW=T.cols*T.w+(T.cols-1)*gx,GH=T.rows*T.h+(T.rows-1)*gy,ox=(PW-GW)/2,oy=(PH-GH)/2;
@@ -510,7 +519,7 @@ $('matImp').addEventListener('click',async()=>{
   if(matL==='resena'&&!urlRes()){$('matMsg').className='msg err';$('matMsg').textContent='Escribe la liga de reseñas para el QR.';$('matUrlRes').focus();return}const T=dimRes(TAM[$('matTam').value]),por=T.cols*T.rows,n=Math.max(1,Math.min(60,parseInt($('matN').value)||por)),doble=$('matDoble').checked;
   let h='';if(esRes()&&!T.red){for(let i=0;i<n;i+=por){const k=Math.min(por,n-i);h+=hojaHtml(T,k)+($('matVuelta').checked?hojaHtml(T,k,true):'')}}   // reseña: frente y, si la quieres, la vuelta
   else for(let i=0;i<n;i+=por){const s=hojaHtml(T,Math.min(por,n-i));h+=s+(doble?s:'')}   // la vuelta es igual y va centrada: cae justo detrás
-  $('mat').innerHTML=h;$('matPage').textContent=`@page{size:letter ${T.land?'landscape':'portrait'};margin:0}`;
+  $('mat').innerHTML=h;$('matPage').textContent=`@page{size:${papel()==='a4'?'A4':'letter'} ${T.land?'landscape':'portrait'};margin:0}`;
   await Promise.all([...$('mat').querySelectorAll('img')].map(im=>im.complete?0:new Promise(r=>{im.onload=im.onerror=r;setTimeout(r,4000)})));
   $('dMat').close();setTimeout(()=>window.print(),50);
 });
