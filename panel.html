@@ -820,8 +820,7 @@ try{const c=localStorage.getItem('panelColor');if(localStorage.getItem('panelSes
     <div><label for="edPlato">¿A qué plato?</label><select id="edPlato"></select></div>
     <button type="button" class="btn alt" id="edAdd">Agregar</button>
   </div>
-  <div id="edMotBox"><label for="edMot">Motivo del cambio (obligatorio, queda registrado)</label><input id="edMot" placeholder="Ej. el cliente regresó 2 tacos">
-    <div id="edDifBox" hidden><label for="edDif">Si sube el total, ¿cómo cobraste la diferencia?</label><select id="edDif"><option value="efectivo">Efectivo</option><option value="transferencia">Transferencia</option></select></div></div>
+  <div id="edMotBox"><label for="edMot">Motivo del cambio (obligatorio, queda registrado)</label><input id="edMot" placeholder="Ej. el cliente regresó 2 tacos"></div>
   <div class="edtot"><span>Total nuevo</span><span id="edTot"></span></div>
   <p class="msg" id="edMsg"></p>
   <div class="dlgb"><button type="button" class="btn gh" id="edNo">Cancelar</button><button type="button" class="btn" id="edSi">Guardar cambios</button></div>
@@ -1112,7 +1111,6 @@ function secundarios(p){
     ${editable(p)?'<button type="button" data-a="editar">✎ Editar</button>':''}
     ${PREV[p.estado]&&!(pTurno(p)<turnoHoy())?`<button type="button" data-a="${PREV[p.estado]}">↩ ${p.estado==='listo'?'Regresar a cocina':'Regresar a nuevo'}</button>`:''}
     ${puedeCancelar&&(!(p.platos||[]).length||(p.platos||[]).some(x=>!x.hecho))?`<button type="button" class="rojo" data-a="cancelar" data-l="${entr?'Cancelar lo nuevo':'Cancelar'}">${entr?'Cancelar lo nuevo':'Cancelar'}</button>`:''}
-    ${esDueno()&&!['entregado','cancelado'].includes(p.estado)&&entr?'<button type="button" class="rojo" data-a="cancelarTodo">Cancelar pedido</button>':''}
   </div>`;
 }
 function tarjeta(p){
@@ -1134,7 +1132,6 @@ function tarjeta(p){
     ${secundarios(p)}
   </article>`;
 }
-// la compacta lleva los mismos botones que la tarjeta completa (secundarios)
 function compacta(p){
   const resumen=(p.platos||[]).flatMap(pl=>(pl.items||[]).map(x=>x.n+' '+x.nombre)).join(', ');
   return `<article class="ped listo compact" data-id="${p.id}">
@@ -1143,7 +1140,7 @@ function compacta(p){
     <div class="resumen">${esc(resumen)}</div>
     ${totLinea(p)}
     <div class="acts">${botonPrincipal(p)}</div>
-    ${secundarios(p)}
+    <div class="acts2"><button type="button" data-a="ticket">🖨 Ticket</button><button type="button" data-a="plancha">↩ Regresar a cocina</button></div>
   </article>`;
 }
 function drawCurso(){
@@ -1185,15 +1182,6 @@ $('curso').addEventListener('click',async e=>{
       if(await setEstado(id,d)&&sobra>0)avisar('Devuelve '+money(sobra)+' al cliente','Ya lo había pagado. Quedó registrada la devolución en el corte.');
       await poll();return}
     await setEstado(id,{estado:'cancelado',motivo:firma,cambios:[...(p.cambios||[]),{hora:now,por:quien(),motivo:'Canceló: '+mot,antes:+p.total,despues:0}]});await poll();return}
-  // solo el dueño: cancelar un pedido que ya salió de cocina (no lo recogieron, se fueron sin pagar...). Con motivo y devolución si ya pagó
-  if(a==='cancelarTodo'){
-    if(!esDueno())return;const pag=+p.pagado||0;
-    const mot=await pedirMotivo('¿Cancelar todo el pedido?',`${(p.platos||[]).every(x=>x.hecho)?'Ya está hecho en cocina.':'Se cancela todo, también lo que ya salió de cocina.'} Se va al historial como cancelado y no suma a la venta.${pag>0?` Ya está pagado: queda registrada la devolución de ${money(pag)} en el corte.`:''}`,'Sí, cancelar pedido');
-    if(!mot)return;
-    const now=new Date().toISOString(),d={estado:'cancelado',motivo:`${mot} · canceló ${quien()}`,cambios:[...(p.cambios||[]),{hora:now,por:quien(),motivo:'Canceló todo el pedido: '+mot,antes:+p.total,despues:0}]};
-    if(pag>0){d.pagos=[...(p.pagos||[]),{monto:-pag,pago:'devolución',via:viaDev({ped:p}),recibio:null,hora:now,por:quien()}];d.pagado=0}
-    if(await setEstado(id,d)&&pag>0)avisar('Devuelve '+money(pag)+' al cliente','Ya lo había pagado. Quedó registrada la devolución en el corte.');
-    await poll();return}
   if(a==='cerrarCobro'){cobrando=null;drawCurso();return}
   if(a==='confirmar'){const c=card.querySelector('.cobro');const pago=c.querySelector('.seg .on').dataset.p;const con=+c.querySelector('input').value.replace(/[^\d.]/g,'')||null;
     const falta=Math.max(0,+p.total-(+p.pagado||0));const pagos=[...(p.pagos||[])];
@@ -1320,8 +1308,6 @@ $('pqSi').addEventListener('click',()=>{
   const sel=agrupa([...piezas.filter(x=>!x.fijo),...Object.entries(pqSel).filter(([id,n])=>n&&!conOpc.has(+id)).map(([id,n])=>({pid:+id,n}))]);
   const fijos=agrupa(piezas.filter(x=>x.fijo));
   $('pqDlg').close();pqCb&&pqCb(itemPq(pqAct.pr,sel,1,fijos))});
-// cada plato nuevo lleva un id: así la comanda sabe qué plato es nuevo aunque quiten otros
-const idPlato=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 function abrirEditor(p,modo){
   // pedido en curso con pago, o el dueño tocando platos ya entregados: pide motivo y queda registrado
   const dueAb=modo==='abierto'&&esDueno();
@@ -1329,7 +1315,7 @@ function abrirEditor(p,modo){
   // si el pedido ya está en cocina, su comanda ya se imprimió: a esos platos no se les agrega (lo nuevo va en un plato nuevo, que sí se imprime)
   if(modo==='abierto'&&['nuevo','plancha','listo'].includes(p.estado))ed.platos.forEach(pl=>pl._imp=true);
   $('edT').textContent=`Editar ${p.numero?'#'+p.numero+' · ':''}${p.origen==='mesa'?nombreMesa(p.mesa):(p.cliente||'pedido')}`;
-  $('edMotBox').hidden=!(modo==='cerrado'||ed.pagado);$('edDifBox').hidden=modo!=='cerrado';$('edMot').value='';$('edMsg').textContent='';$('edMsg').className='msg';
+  $('edMotBox').hidden=!(modo==='cerrado'||ed.pagado);$('edMot').value='';$('edMsg').textContent='';$('edMsg').className='msg';
   // agrupado por categoría, en el orden que el dueño les dio en Menú → Categorías
   const dispE=prods.filter(x=>x.disponible&&(!esPq(x)||pqHoy(x))),csE=[...new Set([...catNombres(),...dispE.map(x=>x.categoria)])].filter(c=>dispE.some(x=>x.categoria===c));
   $('edProd').innerHTML=csE.map(c=>`<optgroup label="${esc(c||'Otros')}">${dispE.filter(x=>x.categoria===c).map(x=>`<option value="${x.id}">${esc(x.nombre)} · ${money(x.precio)}</option>`).join('')}</optgroup>`).join('');
@@ -1364,7 +1350,7 @@ $('edBody').addEventListener('change',e=>{const s=e.target.closest('select[data-
 $('edAdd').addEventListener('click',()=>{
   const pr=byId($('edProd').value);if(!pr)return;const k0=$('edPlato').value;
   const meter=(item,cnt=1)=>{let k=k0;   // cnt: cuántas piezas iguales (todas van al mismo plato, aunque sea plato nuevo)
-    if(k==='nuevo'){ed.platos.push({id:idPlato(),...(ed.modo==='cerrado'?{hecho:true,hecho_en:new Date().toISOString()}:{}),por:quien(),nom:'',opt:optP(pr)&&ed.modo!=='cerrado'?'Con todo':'',items:[]});k=ed.platos.length-1}
+    if(k==='nuevo'){ed.platos.push({por:quien(),nom:'',opt:optP(pr)&&ed.modo!=='cerrado'?'Con todo':'',items:[]});k=ed.platos.length-1}
     const pl=ed.platos[+k],ex=item?null:pl.items.find(x=>!x.paq&&!x.extras?.length&&!x.carne&&x.nombre===pr.nombre&&(!x.pid||x.pid==pr.id));   // solo se junta con el mismo producto sin extras ("Pastor" no se suma a "Pastor con queso")
     if(item&&Array.isArray(item.paq))sumarPq(pl.items,item);else if(item)pl.items.push(item);else if(ex)ex.n+=cnt;else pl.items.push({pid:pr.id,n:cnt,nombre:pr.nombre,precio:+pr.precio,t:pr.plancha!==false,cat:pr.categoria});
     if(ed.modo==='abierto'&&ed.p.estado==='listo')pl.hecho=false;
@@ -1392,9 +1378,7 @@ $('edSi').addEventListener('click',async()=>{
     const pagado=+p.pagado||0,dif=total-pagado,pagos=[...(p.pagos||[])];
     d.cambios=[...(p.cambios||[]),{hora:now,por:quien(),motivo:mot,antes:+p.total,despues:total}];
     if(dif<0){pagos.push({monto:dif,pago:'devolución',via:viaDev({ped:p}),recibio:null,hora:now,por:quien()});d.pagos=pagos;d.pagado=total}
-    // pedido cerrado: se queda cerrado, sin comanda ni cocina; solo se ajusta el dinero (lo que sobra se devuelve, lo que falta se registra como cobrado)
-    if(dif>0){const via=$('edDif').value;pagos.push({monto:dif,pago:via,recibio:null,hora:now,por:quien()});d.pagos=pagos;d.pagado=total;
-      const met=[...new Set(pagos.filter(x=>x.monto>0).map(x=>x.pago))];d.pago=met.length>1?'mixto':met[0]}
+    if(dif>0)d.estado='listo';
   }
   // si estaba lista y se le agregó algo, regresa a cocina para que lo preparen
   if(ed.modo==='abierto'&&p.estado==='listo'&&platos.some(pl=>!pl.hecho))d.estado='nuevo';
@@ -1452,33 +1436,27 @@ function imprimirNavegador(p,kind){
 // cierres la hoja de imprimir y la vista previa se rehace con la pantalla normal; ahí se limpia hasta que vuelves a tocar la página.
 // Fondo de la carta para imprimir. Va en el <html> con mosaicos de 279.4 mm (alto de la hoja carta, márgenes en 0),
 // para que cada hoja lleve su fondo y su marco completos en cualquier navegador.
-// En iPhone (Safari o Chrome, mismo motor) la hoja no mide exacto 279.4 mm al imprimir: los marcos por hoja se recorrerían.
-// Ahí el marco va como líneas a los lados de arriba a abajo, y los degradados abarcan todo el documento.
-const esIPhone=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-function fondoCarta(est,ac,ios=esIPhone){
-  const W=215.9,H=279.4,P=ios?'0 0/100% 100% no-repeat':`0 0/100% ${H}mm repeat-y`;
-  const lados=lin=>lin.map(([d,g,c])=>`linear-gradient(90deg,transparent ${d}mm,${c} ${d}mm ${d+g}mm,transparent ${d+g}mm),linear-gradient(270deg,transparent ${d}mm,${c} ${d}mm ${d+g}mm,transparent ${d+g}mm)`).join(',');
+function fondoCarta(est,ac){
+  const W=215.9,H=279.4,P=`0 0/100% ${H}mm repeat-y`;
   const svg=(w,h,inner)=>`url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}mm" height="${h}mm" viewBox="0 0 ${w} ${h}">${inner}</svg>`)}") 0 0/${w}mm ${h}mm`;
   const marco=(lin)=>svg(W,H,lin.map(([d,g,c])=>`<rect x="${d+g/2}" y="${d+g/2}" width="${W-2*d-g}" height="${H-2*d-g}" fill="none" stroke="${c}" stroke-width="${g}"/>`).join(''))+' repeat-y';
   const F={
     pizarron:`radial-gradient(ellipse at 20% 15%,rgba(255,255,255,.08),transparent 55%) ${P},radial-gradient(ellipse at 80% 85%,rgba(255,255,255,.05),transparent 50%) ${P},#262a2e`,
     kraft:`radial-gradient(circle at 12% 18%,rgba(90,60,30,.10) 0 1px,transparent 1.5px) 0 0/7mm 7mm,radial-gradient(circle at 60% 70%,rgba(90,60,30,.08) 0 1px,transparent 1.5px) 0 0/5mm 5mm,#d8c09a`,
-    marco:`${ios?lados([[0,6,ac],[8.5,.7,ac]]):marco([[0,6,ac],[8.5,.7,ac]])},#fff`,
+    marco:`${marco([[0,6,ac],[8.5,.7,ac]])},#fff`,
     mexicano:(()=>{const cs=['#e5197a','#f57c00','#fbc02d','#1fa855','#1e6fd9','#8e24aa'];let g=`<rect x="0" y="1.3" width="204" height=".25" fill="#5a4a3a"/>`;
       cs.forEach((c,k)=>g+=`<rect x="${k*34}" y="2" width="34" height="15" fill="${c}"/>`);
       for(let x=0;x<204;x+=6)g+=`<path d="M${x} 17.2 L${x+3} 13 L${x+6} 17.2 Z" fill="#fff"/>`;
       for(let x=3.4;x<204;x+=6.8)g+=`<circle cx="${x}" cy="7.5" r="1" fill="#fff"/>`;
-      return `${svg(204,H,g)} ${ios?'repeat-x':'repeat'},#fff`})(),
-    elegante:`${ios?lados([[8,.4,'#c9a227'],[10,.25,'#c9a227']]):marco([[8,.4,'#c9a227'],[10,.25,'#c9a227']])},#141414`,
+      return `${svg(204,H,g)} repeat,#fff`})(),
+    elegante:`${marco([[8,.4,'#c9a227'],[10,.25,'#c9a227']])},#141414`,
     madera:`repeating-linear-gradient(90deg,rgba(0,0,0,.07) 0 .4mm,transparent .4mm 7mm),repeating-linear-gradient(0deg,#6e4524 0 2.2mm,#744b2a 2.2mm 3.6mm,#68411f 3.6mm 6.5mm,#71482a 6.5mm 8mm),#6e4524`,
-    talavera:`${ios?lados([[10.1,.5,'#1b3f8b'],[12,.56,'#1b3f8b']])+',linear-gradient(90deg,transparent 10.1mm,#fffdf8 10.1mm calc(100% - 10.1mm),transparent calc(100% - 10.1mm))':svg(W,H,`<rect x="10.35" y="10.35" width="${W-20.7}" height="${H-20.7}" fill="#fffdf8" stroke="#1b3f8b" stroke-width=".5"/><rect x="12.28" y="12.28" width="${W-24.56}" height="${H-24.56}" fill="none" stroke="#1b3f8b" stroke-width=".56"/>`)} repeat-y,radial-gradient(circle,#1b3f8b 0 1.3mm,transparent 1.45mm) 0 0/9mm 9mm,radial-gradient(circle,#fff 0 .5mm,transparent .6mm) 0 0/9mm 9mm,radial-gradient(circle,#e8a317 0 .7mm,transparent .8mm) 4.5mm 4.5mm/9mm 9mm,repeating-linear-gradient(45deg,transparent 0 2.9mm,#1b3f8b 2.9mm 3.35mm),repeating-linear-gradient(-45deg,transparent 0 2.9mm,#1b3f8b 2.9mm 3.35mm),#f4f7fd`,
+    talavera:`${svg(W,H,`<rect x="10.35" y="10.35" width="${W-20.7}" height="${H-20.7}" fill="#fffdf8" stroke="#1b3f8b" stroke-width=".5"/><rect x="12.28" y="12.28" width="${W-24.56}" height="${H-24.56}" fill="none" stroke="#1b3f8b" stroke-width=".56"/>`)} repeat-y,radial-gradient(circle,#1b3f8b 0 1.3mm,transparent 1.45mm) 0 0/9mm 9mm,radial-gradient(circle,#fff 0 .5mm,transparent .6mm) 0 0/9mm 9mm,radial-gradient(circle,#e8a317 0 .7mm,transparent .8mm) 4.5mm 4.5mm/9mm 9mm,repeating-linear-gradient(45deg,transparent 0 2.9mm,#1b3f8b 2.9mm 3.35mm),repeating-linear-gradient(-45deg,transparent 0 2.9mm,#1b3f8b 2.9mm 3.35mm),#f4f7fd`,
     urbano:`linear-gradient(rgba(255,255,255,.035) .3mm,transparent .3mm) 0 0/100% 6mm,radial-gradient(ellipse at 50% 0,color-mix(in srgb,${ac} 22%,transparent),transparent 60%) ${P},#0e0e13`,
     cantina:`radial-gradient(ellipse at 50% 45%,transparent 55%,rgba(110,70,25,.28)) ${P},radial-gradient(circle at 30% 20%,rgba(110,70,25,.07) 0 1px,transparent 1.5px) 0 0/6mm 6mm,#efe2c2`};
   return F[est]?`@media print{html{background:${F[est]}!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}body,body.imp-carta{background:transparent!important}}`:'';
 }
-// En iPhone la impresión toma el ancho de la pantalla del teléfono: para la carta se pide un ancho de hoja carta (816 px) y se regresa al terminar
-const vpMeta=document.querySelector('meta[name=viewport]'),vpOrig=vpMeta?vpMeta.content:'';
-const limpiarImp=()=>{if(vpMeta&&vpMeta.content!==vpOrig)vpMeta.content=vpOrig;document.body.classList.remove('imp-tk','imp-rep','imp-qr','imp-carta');[...document.body.classList].filter(c=>c.startsWith('carta-')).forEach(c=>document.body.classList.remove(c));$('pageCss').textContent=''};
+const limpiarImp=()=>{document.body.classList.remove('imp-tk','imp-rep','imp-qr','imp-carta');[...document.body.classList].filter(c=>c.startsWith('carta-')).forEach(c=>document.body.classList.remove(c));$('pageCss').textContent=''};
 // en Android pasa algo parecido: Chrome avisa que ya imprimió mientras todavía arma la vista previa
 const esIOS=/iP(hone|ad|od)|Android/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 window.addEventListener('afterprint',()=>{if(!esIOS){limpiarImp();return}setTimeout(()=>document.addEventListener('pointerdown',limpiarImp,{once:true,capture:true}),300)});
@@ -1538,7 +1516,7 @@ $('carta').addEventListener('click',e=>{const b=e.target.closest('button[data-id
   cur[b.dataset.id]=Math.max(0,(cur[b.dataset.id]||0)+ +b.dataset.d);drawRonda()});
 $('bPlato').addEventListener('click',()=>{
   const its=curItems();if(!its.length)return;
-  ronda.push({id:idPlato(),por:quien(),nom:$('pNom').value.trim(),opt:its.some(x=>optP(x.p))?$('pOpt').value:'',items:its.map(x=>x.it?x.it:({pid:x.p.id,n:x.n,nombre:x.p.nombre,precio:+x.p.precio,t:x.p.plancha!==false,cat:x.p.categoria}))});
+  ronda.push({por:quien(),nom:$('pNom').value.trim(),opt:its.some(x=>optP(x.p))?$('pOpt').value:'',items:its.map(x=>x.it?x.it:({pid:x.p.id,n:x.n,nombre:x.p.nombre,precio:+x.p.precio,t:x.p.plancha!==false,cat:x.p.categoria}))});
   cur={};curPq=[];$('pNom').value='';$('pOpt').selectedIndex=0;drawRonda();
 });
 $('platos').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(b){ronda.splice(+b.dataset.k,1);drawRonda()}});
@@ -1946,24 +1924,18 @@ async function estacionImprime0(lista){
   const inicio=!m||m.t!==taq.id;if(inicio)m={t:taq.id,p:{}};
   const trabajos=[];
   lista.filter(p=>['nuevo','plancha','listo'].includes(p.estado)).forEach(p=>{
-    // Qué ya se imprimió de cada pedido: por plato (los platos con id) y, para los platos sin id (los del menú del cliente),
-    // el total de piezas de cada cosa. Se imprime solo lo que entra nuevo; quitar platos o piezas no imprime nada.
-    const kk=x=>x.nombre+(x.paq?'|'+JSON.stringify(x.paq):'');
-    const cuenta=(o,pl)=>{(pl.items||[]).forEach(x=>{const k=kk(x);o[k]=(o[k]||0)+(+x.n||0)});return o};
-    const pls=p.platos||[],firma={v:2,L:{},P:{}};
-    pls.forEach(pl=>{if(pl.id)firma.P[pl.id]=cuenta({},pl);else cuenta(firma.L,pl)});
+    // se guarda cuántas piezas lleva cada plato; si sube (plato nuevo o algo agregado a un plato), se imprime solo lo nuevo
+    const firma=(p.platos||[]).map(pl=>{const o={};(pl.items||[]).forEach(x=>{const k=x.nombre+(x.paq?'|'+JSON.stringify(x.paq):'');o[k]=(o[k]||0)+(+x.n||0)});return o});
     const ya=m.p[p.id];
-    if(inicio||ya===null||(ya!==undefined&&ya.v!==2)){m.p[p.id]=firma;return}   // al prender la casilla (o con datos de antes) no reimprime lo que ya estaba
-    if(ya===undefined){   // primera vez que se ve: se imprime lo que no ha salido de cocina (si es un pedido reabierto con todo entregado, nada)
-      const pend=pls.filter(pl=>!pl.hecho);if(pend.length)trabajos.push(pend.length<pls.length?{...p,platos:pend,agregado:true}:p);m.p[p.id]=firma;return}
-    const nuevos=[],falta={};
-    Object.entries(firma.L).forEach(([k,n])=>{const d=n-((ya.L||{})[k]||0);if(d>0)falta[k]=d});
-    [...pls].reverse().forEach(pl=>{const its=[];
-      if(pl.id){const viejo=(ya.P||{})[pl.id];
-        if(!viejo){if(!pl.hecho)nuevos.unshift(pl);return}
-        const quedan={...viejo};(pl.items||[]).forEach(x=>{const k=kk(x),n=+x.n||0,a=Math.min(n,quedan[k]||0);quedan[k]=(quedan[k]||0)-a;if(n>a)its.push({...x,n:n-a})});}
-      else [...(pl.items||[])].reverse().forEach(x=>{const k=kk(x),t=Math.min(+x.n||0,falta[k]||0);if(t>0){falta[k]-=t;its.unshift({...x,n:t})}});
-      if(its.length)nuevos.unshift({...pl,items:its});
+    if(inicio||typeof ya==='number'){m.p[p.id]=firma;return}   // al prender la casilla (o con datos viejos) no reimprime lo que ya estaba
+    if(ya===undefined){if(firma.length)trabajos.push(p);m.p[p.id]=firma;return}
+    const nuevos=[];
+    (p.platos||[]).forEach((pl,k)=>{const viejo=ya[k];
+      if(!viejo){nuevos.push(pl);return}
+      const usados={},its=[];
+      (pl.items||[]).forEach(x=>{const key=x.nombre+(x.paq?'|'+JSON.stringify(x.paq):''),antes=Math.max(0,(viejo[key]||0)-(usados[key]||0)),n=+x.n||0;
+        usados[key]=(usados[key]||0)+Math.min(n,antes+0);if(n>antes)its.push({...x,n:n-antes})});
+      if(its.length)nuevos.push({...pl,items:its});
     });
     if(nuevos.length)trabajos.push({...p,platos:nuevos,agregado:true});
     m.p[p.id]=firma;
@@ -2513,9 +2485,7 @@ async function imprimirCarta(){
     limpiarImp();const est=$('cartaEst').value;$('cartaP').className=est?'est-'+est:'';
     [...document.body.classList].filter(c=>c.startsWith('carta-')).forEach(c=>document.body.classList.remove(c));if(est)document.body.classList.add('carta-est','carta-'+est);
     document.body.style.setProperty('--ac',$('cartaP').style.getPropertyValue('--ac'));
-    $('pageCss').textContent='@page{size:letter;margin:'+(est?'0':'10mm')+'}'+fondoCarta(est,$('cartaP').style.getPropertyValue('--ac')||'#e5197a');document.body.classList.add('imp-carta');
-    if(esIPhone&&vpMeta){vpMeta.content='width=816';await new Promise(r=>setTimeout(r,400))}
-    window.print();
+    $('pageCss').textContent='@page{size:letter;margin:'+(est?'0':'10mm')+'}'+fondoCarta(est,$('cartaP').style.getPropertyValue('--ac')||'#e5197a');document.body.classList.add('imp-carta');window.print();
   }catch(e){avisar('No se pudo armar la carta',e.message)}
   b.disabled=false;b.textContent='Imprimir carta';
 }
