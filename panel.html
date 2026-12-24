@@ -1064,7 +1064,7 @@ $('bAbierto').addEventListener('click',async()=>{
   if(await confirmar(desc?'Hoy es tu día de descanso. ¿Abrir de todos modos?':'¿Abrir y empezar a recibir pedidos?','Los clientes ya podrán mandar pedidos por el menú.','Sí, abrir'))setTaq({abierto_turno:h,abierto_desde:new Date().toISOString(),no_abre_turno:null,cerrado_turno:null});
 });
 $('estado').addEventListener('click',()=>{if(esDueno()&&estaAbierto(taq)&&matchMedia('(max-width:600px)').matches)$('bAbierto').click()});
-$('pNomB').addEventListener('click',()=>{$('pNomB').hidden=true;$('pNomBox').hidden=false;$('pNom').focus()});
+$('pNomB').addEventListener('click',()=>{const b=$('pNomBox'),abrir=b.hidden;b.hidden=!abrir;$('pNomB').textContent=abrir?'− Quitar nombre':'+ Para quién';if(abrir)$('pNom').focus();else $('pNom').value=''});
 $('bHoyNo').addEventListener('click',async()=>{
   if(!esDueno())return;const h=turnoHoy();
   if(taq.no_abre_turno===h){if(await confirmar('¿Quitar "Hoy no trabajamos"?','Podrás abrir y recibir pedidos hoy.','Sí, quitar'))setTaq({no_abre_turno:null});return}
@@ -1578,7 +1578,7 @@ $('carta').addEventListener('click',e=>{const b=e.target.closest('button[data-id
 $('bPlato').addEventListener('click',()=>{
   const its=curItems();if(!its.length)return;
   ronda.push({id:idPlato(),por:quien(),nom:$('pNom').value.trim(),opt:its.some(x=>optP(x.p))?$('pOpt').value:'',items:its.map(x=>x.it?x.it:({pid:x.p.id,n:x.n,nombre:x.p.nombre,precio:+x.p.precio,t:x.p.plancha!==false,cat:x.p.categoria}))});
-  cur={};curPq=[];$('pNom').value='';$('pNomBox').hidden=true;$('pNomB').hidden=false;$('pOpt').selectedIndex=0;drawRonda();
+  cur={};curPq=[];$('pNom').value='';$('pNomBox').hidden=true;$('pNomB').textContent='+ Para quién';$('pOpt').selectedIndex=0;drawRonda();
 });
 $('platos').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(b){ronda.splice(+b.dataset.k,1);drawRonda()}});
 function drawRonda(){
