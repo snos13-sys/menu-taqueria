@@ -2607,9 +2607,8 @@ async function imprimirCarta(){
     document.body.style.setProperty('--ac',$('cartaP').style.getPropertyValue('--ac'));
     $('pageCss').textContent='@page{size:letter;margin:'+(est?'0':'10mm')+'}'+fondoCarta(est,$('cartaP').style.getPropertyValue('--ac')||'#e5197a');document.body.classList.add('imp-carta');
     // Sin pantalla intermedia: la carta solo existe al imprimir; en pantalla se queda el panel.
-    // En pantallas angostas (celular) se arma a ancho de hoja carta para que salgan las dos columnas.
-    const angosta=esIPhone||(esIOS&&window.innerWidth<816);
-    if(angosta&&vpMeta){vpMeta.content='width=816';await new Promise(r=>setTimeout(r,400))}
+    // Las dos columnas ya no dependen del ancho de la pantalla. Solo el iPhone necesita ancho de hoja para los fondos.
+    if(esIPhone&&vpMeta){vpMeta.content='width=816';await new Promise(r=>setTimeout(r,400))}
     window.print();
     // Por si el navegador no avisa que terminó: al primer toque después de imprimir, todo vuelve a la normalidad
     if(esIOS)setTimeout(()=>document.addEventListener('pointerdown',()=>limpiarImp(),{once:true,capture:true}),1200);
