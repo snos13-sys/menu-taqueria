@@ -8,6 +8,11 @@
 <meta name="theme-color" content="#e5197a">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="/icono-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="tucomida">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@600;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -36,7 +41,7 @@ input,select{width:100%;font:16px Inter,sans-serif;padding:10px;border-radius:10
 .btn:disabled{opacity:.5;cursor:default}
 button{-webkit-appearance:none;appearance:none}
 #bEnviar{background:var(--green);color:#fff}
-.msg{font-size:14px;margin:10px 0 0;color:var(--mut)}
+.msg{font-size:14px;margin:10px 0 0;color:var(--mut)}#mesaInfo:empty{display:none}
 .err{color:var(--red)!important}
 .ok{color:var(--green)}
 h2{font-size:24px;margin:8px 0 12px}
@@ -65,11 +70,12 @@ h2{font-size:24px;margin:8px 0 12px}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .seg button{height:48px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 16px Inter,sans-serif;cursor:pointer}
 .seg button.on{background:var(--pink);border-color:var(--pink);color:#fff}
+.oTipo{grid-template-columns:repeat(3,1fr);margin-bottom:14px}.oCli{margin-bottom:4px}.oCli label{margin-top:8px}
 .cambio{font:800 20px Rubik,sans-serif}
 .espera{background:var(--ink);color:var(--bg);border-radius:14px;padding:12px 16px;margin-bottom:14px;font:600 17px Inter,sans-serif}.espera b{font:800 22px Rubik,sans-serif}
 .esp1{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
 .espT{display:none;flex:none;border:1px solid currentColor;background:transparent;color:inherit;border-radius:10px;min-width:40px;min-height:36px;font:800 14px Inter,sans-serif;cursor:pointer}
-@media (max-width:700px){.espT{display:block}#espera.cerrado .sub2,#espera.cerrado .pend{display:none}#espera.cerrado .esp1{align-items:center}}
+.espT{display:block}#espera.cerrado .sub2,#espera.cerrado .pend{display:none}#espera.cerrado .esp1{align-items:center}
 .espera .sub2{font-size:14px;opacity:.8;margin-top:2px}.pend{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.pend span{background:var(--yel);color:#1d1320;border-radius:99px;padding:4px 12px;font:800 16px Rubik,sans-serif}.pend span.nt{background:transparent;color:var(--bg);border:1px solid currentColor;font-weight:600}
 .vacio{color:var(--mut);font-size:17px;padding:30px 0}
 
@@ -83,7 +89,8 @@ h2{font-size:24px;margin:8px 0 12px}
 .chips button.on{background:var(--pink);color:#fff;border-color:var(--pink)}
 .chips button.abierta{border:2px solid var(--orange)}
 .plato{background:var(--yel);color:#1d1320;border-radius:16px;padding:14px;margin:14px 0}
-.plato .row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.plato .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px}
+.platoH{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}.platoH h3{margin:0}.plato .extb{margin:0;border-color:#1d1320;color:#1d1320;font-size:14px;padding:5px 12px}
 .plato label{color:#1d1320}.plato input,.plato select{background:#fff;color:#1d1320;border-color:#e8bd2a}
 .items{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
 .it{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
@@ -103,6 +110,7 @@ h2{font-size:24px;margin:8px 0 12px}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:16px}
 .stat{background:var(--ink);color:var(--bg);border-radius:16px;padding:14px}
 .stat b{display:block;font:800 30px Rubik,sans-serif}
+.stat .tipos{display:grid;gap:2px;margin-top:6px;font-size:14px}.stat .tipos span{display:flex;justify-content:space-between;gap:8px}.stat .tipos b{display:inline;font:800 17px Rubik,sans-serif}
 .tbl{overflow-x:auto}
 table{width:100%;border-collapse:collapse;font-size:15px}
 th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
@@ -118,6 +126,41 @@ th{color:var(--mut);font-weight:600}
 .cfg h3{font-size:20px;margin:22px 0 4px;padding-top:18px;border-top:1px solid var(--line)}.cfg h3:first-child{margin-top:0;padding-top:0;border-top:0}
 .savebar{position:sticky;bottom:0;background:var(--card);padding:12px 0 4px;margin:16px 0 0;border-top:1px solid var(--line)}
 nav .sep{flex:none;width:1px;background:#fff6;margin:10px 6px}
+nav .ts,header.top .ts{display:none}
+/* Logo chico junto a las pestañas (tablet y compu); en celular va en la franja, junto al nombre */
+nav .navLogo{flex:none;align-self:center;height:38px;max-width:90px;object-fit:contain;background:#fff;border-radius:8px;padding:2px 4px;margin-right:8px}
+.estLogo{display:none}
+/* Encabezado compacto (celular y tablet): el nombre va en la franja de estado y "Cerrar sesión" es un iconito junto a las pestañas */
+header.top{padding-top:calc(env(safe-area-inset-top,0px) + 8px)}
+header.top .wrap{gap:8px}header.top .wrap>nav{flex:0 0 100%}
+header.top .abre{height:38px;padding:0 14px;font-size:14px;white-space:nowrap}
+header.top .abre:not(.go):not(.no){display:none}
+body:not(.rol-emp) .estado.ok{cursor:pointer}
+body.rol-emp nav{justify-content:flex-start;gap:4px}
+header.top .wrap:has(#tabs:not([hidden]))>h1{display:none}
+header.top .wrap:has(#tabs:not([hidden]))>div:not(:has(.abre.go,.abre.no)){display:none}
+header.top .wrap:has(#tabs:not([hidden]))>div{margin-left:auto}
+header.top #salir{display:none}
+nav .salirM{display:grid;place-items:center;margin-left:auto;padding:0 10px;min-width:40px;border-radius:10px}
+.estN{display:inline-block;max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}.estN::after{content:'\a0·\a0'}
+.estado.cerrado .estN,.estado.hoyno .estN{display:block;max-width:none;font-size:14px;opacity:.9}.estado.cerrado .estN::after,.estado.hoyno .estN::after{content:''}
+header.top .estado{padding:8px max(4vw,16px);font-size:16px}
+@media(max-width:600px){
+ header.top .abre{height:34px;padding:0 12px;font-size:13px}
+ nav{margin-top:6px;gap:0;justify-content:space-between}
+ body.rol-emp nav button{padding:10px 14px}
+ nav button{font-size:14px;padding:10px 5px;min-height:42px}
+ @media(max-width:370px){nav button{font-size:13px;padding:10px 3px}nav .salirM{min-width:30px;padding:0 4px}nav .sep{margin:10px 1px}}
+ nav .n{min-width:20px;margin-left:4px;padding:0 5px;font-size:12px}
+ nav .sep{margin:10px 2px}
+ nav .salirM{padding:0 6px;min-width:36px}
+ .estN{max-width:55%}.estado .estL{display:none}
+ .estado.cerrado .estN,.estado.hoyno .estN{font-size:13px}
+ nav .navLogo{display:none}
+ .estLogo{display:inline-block;height:1.15em;max-width:40px;object-fit:contain;background:#fff;border-radius:4px;padding:1px 2px;margin-right:6px;vertical-align:-.2em}
+ nav .tl,header.top .tl{display:none}nav .ts,header.top .ts{display:inline}
+ header.top .estado{padding:6px 16px;font-size:15px}
+}
 dialog{border:0;border-radius:18px;padding:22px;max-width:min(420px,calc(100vw - 32px));background:var(--card);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35)}
 dialog::backdrop{background:rgba(20,10,20,.55)}
 .pqg{margin:10px 0;padding:10px;border:1px solid var(--line);border-radius:12px}
@@ -249,24 +292,8 @@ img.thumb{border-style:solid}
 #cartaP .cf b{display:block;color:#1d1320;font:800 11pt Rubik,sans-serif}
 /* Diseños de la carta: todos toman el color del negocio (--ac) */
 #cartaP[class*=est-]{box-sizing:border-box;padding:13mm;-webkit-box-decoration-break:clone;box-decoration-break:clone;background:transparent!important}
-/* el fondo va en una capa fija: al imprimir se repite en cada hoja y la cubre completa */
-@media print{body.carta-est::before{content:"";position:fixed;inset:0;z-index:-1;-webkit-print-color-adjust:exact;print-color-adjust:exact}
- body.carta-pizarron::before{background:radial-gradient(ellipse at 20% 15%,rgba(255,255,255,.08),transparent 55%),radial-gradient(ellipse at 80% 85%,rgba(255,255,255,.05),transparent 50%),#262a2e}
- body.carta-kraft::before{background:radial-gradient(circle at 12% 18%,rgba(90,60,30,.10) 0 1px,transparent 1.5px) 0 0/7mm 7mm,radial-gradient(circle at 60% 70%,rgba(90,60,30,.08) 0 1px,transparent 1.5px) 0 0/5mm 5mm,#d8c09a}
- body.carta-marco::before{background:#fff;border:6mm solid var(--ac);box-shadow:inset 0 0 0 2.5mm #fff,inset 0 0 0 3.2mm var(--ac)}
- body.carta-mexicano::before{background:
-   radial-gradient(circle,#fff 0 .9mm,transparent 1.1mm) 0 5mm/7mm 7mm repeat-x,
-   linear-gradient(135deg,#fff 50%,transparent 50%) 0 12mm/6mm 6mm repeat-x,linear-gradient(225deg,#fff 50%,transparent 50%) 0 12mm/6mm 6mm repeat-x,
-   linear-gradient(#5a4a3a,#5a4a3a) 0 1.5mm/100% .6pt no-repeat,
-   repeating-linear-gradient(90deg,#e5197a 0 34mm,#f57c00 34mm 68mm,#fbc02d 68mm 102mm,#1fa855 102mm 136mm,#1e6fd9 136mm 170mm,#8e24aa 170mm 204mm) 0 2mm/100% 13mm no-repeat,#fff}
- body.carta-elegante::before{background:#141414;box-shadow:inset 0 0 0 8mm #141414,inset 0 0 0 8.4mm #c9a227,inset 0 0 0 10mm #141414,inset 0 0 0 10.25mm #c9a227}
- body.carta-madera::before{background:repeating-linear-gradient(90deg,rgba(0,0,0,.07) 0 .4mm,transparent .4mm 7mm),repeating-linear-gradient(0deg,#6e4524 0 2.2mm,#744b2a 2.2mm 3.6mm,#68411f 3.6mm 6.5mm,#71482a 6.5mm 8mm),#6e4524}
- body.carta-talavera::before{background:radial-gradient(circle,#1b3f8b 0 1.3mm,transparent 1.45mm) 0 0/9mm 9mm,radial-gradient(circle,#fff 0 .5mm,transparent .6mm) 0 0/9mm 9mm,radial-gradient(circle,#e8a317 0 .7mm,transparent .8mm) 4.5mm 4.5mm/9mm 9mm,repeating-linear-gradient(45deg,transparent 0 2.9mm,#1b3f8b 2.9mm 3.35mm),repeating-linear-gradient(-45deg,transparent 0 2.9mm,#1b3f8b 2.9mm 3.35mm),#f4f7fd}
- body.carta-talavera::after{content:"";position:fixed;inset:12mm;z-index:-1;background:#fffdf8;border:1.6pt solid #1b3f8b;box-shadow:0 0 0 1.4mm #fffdf8,0 0 0 1.9mm #1b3f8b;-webkit-print-color-adjust:exact;print-color-adjust:exact}
- body.carta-urbano::before{background:linear-gradient(rgba(255,255,255,.035) .3mm,transparent .3mm) 0 0/100% 6mm,radial-gradient(ellipse at 50% 0,color-mix(in srgb,var(--ac) 22%,transparent),transparent 60%),#0e0e13}
- body.carta-cantina::before{background:radial-gradient(ellipse at 50% 45%,transparent 55%,rgba(110,70,25,.28)),radial-gradient(circle at 30% 20%,rgba(110,70,25,.07) 0 1px,transparent 1.5px) 0 0/6mm 6mm,#efe2c2}
- body.carta-urbano{background:#0e0e13!important}body.carta-cantina{background:#efe2c2!important}
- body.carta-pizarron{background:#262a2e!important}body.carta-kraft{background:#d8c09a!important}body.carta-elegante{background:#141414!important}body.carta-madera{background:#6e4524!important}}
+/* el fondo de cada diseño lo pone fondoCarta() en el <html>, en mosaicos del alto de una hoja carta:
+   así sale en todas las hojas y a lo ancho completo, también en iPhone (Safari no repite capas fijas al imprimir) */
 /* Mexicano: papel picado arriba de cada hoja */
 #cartaP.est-mexicano{padding-top:30mm}
 #cartaP.est-mexicano .ch{border-bottom:2pt solid var(--ac)}
@@ -497,12 +524,14 @@ try{const c=localStorage.getItem('panelColor');if(localStorage.getItem('panelSes
   <h1 id="titulo">Panel de la taquería</h1>
   <div style="display:flex;gap:8px;align-items:center"><button type="button" class="abre" id="bAbierto" hidden></button><button type="button" class="out" id="bHoyNo" hidden></button><button type="button" class="out" id="salir" hidden>Cerrar sesión</button></div>
   <nav id="tabs" hidden style="width:100%">
+    <img id="navLogo" class="navLogo" alt="" hidden>
     <button type="button" data-t="curso" class="on">En curso<span class="n" id="nCurso">0</span></button>
-    <button type="button" data-t="orden">Tomar orden</button>
+    <button type="button" data-t="orden"><span class="tl">Tomar o</span><span class="ts">O</span>rden</button>
     <button type="button" data-t="hist">Historial</button>
     <span class="sep" aria-hidden="true"></span>
     <button type="button" data-t="menu">Menú</button>
-    <button type="button" data-t="cuenta">Mi cuenta</button>
+    <button type="button" data-t="cuenta"><span class="tl">Mi c</span><span class="ts">C</span>uenta</button>
+    <button type="button" class="salirM" id="salirM" aria-label="Cerrar sesión" title="Cerrar sesión"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5"/><path d="M5 12h11"/></svg></button>
   </nav>
 </div>
 <div class="estado" id="estado" hidden role="status"></div>
@@ -535,14 +564,28 @@ try{const c=localStorage.getItem('panelColor');if(localStorage.getItem('panelSes
   <section id="t-orden" hidden>
     <div class="orden">
       <div>
+        <div class="seg oTipo" id="oTipo" role="radiogroup" aria-label="Tipo de orden"><button type="button" data-o="mesa" class="on">Mesa</button><button type="button" data-o="recoger">Recoger</button><button type="button" data-o="domicilio">Domicilio</button></div>
+        <div id="oMesaBox">
         <h2>¿Qué mesa?</h2>
         <div class="chips" id="mesas"></div>
         <p class="msg" id="mesaInfo"></p>
+        </div>
+        <div id="oCliBox" class="oCli" hidden>
+          <div class="grid2">
+            <div><label for="oCli">Nombre</label><input id="oCli" autocomplete="off" placeholder="¿A nombre de quién?"></div>
+            <div><label for="oTel" id="oTelL">Teléfono (opcional)</label><input id="oTel" inputmode="tel" autocomplete="off" placeholder="10 dígitos"></div>
+          </div>
+          <div id="oDomBox" hidden>
+            <label for="oDir">Dirección</label><input id="oDir" autocomplete="off" placeholder="Calle, número y colonia">
+            <label for="oRef">Referencia (opcional)</label><input id="oRef" autocomplete="off" placeholder="Ej. portón negro, frente a la tienda">
+            <p class="msg" id="oEnvio"></p>
+          </div>
+        </div>
 
         <div class="plato">
-          <h3 id="platoT">Plato 1</h3>
+          <div class="platoH"><h3 id="platoT">Plato 1</h3><button type="button" class="extb" id="pNomB">+ Para quién</button></div>
           <div class="row">
-            <div><label for="pNom">¿Para quién? (opcional)</label><input id="pNom" placeholder="Ej. el señor de gorra"></div>
+            <div id="pNomBox" hidden><label for="pNom">¿Para quién?</label><input id="pNom" placeholder="Ej. el señor de gorra"></div>
             <div><label for="pOpt">¿Cómo los quieren?</label><select id="pOpt"></select></div>
           </div>
         </div>
@@ -835,7 +878,8 @@ try{const c=localStorage.getItem('panelColor');if(localStorage.getItem('panelSes
     <div><label for="edPlato">¿A qué plato?</label><select id="edPlato"></select></div>
     <button type="button" class="btn alt" id="edAdd">Agregar</button>
   </div>
-  <div id="edMotBox"><label for="edMot">Motivo del cambio (obligatorio, queda registrado)</label><input id="edMot" placeholder="Ej. el cliente regresó 2 tacos"></div>
+  <div id="edMotBox"><label for="edMot">Motivo del cambio (obligatorio, queda registrado)</label><input id="edMot" placeholder="Ej. el cliente regresó 2 tacos">
+    <div id="edDifBox" hidden><label for="edDif">Si sube el total, ¿cómo cobraste la diferencia?</label><select id="edDif"><option value="efectivo">Efectivo</option><option value="transferencia">Transferencia</option></select></div></div>
   <div class="edtot"><span>Total nuevo</span><span id="edTot"></span></div>
   <p class="msg" id="edMsg"></p>
   <div class="dlgb"><button type="button" class="btn gh" id="edNo">Cancelar</button><button type="button" class="btn" id="edSi">Guardar cambios</button></div>
@@ -911,6 +955,7 @@ $('fLogin').addEventListener('submit',async e=>{
   $('bLogin').disabled=false;
 });
 $('salir').addEventListener('click',()=>logout(''));
+$('salirM').addEventListener('click',async()=>{if(await confirmar('¿Cerrar sesión?','Para volver a entrar vas a necesitar tus datos de acceso.','Sí, cerrar sesión'))logout('')});
 function logout(m){ses=null;keep();if(typeof colorPanel==='function')colorPanel(null);$('cuentaBar').hidden=true;clearInterval(timer);['tabs','salir','bAbierto','bHoyNo','estado','t-curso','t-orden','t-hist','t-menu','t-cuenta'].forEach(id=>$(id).hidden=true);$('login').hidden=false;$('titulo').textContent='Panel de la taquería';$('mLogin').className='msg err';$('mLogin').textContent=m}
 
 const MSG_BAJA='Tu acceso fue dado de baja. Habla con el encargado del negocio.';
@@ -1008,19 +1053,20 @@ function fasesHorario(t){const hc=+t.hora_corte||0,rel=d=>((d.getHours()*60+d.ge
   if(!t.abre||!t.cierra)return '';const a=rel(new Date());return a<mm(t.abre)?'antes':a>=mm(t.cierra)?'despues':'dentro'}
 function drawAbierto(){
   const h=turnoHoy(),b=$('bAbierto'),n=$('bHoyNo');
-  const desc=(taq.dias_descanso||[]).includes(diaTurno()),e=$('estado');e.hidden=false;
-  if(taq.no_abre_turno===h){e.className='estado hoyno';e.innerHTML='HOY NO ABRIMOS<small>Los clientes no pueden mandar pedidos en este turno</small>'}
+  const desc=(taq.dias_descanso||[]).includes(diaTurno()),e=$('estado');e.hidden=false;const nm=`<span class="estN">${taq.logo?`<img class="estLogo" src="${esc(taq.logo)}" alt="">`:''}${esc($('titulo').textContent)}</span>`;
+  const nl=$('navLogo');if(taq.logo){if(nl.getAttribute('src')!==taq.logo)nl.src=taq.logo;nl.hidden=false}else nl.hidden=true;
+  if(taq.no_abre_turno===h){e.className='estado hoyno';e.innerHTML=nm+'HOY NO ABRIMOS<small>Los clientes no pueden mandar pedidos en este turno</small>'}
   const abierto=estaAbierto(taq),auto=taq.abre_auto&&taq.abre&&taq.cierra,fase=fasesHorario(taq),hh=x=>{const[a,m]=String(x).split(':').map(Number);return new Date(2000,0,1,a,m).toLocaleTimeString('es-MX',{hour:'numeric',minute:'2-digit'})};
   if(taq.no_abre_turno===h){}
-  else if(abierto){e.className='estado ok';e.textContent='● Abierto · recibiendo pedidos'+(auto&&taq.abierto_turno!==h?' · cierra solo a las '+hh(taq.cierra):'')}
+  else if(abierto){e.className='estado ok';e.innerHTML=nm+'● Abierto<span class="estL"> · recibiendo pedidos'+(auto&&taq.abierto_turno!==h?' · cierra solo a las '+hh(taq.cierra):'')+'</span>'}
   else{let sub='Los clientes ven el menú pero no pueden mandar pedidos.';
     if(auto&&!desc&&taq.cerrado_turno!==h&&fase==='antes')sub=`Abre solo a las ${hh(taq.abre)}`+(esDueno()?' · si quieres abrir antes, toca "Abrir".':'');
     else if(taq.cerrado_turno===h)sub='Lo cerraste a mano en este turno.'+(esDueno()?' Toca "Abrir" para volver a recibir pedidos.':'');
     else if(esDueno())sub+=' Toca "Abrir" cuando estés listo.';
-    e.className='estado cerrado';e.innerHTML=(desc?'CERRADO · DÍA DE DESCANSO':'CERRADO')+'<small>'+esc(sub)+'</small>'}
+    e.className='estado cerrado';e.innerHTML=nm+(desc?'CERRADO · DÍA DE DESCANSO':'CERRADO')+'<small>'+esc(sub)+'</small>'}
   if(taq.no_abre_turno===h){b.className='abre no';b.textContent='Hoy no abrimos';n.hidden=false;n.textContent='Deshacer';return}
   if(abierto){b.className='abre';b.textContent='● Abierto · recibiendo pedidos';n.hidden=true;return}
-  b.className='abre go';b.textContent=desc?'Hoy descansas · abrir de todos modos':'Abrir y recibir pedidos';n.hidden=desc;n.textContent='Hoy no trabajamos';
+  b.className='abre go';b.innerHTML=desc?'<span class="tl">Hoy descansas · abrir de todos modos</span><span class="ts">Abrir de todos modos</span>':'<span class="tl">Abrir y recibir pedidos</span><span class="ts">Abrir</span>';n.hidden=desc;n.innerHTML='<span class="tl">Hoy no trabajamos</span><span class="ts">Hoy no abro</span>';
 }
 async function setTaq(d){try{[taq]=await rest('taquerias?id=eq.'+taq.id,{method:'PATCH',headers:REP,body:JSON.stringify(d)});drawAbierto()}catch(err){$('bAbierto').textContent=err.message}}
 const confirmar=(t,sub,ok,peligro)=>new Promise(res=>{
@@ -1044,6 +1090,8 @@ $('bAbierto').addEventListener('click',async()=>{
   const desc=(taq.dias_descanso||[]).includes(diaTurno());
   if(await confirmar(desc?'Hoy es tu día de descanso. ¿Abrir de todos modos?':'¿Abrir y empezar a recibir pedidos?','Los clientes ya podrán mandar pedidos por el menú.','Sí, abrir'))setTaq({abierto_turno:h,abierto_desde:new Date().toISOString(),no_abre_turno:null,cerrado_turno:null});
 });
+$('estado').addEventListener('click',()=>{if(esDueno()&&estaAbierto(taq))$('bAbierto').click()});
+$('pNomB').addEventListener('click',()=>{const b=$('pNomBox'),abrir=b.hidden;b.hidden=!abrir;$('pNomB').textContent=abrir?'− Quitar nombre':'+ Para quién';if(abrir)$('pNom').focus();else $('pNom').value=''});
 $('bHoyNo').addEventListener('click',async()=>{
   if(!esDueno())return;const h=turnoHoy();
   if(taq.no_abre_turno===h){if(await confirmar('¿Quitar "Hoy no trabajamos"?','Podrás abrir y recibir pedidos hoy.','Sí, quitar'))setTaq({no_abre_turno:null});return}
@@ -1107,7 +1155,7 @@ const ETQ={confirmar:'Por confirmar',pago:'Esperando pago',nuevo:'Nuevo',plancha
 const nombreMesa=m=>isNaN(+m)?m:'Mesa '+m;
 function titulo(p){return p.origen==='mesa'?esc(nombreMesa(p.mesa)):esc(p.cliente||'WhatsApp')}
 const numTxt=p=>p.numero?`<span class="num">#${p.numero}</span>`:'';
-function subt(p){if(p.origen==='mesa')return 'Mesa';const s=['WhatsApp',p.tipo==='domicilio'?'A domicilio':'Para recoger'];if(p.pago)s.push(p.pago+(p.paga_con?' con '+money(p.paga_con):''));return esc(s.join(' · '))}
+function subt(p){if(p.origen==='mesa')return 'Mesa';const s=[p.origen==='telefono'?'Por teléfono':'WhatsApp',p.tipo==='domicilio'?'A domicilio':'Para recoger'];if(p.pago)s.push(p.pago+(p.paga_con?' con '+money(p.paga_con):''));return esc(s.join(' · '))}
 // el dueño puede editar cualquier pedido en curso (aunque ya esté pagado, con motivo); los empleados con permiso, solo los que no tienen pago
 const editable=p=>esDueno()?['confirmar','pago','nuevo','plancha','listo'].includes(p.estado):puedeEditar&&!(+p.pagado>0)&&['confirmar','pago','nuevo','plancha'].includes(p.estado);
 function totLinea(p){return `<div class="tot"><span>Total</span><span>${money(p.total)}${+p.envio>0?'':p.tipo==='domicilio'?' + envío':''}</span></div>${+p.envio>0?`<div class="sub">Incluye envío ${money(p.envio)}</div>`:''}
@@ -1126,6 +1174,7 @@ function secundarios(p){
     ${editable(p)?'<button type="button" data-a="editar">✎ Editar</button>':''}
     ${PREV[p.estado]&&!(pTurno(p)<turnoHoy())?`<button type="button" data-a="${PREV[p.estado]}">↩ ${p.estado==='listo'?'Regresar a cocina':'Regresar a nuevo'}</button>`:''}
     ${puedeCancelar&&(!(p.platos||[]).length||(p.platos||[]).some(x=>!x.hecho))?`<button type="button" class="rojo" data-a="cancelar" data-l="${entr?'Cancelar lo nuevo':'Cancelar'}">${entr?'Cancelar lo nuevo':'Cancelar'}</button>`:''}
+    ${esDueno()&&!['entregado','cancelado'].includes(p.estado)&&entr?'<button type="button" class="rojo" data-a="cancelarTodo">Cancelar pedido</button>':''}
   </div>`;
 }
 function tarjeta(p){
@@ -1147,6 +1196,7 @@ function tarjeta(p){
     ${secundarios(p)}
   </article>`;
 }
+// la compacta lleva los mismos botones que la tarjeta completa (secundarios)
 function compacta(p){
   const resumen=(p.platos||[]).flatMap(pl=>(pl.items||[]).map(x=>x.n+' '+x.nombre)).join(', ');
   return `<article class="ped listo compact" data-id="${p.id}">
@@ -1155,7 +1205,7 @@ function compacta(p){
     <div class="resumen">${esc(resumen)}</div>
     ${totLinea(p)}
     <div class="acts">${botonPrincipal(p)}</div>
-    <div class="acts2"><button type="button" data-a="ticket">🖨 Ticket</button><button type="button" data-a="plancha">↩ Regresar a cocina</button></div>
+    ${secundarios(p)}
   </article>`;
 }
 function drawCurso(){
@@ -1197,6 +1247,15 @@ $('curso').addEventListener('click',async e=>{
       if(await setEstado(id,d)&&sobra>0)avisar('Devuelve '+money(sobra)+' al cliente','Ya lo había pagado. Quedó registrada la devolución en el corte.');
       await poll();return}
     await setEstado(id,{estado:'cancelado',motivo:firma,cambios:[...(p.cambios||[]),{hora:now,por:quien(),motivo:'Canceló: '+mot,antes:+p.total,despues:0}]});await poll();return}
+  // solo el dueño: cancelar un pedido que ya salió de cocina (no lo recogieron, se fueron sin pagar...). Con motivo y devolución si ya pagó
+  if(a==='cancelarTodo'){
+    if(!esDueno())return;const pag=+p.pagado||0;
+    const mot=await pedirMotivo('¿Cancelar todo el pedido?',`${(p.platos||[]).every(x=>x.hecho)?'Ya está hecho en cocina.':'Se cancela todo, también lo que ya salió de cocina.'} Se va al historial como cancelado y no suma a la venta.${pag>0?` Ya está pagado: queda registrada la devolución de ${money(pag)} en el corte.`:''}`,'Sí, cancelar pedido');
+    if(!mot)return;
+    const now=new Date().toISOString(),d={estado:'cancelado',motivo:`${mot} · canceló ${quien()}`,cambios:[...(p.cambios||[]),{hora:now,por:quien(),motivo:'Canceló todo el pedido: '+mot,antes:+p.total,despues:0}]};
+    if(pag>0){d.pagos=[...(p.pagos||[]),{monto:-pag,pago:'devolución',via:viaDev({ped:p}),recibio:null,hora:now,por:quien()}];d.pagado=0}
+    if(await setEstado(id,d)&&pag>0)avisar('Devuelve '+money(pag)+' al cliente','Ya lo había pagado. Quedó registrada la devolución en el corte.');
+    await poll();return}
   if(a==='cerrarCobro'){cobrando=null;drawCurso();return}
   if(a==='confirmar'){const c=card.querySelector('.cobro');const pago=c.querySelector('.seg .on').dataset.p;const con=+c.querySelector('input').value.replace(/[^\d.]/g,'')||null;
     const falta=Math.max(0,+p.total-(+p.pagado||0));const pagos=[...(p.pagos||[])];
@@ -1323,6 +1382,8 @@ $('pqSi').addEventListener('click',()=>{
   const sel=agrupa([...piezas.filter(x=>!x.fijo),...Object.entries(pqSel).filter(([id,n])=>n&&!conOpc.has(+id)).map(([id,n])=>({pid:+id,n}))]);
   const fijos=agrupa(piezas.filter(x=>x.fijo));
   $('pqDlg').close();pqCb&&pqCb(itemPq(pqAct.pr,sel,1,fijos))});
+// cada plato nuevo lleva un id: así la comanda sabe qué plato es nuevo aunque quiten otros
+const idPlato=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 function abrirEditor(p,modo){
   // pedido en curso con pago, o el dueño tocando platos ya entregados: pide motivo y queda registrado
   const dueAb=modo==='abierto'&&esDueno();
@@ -1330,7 +1391,7 @@ function abrirEditor(p,modo){
   // si el pedido ya está en cocina, su comanda ya se imprimió: a esos platos no se les agrega (lo nuevo va en un plato nuevo, que sí se imprime)
   if(modo==='abierto'&&['nuevo','plancha','listo'].includes(p.estado))ed.platos.forEach(pl=>pl._imp=true);
   $('edT').textContent=`Editar ${p.numero?'#'+p.numero+' · ':''}${p.origen==='mesa'?nombreMesa(p.mesa):(p.cliente||'pedido')}`;
-  $('edMotBox').hidden=!(modo==='cerrado'||ed.pagado);$('edMot').value='';$('edMsg').textContent='';$('edMsg').className='msg';
+  $('edMotBox').hidden=!(modo==='cerrado'||ed.pagado);$('edDifBox').hidden=modo!=='cerrado';$('edMot').value='';$('edMsg').textContent='';$('edMsg').className='msg';
   // agrupado por categoría, en el orden que el dueño les dio en Menú → Categorías
   const dispE=prods.filter(x=>x.disponible&&(!esPq(x)||pqHoy(x))),csE=[...new Set([...catNombres(),...dispE.map(x=>x.categoria)])].filter(c=>dispE.some(x=>x.categoria===c));
   $('edProd').innerHTML=csE.map(c=>`<optgroup label="${esc(c||'Otros')}">${dispE.filter(x=>x.categoria===c).map(x=>`<option value="${x.id}">${esc(x.nombre)} · ${money(x.precio)}</option>`).join('')}</optgroup>`).join('');
@@ -1365,7 +1426,7 @@ $('edBody').addEventListener('change',e=>{const s=e.target.closest('select[data-
 $('edAdd').addEventListener('click',()=>{
   const pr=byId($('edProd').value);if(!pr)return;const k0=$('edPlato').value;
   const meter=(item,cnt=1)=>{let k=k0;   // cnt: cuántas piezas iguales (todas van al mismo plato, aunque sea plato nuevo)
-    if(k==='nuevo'){ed.platos.push({nom:'',opt:optP(pr)&&ed.modo!=='cerrado'?'Con todo':'',items:[]});k=ed.platos.length-1}
+    if(k==='nuevo'){ed.platos.push({id:idPlato(),...(ed.modo==='cerrado'?{hecho:true,hecho_en:new Date().toISOString()}:{}),por:quien(),nom:'',opt:optP(pr)&&ed.modo!=='cerrado'?'Con todo':'',items:[]});k=ed.platos.length-1}
     const pl=ed.platos[+k],ex=item?null:pl.items.find(x=>!x.paq&&!x.extras?.length&&!x.carne&&x.nombre===pr.nombre&&(!x.pid||x.pid==pr.id));   // solo se junta con el mismo producto sin extras ("Pastor" no se suma a "Pastor con queso")
     if(item&&Array.isArray(item.paq))sumarPq(pl.items,item);else if(item)pl.items.push(item);else if(ex)ex.n+=cnt;else pl.items.push({pid:pr.id,n:cnt,nombre:pr.nombre,precio:+pr.precio,t:pr.plancha!==false,cat:pr.categoria});
     if(ed.modo==='abierto'&&ed.p.estado==='listo')pl.hecho=false;
@@ -1393,7 +1454,9 @@ $('edSi').addEventListener('click',async()=>{
     const pagado=+p.pagado||0,dif=total-pagado,pagos=[...(p.pagos||[])];
     d.cambios=[...(p.cambios||[]),{hora:now,por:quien(),motivo:mot,antes:+p.total,despues:total}];
     if(dif<0){pagos.push({monto:dif,pago:'devolución',via:viaDev({ped:p}),recibio:null,hora:now,por:quien()});d.pagos=pagos;d.pagado=total}
-    if(dif>0)d.estado='listo';
+    // pedido cerrado: se queda cerrado, sin comanda ni cocina; solo se ajusta el dinero (lo que sobra se devuelve, lo que falta se registra como cobrado)
+    if(dif>0){const via=$('edDif').value;pagos.push({monto:dif,pago:via,recibio:null,hora:now,por:quien()});d.pagos=pagos;d.pagado=total;
+      const met=[...new Set(pagos.filter(x=>x.monto>0).map(x=>x.pago))];d.pago=met.length>1?'mixto':met[0]}
   }
   // si estaba lista y se le agregó algo, regresa a cocina para que lo preparen
   if(ed.modo==='abierto'&&p.estado==='listo'&&platos.some(pl=>!pl.hecho))d.estado='nuevo';
@@ -1401,7 +1464,7 @@ $('edSi').addEventListener('click',async()=>{
   const ok=await setEstado(p.id,d);$('edSi').disabled=false;
   if(ok){$('edDlg').close();await poll();if(tab==='hist')loadHist();
     if(ed.pagado){const dif=total-(+p.pagado||0);if(dif>0)avisar('Falta cobrar '+money(dif),'Ya había pagado '+money(+p.pagado)+'. La diferencia se cobra al entregar.');if(dif<0)avisar('Devuelve '+money(-dif)+' al cliente','Quedó registrada la devolución en el corte.')}
-    if(ed.modo==='cerrado'){const dif=total-(+p.pagado||0);if(dif>0)avisar('Falta cobrar '+money(dif),'El pedido regresó a "Por cobrar" para cobrar la diferencia.');if(dif<0)avisar('Devuelve '+money(-dif)+' al cliente','Quedó registrada la devolución en el corte.')}}
+    if(ed.modo==='cerrado'){const dif=total-(+p.pagado||0);if(dif>0)avisar('Cobra '+money(dif)+' al cliente',`Quedó registrado como cobrado en ${$('edDif').value} en el corte. El pedido sigue cerrado.`);if(dif<0)avisar('Devuelve '+money(-dif)+' al cliente','Quedó registrada la devolución en el corte.')}}
 });
 
 /* ---------- Impresión ---------- */
@@ -1414,7 +1477,7 @@ function imprimir(p,kind){
 function imprimirNavegador(p,kind){
   const mm=+taq.ticket_mm||58,fs=mm>=80?14:12,linea='<hr>';
   const encL=(taq.ticket_encabezado||taq.nombre||'').split('\n').map(x=>x.trim()).filter(Boolean);
-  const cab=encL.map((x,i)=>`<div class="c">${i?esc(x):'<b>'+esc(x)+'</b>'}</div>`).join('')+`<div class="c">${new Date().toLocaleString('es-MX',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}</div>`;
+  const cab=encL.map((x,i)=>`<div class="c">${i?esc(x):'<b>'+esc(x)+'</b>'}</div>`).join('')+`<div class="c">${fechaTk(kind==='ticket'?p:null)}</div>`;
   const quienPide=p.origen==='mesa'?esc(nombreMesa(p.mesa)):esc(p.cliente||'')+(p.tipo==='domicilio'?' · A DOMICILIO':' · PARA RECOGER');
   let h='';
   if(kind==='comanda'){
@@ -1442,15 +1505,58 @@ function imprimirNavegador(p,kind){
     const alto=Math.ceil(tk.offsetHeight*25.4/96)+4;
     Object.assign(tk.style,{display:'',position:'',left:'',top:''});
     $('pageCss').textContent=`@page{size:${mm}mm ${alto}mm;margin:0}`;
-    document.body.classList.add('imp-tk');window.print();
+    limpiarImp();$('pageCss').textContent=`@page{size:${mm}mm ${alto}mm;margin:0}`;document.body.classList.add('imp-tk');window.print();
   };
   const im=tk.querySelector('img');
   if(im&&!im.complete){let ya=false;const go=()=>{if(!ya){ya=true;listo()}};im.onload=go;im.onerror=()=>{im.remove();go()};setTimeout(go,3000)}else listo();
 }
-window.addEventListener('afterprint',()=>{document.body.classList.remove('imp-tk','imp-rep','imp-qr','imp-carta');[...document.body.classList].filter(c=>c.startsWith('carta-')).forEach(c=>document.body.classList.remove(c));$('pageCss').textContent=''});
+// Al terminar de imprimir se quitan las clases de impresión. En iPhone/iPad (y Android), el navegador avisa "afterprint" antes de que
+// cierres la hoja de imprimir y la vista previa se rehace con la pantalla normal; ahí se limpia hasta que vuelves a tocar la página.
+// Fondo de la carta para imprimir. Va en el <html> con mosaicos de 279.4 mm (alto de la hoja carta, márgenes en 0),
+// para que cada hoja lleve su fondo y su marco completos en cualquier navegador.
+// En iPhone (Safari o Chrome, mismo motor) la hoja no mide exacto 279.4 mm al imprimir: los marcos por hoja se recorrerían.
+// Ahí el marco va como líneas a los lados de arriba a abajo, y los degradados abarcan todo el documento.
+const esIPhone=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+function fondoCarta(est,ac,ios=esIPhone){
+  const W=215.9,H=279.4,P=ios?'0 0/100% 100% no-repeat':`0 0/100% ${H}mm repeat-y`;
+  const lados=lin=>lin.map(([d,g,c])=>`linear-gradient(90deg,transparent ${d}mm,${c} ${d}mm ${d+g}mm,transparent ${d+g}mm),linear-gradient(270deg,transparent ${d}mm,${c} ${d}mm ${d+g}mm,transparent ${d+g}mm)`).join(',');
+  const svg=(w,h,inner)=>`url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}mm" height="${h}mm" viewBox="0 0 ${w} ${h}">${inner}</svg>`)}") 0 0/${w}mm ${h}mm`;
+  const marco=(lin)=>svg(W,H,lin.map(([d,g,c])=>`<rect x="${d+g/2}" y="${d+g/2}" width="${W-2*d-g}" height="${H-2*d-g}" fill="none" stroke="${c}" stroke-width="${g}"/>`).join(''))+' repeat-y';
+  const F={
+    pizarron:`radial-gradient(ellipse at 20% 15%,rgba(255,255,255,.08),transparent 55%) ${P},radial-gradient(ellipse at 80% 85%,rgba(255,255,255,.05),transparent 50%) ${P},#262a2e`,
+    kraft:`radial-gradient(circle at 12% 18%,rgba(90,60,30,.10) 0 1px,transparent 1.5px) 0 0/7mm 7mm,radial-gradient(circle at 60% 70%,rgba(90,60,30,.08) 0 1px,transparent 1.5px) 0 0/5mm 5mm,#d8c09a`,
+    marco:`${ios?lados([[0,6,ac],[8.5,.7,ac]]):marco([[0,6,ac],[8.5,.7,ac]])},#fff`,
+    mexicano:(()=>{const cs=['#e5197a','#f57c00','#fbc02d','#1fa855','#1e6fd9','#8e24aa'];let g=`<rect x="0" y="1.3" width="204" height=".25" fill="#5a4a3a"/>`;
+      cs.forEach((c,k)=>g+=`<rect x="${k*34}" y="2" width="34" height="15" fill="${c}"/>`);
+      for(let x=0;x<204;x+=6)g+=`<path d="M${x} 17.2 L${x+3} 13 L${x+6} 17.2 Z" fill="#fff"/>`;
+      for(let x=3.4;x<204;x+=6.8)g+=`<circle cx="${x}" cy="7.5" r="1" fill="#fff"/>`;
+      return `${svg(204,H,g)} ${ios?'repeat-x':'repeat'},#fff`})(),
+    elegante:`${ios?lados([[8,.4,'#c9a227'],[10,.25,'#c9a227']]):marco([[8,.4,'#c9a227'],[10,.25,'#c9a227']])},#141414`,
+    madera:`repeating-linear-gradient(90deg,rgba(0,0,0,.07) 0 .4mm,transparent .4mm 7mm),repeating-linear-gradient(0deg,#6e4524 0 2.2mm,#744b2a 2.2mm 3.6mm,#68411f 3.6mm 6.5mm,#71482a 6.5mm 8mm),#6e4524`,
+    talavera:`${ios?lados([[10.1,.5,'#1b3f8b'],[12,.56,'#1b3f8b']])+',linear-gradient(90deg,transparent 10.1mm,#fffdf8 10.1mm calc(100% - 10.1mm),transparent calc(100% - 10.1mm))':svg(W,H,`<rect x="10.35" y="10.35" width="${W-20.7}" height="${H-20.7}" fill="#fffdf8" stroke="#1b3f8b" stroke-width=".5"/><rect x="12.28" y="12.28" width="${W-24.56}" height="${H-24.56}" fill="none" stroke="#1b3f8b" stroke-width=".56"/>`)} repeat-y,radial-gradient(circle,#1b3f8b 0 1.3mm,transparent 1.45mm) 0 0/9mm 9mm,radial-gradient(circle,#fff 0 .5mm,transparent .6mm) 0 0/9mm 9mm,radial-gradient(circle,#e8a317 0 .7mm,transparent .8mm) 4.5mm 4.5mm/9mm 9mm,repeating-linear-gradient(45deg,transparent 0 2.9mm,#1b3f8b 2.9mm 3.35mm),repeating-linear-gradient(-45deg,transparent 0 2.9mm,#1b3f8b 2.9mm 3.35mm),#f4f7fd`,
+    urbano:`linear-gradient(rgba(255,255,255,.035) .3mm,transparent .3mm) 0 0/100% 6mm,radial-gradient(ellipse at 50% 0,color-mix(in srgb,${ac} 22%,transparent),transparent 60%) ${P},#0e0e13`,
+    cantina:`radial-gradient(ellipse at 50% 45%,transparent 55%,rgba(110,70,25,.28)) ${P},radial-gradient(circle at 30% 20%,rgba(110,70,25,.07) 0 1px,transparent 1.5px) 0 0/6mm 6mm,#efe2c2`};
+  return F[est]?`@media print{html{background:${F[est]}!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}body,body.imp-carta{background:transparent!important}}`:'';
+}
+// En iPhone la impresión toma el ancho de la pantalla del teléfono: para la carta se pide un ancho de hoja carta (816 px) y se regresa al terminar
+const vpMeta=document.querySelector('meta[name=viewport]'),vpOrig=vpMeta?vpMeta.content:'';
+const limpiarImp=()=>{if(vpMeta&&vpMeta.content!==vpOrig)vpMeta.content=vpOrig;document.body.classList.remove('imp-tk','imp-rep','imp-qr','imp-carta');[...document.body.classList].filter(c=>c.startsWith('carta-')).forEach(c=>document.body.classList.remove(c));$('pageCss').textContent=''};
+// en Android pasa algo parecido: Chrome avisa que ya imprimió mientras todavía arma la vista previa
+const esIOS=/iP(hone|ad|od)|Android/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+window.addEventListener('afterprint',()=>{if(!esIOS){limpiarImp();return}setTimeout(()=>document.addEventListener('pointerdown',limpiarImp,{once:true,capture:true}),300)});
 
 /* ---------- Tomar orden ---------- */
-let mesa='',cur={},curPq=[],ronda=[];
+let mesa='',cur={},curPq=[],ronda=[],oTipo='mesa';
+const oTel=()=>$('oTel').value.replace(/\D/g,'');
+const oEnvio=()=>oTipo==='domicilio'?(+taq.costo_envio||0):0;
+// Qué falta para poder mandar la orden según el tipo (mesa, recoger o domicilio)
+function faltaDest(){if(oTipo==='mesa')return mesa?'':'Falta escoger la mesa.';if(!$('oCli').value.trim())return 'Falta el nombre.';const t=oTel();
+  if(oTipo==='domicilio'){if(t.length!==10)return 'Falta el teléfono (10 dígitos).';if(!$('oDir').value.trim())return 'Falta la dirección.'}else if(t&&t.length!==10)return 'El teléfono debe ser de 10 dígitos.';return ''}
+function drawTipo(){document.querySelectorAll('#oTipo button').forEach(b=>{b.classList.toggle('on',b.dataset.o===oTipo);b.setAttribute('aria-checked',b.dataset.o===oTipo)});
+  const dom=document.querySelector('#oTipo [data-o=domicilio]');dom.hidden=taq.acepta_domicilio===false;$('oTipo').style.gridTemplateColumns=dom.hidden?'1fr 1fr':'';
+  $('oMesaBox').hidden=oTipo!=='mesa';$('oCliBox').hidden=oTipo==='mesa';$('oDomBox').hidden=oTipo!=='domicilio';
+  $('oTelL').textContent=oTipo==='domicilio'?'Teléfono':'Teléfono (opcional)';
+  $('oEnvio').textContent=oEnvio()?'Envío: '+money(oEnvio())+(taq.envio_repartidor?' (lo cobra el repartidor)':' · se suma al total'):'';}
 const byId=id=>prods.find(p=>p.id==id);
 const curItems=()=>[...Object.entries(cur).filter(([,n])=>n).map(([id,n])=>({n,p:byId(id)})),...curPq.map(it=>({n:it.n,p:byId(it.pid),it}))];
 const sum=its=>its.reduce((t,x)=>t+x.n*(+x.precio||+x.p?.precio||0),0);
@@ -1461,12 +1567,14 @@ function drawMesas(){
   const nums=[...new Set([...(taq.mesas||[]),...abiertas])];
   $('mesas').innerHTML=nums.map(m=>`<button type="button" data-m="${esc(m)}" class="${m===mesa?'on':''} ${abiertas.includes(m)?'abierta':''}">${esc(m)}</button>`).join('');
   const ab=mesa&&mesaAbierta(mesa);
-  $('mesaInfo').innerHTML=!nums.length?'No tienes mesas. Dalas de alta en la pestaña "Menú".':!mesa?'Las mesas con borde naranja ya tienen cuenta abierta; si escoges una, lo que pidas se le agrega.':
+  $('mesaInfo').innerHTML=!nums.length?'No tienes mesas. Dalas de alta en la pestaña "Menú".':!mesa?'':
     ab?`<b>${esc(nombreMesa(mesa))}</b> ya tiene cuenta abierta de ${money(ab.total)}. Lo que agregues se suma a esa cuenta.`:`<b>${esc(nombreMesa(mesa))}</b>: cuenta nueva.`;
-  $('rondaT').textContent=mesa?(ab?'Agregar a ':'Orden · ')+nombreMesa(mesa):'Orden';
-  drawRonda();
+  $('rondaT').textContent=oTipo==='recoger'?'Orden · Para recoger':oTipo==='domicilio'?'Orden · A domicilio':mesa?(ab?'Agregar a ':'Orden · ')+nombreMesa(mesa):'Orden';
+  drawTipo();drawRonda();
 }
 $('mesas').addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(!b)return;mesa=b.dataset.m;drawMesas()});
+$('oTipo').addEventListener('click',e=>{const b=e.target.closest('button[data-o]');if(!b||b.dataset.o===oTipo)return;oTipo=b.dataset.o;mesa='';drawMesas()});
+['oCli','oTel','oDir'].forEach(id=>$(id).addEventListener('input',()=>drawRonda()));
 
 /* ---------- Mesas (configuración) ---------- */
 function drawMesasCfg(){
@@ -1504,8 +1612,8 @@ $('carta').addEventListener('click',e=>{const b=e.target.closest('button[data-id
   cur[b.dataset.id]=Math.max(0,(cur[b.dataset.id]||0)+ +b.dataset.d);drawRonda()});
 $('bPlato').addEventListener('click',()=>{
   const its=curItems();if(!its.length)return;
-  ronda.push({nom:$('pNom').value.trim(),opt:its.some(x=>optP(x.p))?$('pOpt').value:'',items:its.map(x=>x.it?x.it:({pid:x.p.id,n:x.n,nombre:x.p.nombre,precio:+x.p.precio,t:x.p.plancha!==false,cat:x.p.categoria}))});
-  cur={};curPq=[];$('pNom').value='';$('pOpt').selectedIndex=0;drawRonda();
+  ronda.push({id:idPlato(),por:quien(),nom:$('pNom').value.trim(),opt:its.some(x=>optP(x.p))?$('pOpt').value:'',items:its.map(x=>x.it?x.it:({pid:x.p.id,n:x.n,nombre:x.p.nombre,precio:+x.p.precio,t:x.p.plancha!==false,cat:x.p.categoria}))});
+  cur={};curPq=[];$('pNom').value='';$('pNomBox').hidden=true;$('pNomB').textContent='+ Para quién';$('pOpt').selectedIndex=0;drawRonda();
 });
 $('platos').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(b){ronda.splice(+b.dataset.k,1);drawRonda()}});
 function drawRonda(){
@@ -1516,14 +1624,22 @@ function drawRonda(){
   $('bPlato').disabled=!its.length;
   $('platos').innerHTML=ronda.map((pl,k)=>`<div class="pl"><div><b>Plato ${base+k+1}${pl.nom?' · '+esc(pl.nom):''}${pl.opt?' · '+esc(pl.opt.toLowerCase()):''}</b><span>${money(sum(pl.items))}</span></div>
     <div class="msg" style="margin:0">${pl.items.map(x=>x.n+' '+esc(x.nombre)+(x.paq?' ('+esc(subPq(x))+')':'')).join(', ')}</div><button type="button" data-k="${k}">Quitar</button></div>`).join('');
-  const tot=ronda.reduce((t,pl)=>t+sum(pl.items),0);$('oTot').textContent=money(tot);
-  $('bEnviar').disabled=!ronda.length||!mesa;
+  const tot=ronda.reduce((t,pl)=>t+sum(pl.items),0)+(ronda.length?oEnvio():0);$('oTot').textContent=money(tot);
+  const falta=faltaDest();$('bEnviar').disabled=!ronda.length||!!falta;
   $('bEnviar').textContent=ab?'Agregar a la cuenta':'Mandar a la plancha';
-  $('mOrden').className='msg';$('mOrden').textContent=!mesa&&ronda.length?'Falta escoger la mesa.':its.length?'Tienes un plato sin agregar.':ab&&ronda.length?`Se suma a la cuenta abierta de ${nombreMesa(mesa)}.`:'';
+  $('mOrden').className='msg';$('mOrden').textContent=falta&&ronda.length?falta:its.length?'Tienes un plato sin agregar.':ab&&ronda.length?`Se suma a la cuenta abierta de ${nombreMesa(mesa)}.`:'';
 }
 $('bEnviar').addEventListener('click',async()=>{
-  if(!mesa||!ronda.length)return;$('bEnviar').disabled=true;
+  if(faltaDest()||!ronda.length)return;$('bEnviar').disabled=true;
   const tot=ronda.reduce((t,pl)=>t+sum(pl.items),0);
+  if(oTipo!=='mesa'){
+    const env=oEnvio(),nom=$('oCli').value.trim();
+    try{await rest('pedidos',{method:'POST',headers:REP,body:JSON.stringify({taqueria_id:taq.id,origen:'telefono',estado:'nuevo',tipo:oTipo,cliente:nom.slice(0,80),telefono:oTel()||null,
+      direccion:oTipo==='domicilio'?$('oDir').value.trim():null,referencia:oTipo==='domicilio'?($('oRef').value.trim()||null):null,envio:env,platos:ronda,total:tot+env,nota:$('oNota').value.trim()||null})});
+      ronda=[];cur={};curPq=[];['oNota','oCli','oTel','oDir','oRef'].forEach(id=>$(id).value='');
+      await poll();drawMesas();$('mOrden').className='msg ok';$('mOrden').textContent='Orden mandada: '+nom+(oTipo==='domicilio'?' · a domicilio':' · para recoger')+' ✓';
+    }catch(err){$('mOrden').className='msg err';$('mOrden').textContent=/origen_check|violates check/i.test(err.message)?'Falta correr el SQL de pedidos por teléfono en Supabase.':err.message;$('bEnviar').disabled=false}
+    return}
   try{
     const [ab]=await rest(`pedidos?select=*&taqueria_id=eq.${taq.id}&origen=eq.mesa&mesa=ilike.${encodeURIComponent(mesa)}&estado=in.(nuevo,plancha,listo)&order=creado.desc&limit=1`);
     const notaR=$('oNota').value.trim()||null;let nuevoP=null;
@@ -1556,18 +1672,21 @@ function resumen(rows,desde,hasta){
   return {cobrado:cobrado-(rep?envios:0),efectivo:cobrado-tr-(rep?envEf:0),transferencia:tr-(rep?envTr:0),envios,envEf,rep,pedidos:cerr.length,cerr,canc,pg};
 }
 const envLbl=r=>r.rep?'Envíos (del repartidor, aparte)':'Envíos (ya incluidos)';
+// Pedidos cerrados por tipo: en mesa, para recoger y a domicilio (un solo cuadrito con tres renglones)
+const tipoPed=p=>p.origen==='mesa'?'mesa':p.tipo==='domicilio'?'dom':'rec';
+const statTipos=r=>{const c={mesa:0,rec:0,dom:0};r.cerr.forEach(p=>c[tipoPed(p)]++);return `<div class="stat">Pedidos por tipo<div class="tipos"><span>En mesa <b>${c.mesa}</b></span><span>Para recoger <b>${c.rec}</b></span><span>A domicilio <b>${c.dom}</b></span></div></div>`};
 const corteBody=(r,extra)=>({...extra,cobrado:r.cobrado,efectivo:r.efectivo,transferencia:r.transferencia,pedidos:r.pedidos,...('envio_repartidor' in taq?{envios:r.envios}:{})});
 const pedidosEntre=(desde,hasta)=>rest(`pedidos?select=*&taqueria_id=eq.${taq.id}&actualizado=gte.${encodeURIComponent(desde.toISOString())}${hasta?'&actualizado=lt.'+encodeURIComponent(hasta.toISOString()):''}&order=creado`);
 
 /* ---------- Historial ---------- */
 let histRows=[],turnoIni=null,turnoRes=null;
-function detalle(r){
+function detalle(r,soloVer){
   const pg=(r.pagos||[]).map(x=>`<li>${hora(x.hora)} · ${money(x.monto)} en ${esc(x.pago)}${x.recibio?` (recibió ${money(x.recibio)}, cambio ${money(x.recibio-x.monto)})`:''}${x.por?' · cobró '+esc(x.por):''}</li>`).join('');
   const falta=+r.pagado<+r.total&&r.estado!=='cancelado'?` · <b class="err">falta ${money(r.total-r.pagado)}</b>`:'';
   const cambios=(r.cambios||[]).map(c=>`<li>${hora(c.hora)} · ${esc(c.por||'')}: ${money(c.antes)} → ${money(c.despues)} · "${esc(c.motivo)}"</li>`).join('');
-  const puedeEditar=esDueno()&&r.estado==='entregado'&&turnoIni&&new Date(r.actualizado)>=turnoIni;
+  const puedeEditar=!soloVer&&esDueno()&&r.estado==='entregado'&&turnoIni&&new Date(r.actualizado)>=turnoIni;
   return `<div class="detbox">
-    ${(r.platos||[]).map((pl,k)=>`<div><b>Plato ${k+1}${pl.nom?' · '+esc(pl.nom):''}${pl.opt?' · '+esc(pl.opt.toLowerCase()):''}${pl.hecho_en?' · salió '+hora(pl.hecho_en):''}</b>
+    ${(r.platos||[]).map((pl,k)=>`<div><b>Plato ${k+1}${pl.nom?' · '+esc(pl.nom):''}${pl.opt?' · '+esc(pl.opt.toLowerCase()):''}${pl.hecho_en?' · salió '+hora(pl.hecho_en):''}${pl.por?' · tomó '+esc(pl.por):''}</b>
       <ul>${(pl.items||[]).map(x=>`<li>${x.n} ${esc(x.nombre)} — ${money(x.n*x.precio)}${x.paq?`<small class="subpq">${esc(subPq(x))}</small>`:''}</li>`).join('')}</ul></div>`).join('')}
     ${r.telefono?`<div>Tel: ${esc(r.telefono)}</div>`:''}
     ${r.direccion?`<div>A domicilio: ${esc(r.direccion)}${r.referencia?' · '+esc(r.referencia):''}</div>`:''}
@@ -1580,7 +1699,6 @@ function detalle(r){
     <div style="display:flex;gap:8px;flex-wrap:wrap">
       <button type="button" class="ver" data-tk="${r.id}">🖨 Imprimir ticket</button>
       ${puedeEditar?`<button type="button" class="ver" data-ed="${r.id}">✎ Editar pedido</button>`:''}
-      ${r.origen==='mesa'&&(r.estado==='entregado'||r.estado==='cancelado')?`<button type="button" class="ver" data-re="${r.id}">Reabrir mesa</button>`:''}
     </div>
   </div>`;
 }
@@ -1589,9 +1707,7 @@ $('hist').addEventListener('click',async e=>{
   if(v){const d=$('det-'+v.dataset.v);d.hidden=!d.hidden;v.textContent=d.hidden?'Ver pedido':'Ocultar';return}
   const tk=e.target.closest('button[data-tk]');if(tk){const r=histRows.find(x=>x.id==tk.dataset.tk);if(r)imprimir(r,'ticket');return}
   const edb=e.target.closest('button[data-ed]');if(edb){const r=histRows.find(x=>x.id==edb.dataset.ed);if(r)abrirEditor(r,'cerrado');return}
-  const re=e.target.closest('button[data-re]');
-  if(re){if(!await confirmar('¿Reabrir esta mesa?','Regresa a "Por cobrar" para agregarle más o corregir el cobro.','Sí, reabrir'))return;
-    await setEstado(+re.dataset.re,{estado:'listo'});await poll();loadHist()}
+  // ya no hay "Reabrir mesa": un pedido cerrado solo lo corrige el dueño con Editar (se queda cerrado y se ajusta el dinero)
 });
 const limiteActual=()=>inicioTurno(turnoHoy());
 async function autoCortes(){
@@ -1625,9 +1741,9 @@ async function loadHist(){
     const r=resumen(rows,ini,null);turnoRes=r;
     const tacos={};r.cerr.forEach(p=>(p.platos||[]).forEach(pl=>(pl.items||[]).forEach(x=>tacos[x.nombre]=(tacos[x.nombre]||0)+x.n)));
     const top=Object.entries(tacos).sort((a,b)=>b[1]-a[1])[0];
-    $('stats').innerHTML=[['Cobrado en el turno',money(r.cobrado)],['Pedidos cerrados',r.pedidos],['En efectivo',money(r.efectivo)],['Transferencia',money(r.transferencia)],...(r.envios?[[envLbl(r),money(r.envios)]]:[]),['Lo que más salió',top?`${esc(top[0])} (${top[1]})`:'—']].map(([a,b])=>`<div class="stat">${a}<b>${b}</b></div>`).join('');
+    $('stats').innerHTML=[['Cobrado en el turno',money(r.cobrado)],['Pedidos cerrados',r.pedidos],['En efectivo',money(r.efectivo)],['Transferencia',money(r.transferencia)],...(r.envios?[[envLbl(r),money(r.envios)]]:[]),['Lo que más salió',top?`${esc(top[0])} (${top[1]})`:'—']].map(([a,b])=>`<div class="stat">${a}<b>${b}</b></div>`).join('')+statTipos(r);
     histRows=rows;
-    $('hist').innerHTML=rows.length?rows.map(p=>`<tr><td>${hora(p.creado)}</td><td>${p.numero?'#'+p.numero+' · ':''}${titulo(p)}${p.origen==='whatsapp'?' · WhatsApp':''}</td><td>${esc(p.pago||'—')}</td><td>${money(p.total)}</td><td>${ETQ[p.estado]||p.estado}</td><td><button type="button" class="ver" data-v="${p.id}">Ver pedido</button></td></tr>
+    $('hist').innerHTML=rows.length?rows.map(p=>`<tr><td>${hora(p.creado)}</td><td>${p.numero?'#'+p.numero+' · ':''}${titulo(p)}${p.origen==='whatsapp'?' · WhatsApp':p.origen==='telefono'?' · Teléfono':''}</td><td>${esc(p.pago||'—')}</td><td>${money(p.total)}</td><td>${ETQ[p.estado]||p.estado}</td><td><button type="button" class="ver" data-v="${p.id}">Ver pedido</button></td></tr>
       <tr class="det" id="det-${p.id}" hidden><td colspan="6">${detalle(p)}</td></tr>`).join(''):'<tr><td colspan="6" class="msg">Todavía no hay pedidos en este turno.</td></tr>';
     // Cortes agrupados por día de trabajo
     const grp={};cortes.forEach(k=>{const t=k.turno||turnoDe(k.desde);(grp[t]=grp[t]||[]).push(k)});
@@ -1664,6 +1780,8 @@ document.querySelector('.repf').addEventListener('click',e=>{
   $('mRep').textContent='';reporte(inicioTurno(a),new Date(inicioTurno(z).getTime()+dia),'Reporte por fechas');
 });
 async function reporte(desde,hasta,tit){
+  // si el reporte abarca más de un turno (ej. el del mes), cada pedido lleva su fecha; en uno de un día basta la hora
+  const varDias=(hasta?new Date(hasta):new Date())-new Date(desde)>30*3600e3;
   const box=$('rep');box.hidden=false;box.innerHTML='<div class="wrap"><p class="msg">Armando el reporte…</p></div>';
   try{
     const rows=await pedidosEntre(desde,hasta),r=resumen(rows,desde,hasta);
@@ -1677,16 +1795,19 @@ async function reporte(desde,hasta,tit){
       <div class="rtop noprint"><button class="btn gh" type="button" id="repX">← Volver</button><button class="btn" type="button" id="repP">🖨 Imprimir o guardar PDF</button>${usarRawbt()?'<button class="btn alt" type="button" id="repT">🧾 Imprimir en ticket</button>':''}</div>
       <h2>${esc(taq.nombre)} · ${esc(tit)}</h2>
       <p class="rsub">Del ${esc(fmtF(desde))} al ${esc(fmtF(fin))}</p>
-      <div class="stats">${[['Cobrado',money(r.cobrado)],['Efectivo',money(r.efectivo)],['Transferencia',money(r.transferencia)],...(r.envios?[[envLbl(r),money(r.envios)]]:[]),['Pedidos cerrados',r.pedidos],['Cancelados',r.canc.length],['Ticket promedio',money(Math.round(prom))]].map(([a,b])=>`<div class="stat">${a}<b>${b}</b></div>`).join('')}</div>
+      <div class="stats">${[['Cobrado',money(r.cobrado)],['Efectivo',money(r.efectivo)],['Transferencia',money(r.transferencia)],...(r.envios?[[envLbl(r),money(r.envios)]]:[]),['Pedidos cerrados',r.pedidos],['Cancelados',r.canc.length],['Ticket promedio',money(Math.round(prom))]].map(([a,b])=>`<div class="stat">${a}<b>${b}</b></div>`).join('')}${statTipos(r)}</div>
       <div class="card"><h3 style="margin:0 0 8px">Piezas vendidas por categoría</h3>
         ${cats.length?cats.map(([c,n])=>`<div class="rbar"><span>${esc(c)}</span><i style="width:${Math.max(2,n/mx*100)}%"></i><span>${n}</span></div>`).join(''):'<p class="msg">Sin ventas en este periodo.</p>'}</div>
       <div class="card tbl"><h3 style="margin:0 0 8px">Por producto</h3><table><thead><tr><th>Producto</th><th>Categoría</th><th>Piezas</th><th>Importe</th></tr></thead><tbody>
         ${prodsL.map(([k,v])=>`<tr><td>${esc(k)}</td><td>${esc(v.c)}</td><td><b>${v.n}</b></td><td>${money(v.imp)}</td></tr>`).join('')||'<tr><td colspan="4" class="msg">—</td></tr>'}</tbody></table></div>
-      <div class="card tbl"><h3 style="margin:0 0 8px">Pedidos</h3><table><thead><tr><th>#</th><th>Hora</th><th>Pedido</th><th>Pago</th><th>Total</th><th>Cobró</th><th>Estado</th></tr></thead><tbody>
-        ${[...r.cerr,...r.canc].sort((a,b)=>new Date(a.creado)-new Date(b.creado)).map(p=>`<tr><td>${p.numero||''}</td><td>${hora(p.creado)}</td><td>${titulo(p)}</td><td>${esc(p.pago||'—')}</td><td>${money(p.total)}</td><td>${esc([...new Set((p.pagos||[]).map(x=>x.por).filter(Boolean))].join(', ')||'—')}</td><td>${ETQ[p.estado]}</td></tr>`).join('')||'<tr><td colspan="7" class="msg">—</td></tr>'}</tbody></table></div>
+      <div class="card tbl"><h3 style="margin:0 0 8px">Pedidos</h3><table><thead><tr><th>#</th><th>${varDias?"Fecha":"Hora"}</th><th>Pedido</th><th>Pago</th><th>Total</th><th>Tomó</th><th>Cobró</th><th>Estado</th><th class="noprint"></th></tr></thead><tbody>
+        ${[...r.cerr,...r.canc].sort((a,b)=>new Date(a.creado)-new Date(b.creado)).map(p=>`<tr><td>${p.numero||''}</td><td>${varDias?new Date(p.creado).toLocaleDateString('es-MX',{day:'numeric',month:'short'})+' · ':''}${hora(p.creado)}</td><td>${titulo(p)}</td><td>${esc(p.pago||'—')}</td><td>${money(p.total)}</td><td>${esc([...new Set((p.platos||[]).map(x=>x.por).filter(Boolean))].join(', ')||'—')}</td><td>${esc([...new Set((p.pagos||[]).map(x=>x.por).filter(Boolean))].join(', ')||'—')}</td><td>${ETQ[p.estado]}</td><td class="noprint"><button type="button" class="ver" data-rv="${p.id}">Ver pedido</button></td></tr><tr class="det noprint" id="rdet-${p.id}" hidden><td colspan="9">${detalle(p,true)}</td></tr>`).join('')||'<tr><td colspan="9" class="msg">—</td></tr>'}</tbody></table></div>
     </div>`;
+    // después del corte los pedidos ya no salen en el turno: desde aquí se ve su detalle y se reimprime el ticket
+    box.onclick=e=>{const v=e.target.closest('button[data-rv]');if(v){const d=$('rdet-'+v.dataset.rv);d.hidden=!d.hidden;v.textContent=d.hidden?'Ver pedido':'Ocultar';return}
+      const tk=e.target.closest('button[data-tk]');if(tk){const p=rows.find(x=>x.id==tk.dataset.tk);if(p)imprimir(p,'ticket')}};
     $('repX').onclick=()=>{box.hidden=true};
-    $('repP').onclick=()=>{$('pageCss').textContent='@page{size:auto;margin:12mm}';document.body.classList.add('imp-rep');window.print()};
+    $('repP').onclick=()=>{limpiarImp();$('pageCss').textContent='@page{size:auto;margin:12mm}';document.body.classList.add('imp-rep');window.print()};
     if($('repT'))$('repT').onclick=()=>rawbt(escCorte(r,tit,desde,fin,prodsL));
   }catch(err){box.innerHTML=`<div class="wrap"><p class="err">${esc(err.message)}</p><button class="btn gh" type="button" onclick="this.closest('#rep').hidden=true">Volver</button></div>`}
 }
@@ -1904,18 +2025,24 @@ async function estacionImprime0(lista){
   const inicio=!m||m.t!==taq.id;if(inicio)m={t:taq.id,p:{}};
   const trabajos=[];
   lista.filter(p=>['nuevo','plancha','listo'].includes(p.estado)).forEach(p=>{
-    // se guarda cuántas piezas lleva cada plato; si sube (plato nuevo o algo agregado a un plato), se imprime solo lo nuevo
-    const firma=(p.platos||[]).map(pl=>{const o={};(pl.items||[]).forEach(x=>{const k=x.nombre+(x.paq?'|'+JSON.stringify(x.paq):'');o[k]=(o[k]||0)+(+x.n||0)});return o});
+    // Qué ya se imprimió de cada pedido: por plato (los platos con id) y, para los platos sin id (los del menú del cliente),
+    // el total de piezas de cada cosa. Se imprime solo lo que entra nuevo; quitar platos o piezas no imprime nada.
+    const kk=x=>x.nombre+(x.paq?'|'+JSON.stringify(x.paq):'');
+    const cuenta=(o,pl)=>{(pl.items||[]).forEach(x=>{const k=kk(x);o[k]=(o[k]||0)+(+x.n||0)});return o};
+    const pls=p.platos||[],firma={v:2,L:{},P:{}};
+    pls.forEach(pl=>{if(pl.id)firma.P[pl.id]=cuenta({},pl);else cuenta(firma.L,pl)});
     const ya=m.p[p.id];
-    if(inicio||typeof ya==='number'){m.p[p.id]=firma;return}   // al prender la casilla (o con datos viejos) no reimprime lo que ya estaba
-    if(ya===undefined){if(firma.length)trabajos.push(p);m.p[p.id]=firma;return}
-    const nuevos=[];
-    (p.platos||[]).forEach((pl,k)=>{const viejo=ya[k];
-      if(!viejo){nuevos.push(pl);return}
-      const usados={},its=[];
-      (pl.items||[]).forEach(x=>{const key=x.nombre+(x.paq?'|'+JSON.stringify(x.paq):''),antes=Math.max(0,(viejo[key]||0)-(usados[key]||0)),n=+x.n||0;
-        usados[key]=(usados[key]||0)+Math.min(n,antes+0);if(n>antes)its.push({...x,n:n-antes})});
-      if(its.length)nuevos.push({...pl,items:its});
+    if(inicio||ya===null||(ya!==undefined&&ya.v!==2)){m.p[p.id]=firma;return}   // al prender la casilla (o con datos de antes) no reimprime lo que ya estaba
+    if(ya===undefined){   // primera vez que se ve: se imprime lo que no ha salido de cocina (si es un pedido reabierto con todo entregado, nada)
+      const pend=pls.filter(pl=>!pl.hecho);if(pend.length)trabajos.push(pend.length<pls.length?{...p,platos:pend,agregado:true}:p);m.p[p.id]=firma;return}
+    const nuevos=[],falta={};
+    Object.entries(firma.L).forEach(([k,n])=>{const d=n-((ya.L||{})[k]||0);if(d>0)falta[k]=d});
+    [...pls].reverse().forEach(pl=>{const its=[];
+      if(pl.id){const viejo=(ya.P||{})[pl.id];
+        if(!viejo){if(!pl.hecho)nuevos.unshift(pl);return}
+        const quedan={...viejo};(pl.items||[]).forEach(x=>{const k=kk(x),n=+x.n||0,a=Math.min(n,quedan[k]||0);quedan[k]=(quedan[k]||0)-a;if(n>a)its.push({...x,n:n-a})});}
+      else [...(pl.items||[])].reverse().forEach(x=>{const k=kk(x),t=Math.min(+x.n||0,falta[k]||0);if(t>0){falta[k]-=t;its.unshift({...x,n:t})}});
+      if(its.length)nuevos.unshift({...pl,items:its});
     });
     if(nuevos.length)trabajos.push({...p,platos:nuevos,agregado:true});
     m.p[p.id]=firma;
@@ -2035,7 +2162,8 @@ function rawbtIntent(bytes){
   let s='';for(let i=0;i<bytes.length;i+=8192)s+=String.fromCharCode.apply(null,bytes.subarray(i,i+8192));
   location.href='intent:base64,'+btoa(s)+'#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;end;';
 }
-const fechaTk=()=>new Date().toLocaleString('es-MX',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
+// un ticket reimpreso de un turno anterior lleva la fecha en que se cerró el pedido, no la de hoy
+const fechaTk=p=>(p&&pTurno(p)<turnoHoy()?new Date(p.actualizado||p.creado):new Date()).toLocaleString('es-MX',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
 const quienTk=p=>p.origen==='mesa'?nombreMesa(p.mesa):(p.cliente||'')+(p.tipo==='domicilio'?' · A DOMICILIO':' · PARA RECOGER');
 function escComanda(p){
   const e=Esc(+taq.ticket_mm||58),pls=(p.platos||[]).filter(pl=>!pl.hecho);
@@ -2060,7 +2188,7 @@ function escTicket(p){
   const e=Esc(+taq.ticket_mm||58),sub=(+p.total)-(+p.envio||0),pg=(p.pagos||[]).filter(x=>x.monto>0);
   const enc=(taq.ticket_encabezado||taq.nombre||'').split('\n').map(x=>x.trim()).filter(Boolean);
   e.al(1);enc.forEach((x,i)=>{if(!i)e.neg(1).tam(0x01).ln(x).tam(0).neg(0);else e.ln(x)});
-  e.ln(fechaTk());if(p.numero)e.ln('Pedido #'+p.numero);if(p.origen==='mesa')e.ln(nombreMesa(p.mesa));e.al(0).sep();
+  e.ln(fechaTk(p));if(p.numero)e.ln('Pedido #'+p.numero);if(p.origen==='mesa')e.ln(nombreMesa(p.mesa));e.al(0).sep();
   (p.platos||[]).forEach(pl=>(pl.items||[]).forEach(x=>e.fila(x.n+' '+x.nombre,money(x.n*x.precio))));e.sep();
   if(+p.envio>0)e.fila('Subtotal',money(sub)).fila('Envío',money(p.envio));
   e.neg(1).tam(0x01).fila('TOTAL',money(p.total)).tam(0).neg(0);
@@ -2081,7 +2209,8 @@ function escCorte(r,tit,desde,fin,prodsL){
   e.al(1).neg(1).tam(0x01).ln(taq.nombre||'').tam(0).ln(tit).neg(0).ln('Del '+fmtF(desde)).ln('al '+fmtF(fin)).al(0).sep();
   e.neg(1).tam(0x01).fila('Cobrado',money(r.cobrado)).tam(0).neg(0).fila('Efectivo',money(r.efectivo)).fila('Transferencia',money(r.transferencia));
   if(r.envios)e.fila(r.rep?'Envíos (repartidor)':'Envíos (incluidos)',money(r.envios));
-  e.fila('Pedidos cerrados',String(r.pedidos)).fila('Cancelados',String(r.canc.length)).sep();
+  e.fila('Pedidos cerrados',String(r.pedidos)).fila('Cancelados',String(r.canc.length));
+  {const c={mesa:0,rec:0,dom:0};r.cerr.forEach(p=>c[tipoPed(p)]++);e.ln('Pedidos por tipo:').fila('  En mesa',String(c.mesa)).fila('  Para recoger',String(c.rec)).fila('  A domicilio',String(c.dom)).sep()}
   if(prodsL.length){e.neg(1).ln('Piezas vendidas').neg(0);prodsL.forEach(([k,v])=>e.fila(v.n+' '+k,money(v.imp)));e.sep()}
   e.al(1).ln('Impreso '+fechaTk());
   return e.fin().bytes();
@@ -2424,7 +2553,7 @@ $('bQr').addEventListener('click',()=>imprimirQr(qrUrl(),'Escanea para ver nuest
 async function imprimirQr(u,texto){
   try{const svg=await qrSvg(u);
     $('qrp').innerHTML=(taq.logo?`<img src="${esc(taq.logo)}" alt="">`:'')+`<h1>${esc(taq.nombre)}</h1><p>${esc(texto)}</p><div class="q">${svg}</div><small>${esc(u)}</small>`;
-    const go=()=>{$('pageCss').textContent='@page{size:letter;margin:12mm}';document.body.classList.add('imp-qr');window.print()};
+    const go=()=>{limpiarImp();$('pageCss').textContent='@page{size:letter;margin:12mm}';document.body.classList.add('imp-qr');window.print()};
     const im=$('qrp').querySelector('img');if(im&&!im.complete){let ya=false;const f=()=>{if(!ya){ya=true;go()}};im.onload=f;im.onerror=()=>{im.remove();f()};setTimeout(f,3000)}else go();
   }catch(e){avisar('No se pudo hacer el QR',e.message)}
 }
@@ -2460,10 +2589,12 @@ async function imprimirCarta(){
       <div class="cf"><div>${qm}<b>Pide desde tu celular</b>Para llevar o a domicilio</div>${qr?`<div>${qr}<b>Síguenos</b>Y déjanos tu reseña</div>`:''}</div>`;
     const imgs=[...$('cartaP').querySelectorAll('img')];
     await Promise.race([Promise.all(imgs.map(im=>im.complete?0:new Promise(r=>{im.onload=r;im.onerror=()=>{im.remove();r()}}))),new Promise(r=>setTimeout(r,6000))]);
-    const est=$('cartaEst').value;$('cartaP').className=est?'est-'+est:'';
+    limpiarImp();const est=$('cartaEst').value;$('cartaP').className=est?'est-'+est:'';
     [...document.body.classList].filter(c=>c.startsWith('carta-')).forEach(c=>document.body.classList.remove(c));if(est)document.body.classList.add('carta-est','carta-'+est);
     document.body.style.setProperty('--ac',$('cartaP').style.getPropertyValue('--ac'));
-    $('pageCss').textContent='@page{size:letter;margin:'+(est?'0':'10mm')+'}';document.body.classList.add('imp-carta');window.print();
+    $('pageCss').textContent='@page{size:letter;margin:'+(est?'0':'10mm')+'}'+fondoCarta(est,$('cartaP').style.getPropertyValue('--ac')||'#e5197a');document.body.classList.add('imp-carta');
+    if(esIPhone&&vpMeta){vpMeta.content='width=816';await new Promise(r=>setTimeout(r,400))}
+    window.print();
   }catch(e){avisar('No se pudo armar la carta',e.message)}
   b.disabled=false;b.textContent='Imprimir carta';
 }
