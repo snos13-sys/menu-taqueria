@@ -75,7 +75,7 @@ h2{font-size:24px;margin:8px 0 12px}
 .espera{background:var(--ink);color:var(--bg);border-radius:14px;padding:12px 16px;margin-bottom:14px;font:600 17px Inter,sans-serif}.espera b{font:800 22px Rubik,sans-serif}
 .esp1{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
 .espT{display:none;flex:none;border:1px solid currentColor;background:transparent;color:inherit;border-radius:10px;min-width:40px;min-height:36px;font:800 14px Inter,sans-serif;cursor:pointer}
-@media (max-width:700px){.espT{display:block}#espera.cerrado .sub2,#espera.cerrado .pend{display:none}#espera.cerrado .esp1{align-items:center}}
+.espT{display:block}#espera.cerrado .sub2,#espera.cerrado .pend{display:none}#espera.cerrado .esp1{align-items:center}
 .espera .sub2{font-size:14px;opacity:.8;margin-top:2px}.pend{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.pend span{background:var(--yel);color:#1d1320;border-radius:99px;padding:4px 12px;font:800 16px Rubik,sans-serif}.pend span.nt{background:transparent;color:var(--bg);border:1px solid currentColor;font-weight:600}
 .vacio{color:var(--mut);font-size:17px;padding:30px 0}
 
@@ -126,31 +126,35 @@ th{color:var(--mut);font-weight:600}
 .cfg h3{font-size:20px;margin:22px 0 4px;padding-top:18px;border-top:1px solid var(--line)}.cfg h3:first-child{margin-top:0;padding-top:0;border-top:0}
 .savebar{position:sticky;bottom:0;background:var(--card);padding:12px 0 4px;margin:16px 0 0;border-top:1px solid var(--line)}
 nav .sep{flex:none;width:1px;background:#fff6;margin:10px 6px}
-nav .ts,header.top .ts{display:none}nav .salirM{display:none}.estN{display:none}
+nav .ts,header.top .ts{display:none}
+/* Encabezado compacto (celular y tablet): el nombre va en la franja de estado y "Cerrar sesión" es un iconito junto a las pestañas */
+header.top{padding-top:calc(env(safe-area-inset-top,0px) + 8px)}
+header.top .wrap{gap:8px}header.top .wrap>nav{flex:0 0 100%}
+header.top .abre{height:38px;padding:0 14px;font-size:14px;white-space:nowrap}
+header.top .abre:not(.go):not(.no){display:none}
+body:not(.rol-emp) .estado.ok{cursor:pointer}
+body.rol-emp nav{justify-content:flex-start;gap:4px}
+header.top .wrap:has(#tabs:not([hidden]))>h1{display:none}
+header.top .wrap:has(#tabs:not([hidden]))>div:not(:has(.abre.go,.abre.no)){display:none}
+header.top .wrap:has(#tabs:not([hidden]))>div{margin-left:auto}
+header.top #salir{display:none}
+nav .salirM{display:grid;place-items:center;margin-left:auto;padding:0 10px;min-width:40px;border-radius:10px}
+.estN{display:inline-block;max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}.estN::after{content:'\a0·\a0'}
+.estado.cerrado .estN,.estado.hoyno .estN{display:block;max-width:none;font-size:14px;opacity:.9}.estado.cerrado .estN::after,.estado.hoyno .estN::after{content:''}
+header.top .estado{padding:8px max(4vw,16px);font-size:16px}
 @media(max-width:600px){
- header.top{padding-top:calc(env(safe-area-inset-top,0px) + 8px)}
- header.top .wrap{gap:8px}header.top .wrap>nav{flex:0 0 100%}
- header.top h1{font-size:19px;flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
- header.top .out{height:34px;padding:0 10px;font-size:13px;white-space:nowrap}
- header.top .abre{height:34px;padding:0 12px;font-size:13px;white-space:nowrap}
- header.top .abre:not(.go):not(.no){display:none}
- body:not(.rol-emp) .estado.ok{cursor:pointer}
+ header.top .abre{height:34px;padding:0 12px;font-size:13px}
  nav{margin-top:6px;gap:0;justify-content:space-between}
- body.rol-emp nav{justify-content:flex-start;gap:4px}body.rol-emp nav button{padding:10px 14px}
+ body.rol-emp nav button{padding:10px 14px}
  nav button{font-size:14px;padding:10px 5px;min-height:42px}
  @media(max-width:370px){nav button{font-size:13px;padding:10px 3px}nav .salirM{min-width:30px;padding:0 4px}nav .sep{margin:10px 1px}}
  nav .n{min-width:20px;margin-left:4px;padding:0 5px;font-size:12px}
  nav .sep{margin:10px 2px}
- header.top .wrap:has(#tabs:not([hidden]))>h1{display:none}
- header.top .wrap:has(#tabs:not([hidden]))>div:not(:has(.abre.go,.abre.no)){display:none}
- header.top #salir{display:none}
- nav .salirM{display:grid;place-items:center;margin-left:auto;padding:0 6px;min-width:36px;border-radius:10px}
- .estN{display:inline-block;max-width:55%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}.estN::after{content:'\a0·\a0'}.estado .estL{display:none}
- .estado.cerrado .estN,.estado.hoyno .estN{display:block;max-width:none;font-size:13px;opacity:.9}.estado.cerrado .estN::after,.estado.hoyno .estN::after{content:''}
+ nav .salirM{padding:0 6px;min-width:36px}
+ .estN{max-width:55%}.estado .estL{display:none}
+ .estado.cerrado .estN,.estado.hoyno .estN{font-size:13px}
  nav .tl,header.top .tl{display:none}nav .ts,header.top .ts{display:inline}
- header.top .wrap:has(.abre.go,.abre.no) h1{flex-basis:100%}
- header.top .wrap:has(.abre.go,.abre.no)>div{margin-left:auto}
- .estado{padding:6px 16px;font-size:15px}
+ header.top .estado{padding:6px 16px;font-size:15px}
 }
 dialog{border:0;border-radius:18px;padding:22px;max-width:min(420px,calc(100vw - 32px));background:var(--card);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35)}
 dialog::backdrop{background:rgba(20,10,20,.55)}
@@ -268,7 +272,8 @@ body.ver-carta #cartaP{display:block;max-width:215.9mm;margin:72px auto 24px;bac
 #cartaP .ch h1{font:800 28pt/1.05 Rubik,system-ui,sans-serif;margin:0;letter-spacing:-.5pt}
 #cartaP .ch p{margin:1.5mm 0 0;color:#6b5d6e;font-size:10pt}
 #cartaP .cols{column-gap:9mm}
-#cartaP .cols.dos{column-count:2;column-rule:.5pt solid #efe4ea}
+#cartaP .cols.dos{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:9mm}
+#cartaP .cols.dos>.col+.col{border-left:.5pt solid #efe4ea;padding-left:9mm;margin-left:-4.5mm}#cartaP .cols.dos>.col:first-child{padding-right:4.5mm}
 #cartaP .cat{break-inside:avoid-column;margin:0 0 6mm}
 #cartaP .cat.larga{break-inside:auto}
 #cartaP .cb{position:relative;height:24mm;border-radius:3mm;overflow:hidden;margin-bottom:2.5mm;break-after:avoid}
@@ -307,7 +312,7 @@ body.ver-carta #cartaP{display:block;max-width:215.9mm;margin:72px auto 24px;bac
 #cartaP.est-elegante h2{font:400 14pt Georgia,serif;color:var(--go);text-transform:uppercase;letter-spacing:2pt;text-align:center;border-bottom:.6pt solid rgba(201,162,39,.5)}
 #cartaP.est-elegante .pn{font-weight:600}#cartaP.est-elegante .pn b{color:var(--go);font-family:Georgia,serif;font-weight:400}
 #cartaP.est-elegante .pn i{border-bottom-color:rgba(201,162,39,.4)}
-#cartaP.est-elegante .cols.dos{column-rule-color:rgba(201,162,39,.35)}
+#cartaP.est-elegante .cols.dos>.col+.col{border-left-color:rgba(201,162,39,.35)}
 #cartaP.est-elegante .pq{background:transparent;border-color:var(--go)}
 #cartaP.est-elegante .pdia{color:var(--go);border-color:var(--go)}
 #cartaP.est-elegante .cf{border-top-color:rgba(201,162,39,.4)}#cartaP.est-elegante .cf b{color:var(--go)}
@@ -319,7 +324,7 @@ body.ver-carta #cartaP{display:block;max-width:215.9mm;margin:72px auto 24px;bac
 #cartaP.est-madera .ch p,#cartaP.est-madera .pd,#cartaP.est-madera .cf div{color:var(--mu)}
 #cartaP.est-madera h2{font:700 15pt Georgia,serif;color:#ffd58a;border-bottom-color:rgba(247,236,214,.35)}
 #cartaP.est-madera .pn i{border-bottom-color:rgba(247,236,214,.45)}
-#cartaP.est-madera .cols.dos{column-rule-color:rgba(247,236,214,.3)}
+#cartaP.est-madera .cols.dos>.col+.col{border-left-color:rgba(247,236,214,.3)}
 #cartaP.est-madera .pq{background:rgba(0,0,0,.18);border-color:#ffd58a}
 #cartaP.est-madera .pdia{color:#ffd58a;border-color:#ffd58a}
 #cartaP.est-madera .cf{border-top-color:rgba(247,236,214,.35)}#cartaP.est-madera .cf b{color:var(--tx)}
@@ -330,7 +335,7 @@ body.ver-carta #cartaP{display:block;max-width:215.9mm;margin:72px auto 24px;bac
 #cartaP.est-talavera .ch:after{content:"❖  ❖  ❖";display:block;color:#e8a317;font-size:9pt;letter-spacing:2pt;margin-top:2mm}
 #cartaP.est-talavera h2{font:700 14pt Georgia,serif;color:var(--az);text-align:center;border-bottom:1.2pt solid var(--az)}
 #cartaP.est-talavera .pn i{border-bottom-color:rgba(27,63,139,.4)}
-#cartaP.est-talavera .cols.dos{column-rule-color:rgba(27,63,139,.3)}
+#cartaP.est-talavera .cols.dos>.col+.col{border-left-color:rgba(27,63,139,.3)}
 #cartaP.est-talavera .pq{background:#eef3fc;border-color:var(--az)}
 #cartaP.est-talavera .pdia{color:var(--az);border-color:var(--az)}
 #cartaP.est-talavera .cf{border-top-color:rgba(27,63,139,.3)}
@@ -343,7 +348,7 @@ body.ver-carta #cartaP{display:block;max-width:215.9mm;margin:72px auto 24px;bac
 #cartaP.est-urbano h2{color:var(--ne);text-transform:uppercase;letter-spacing:1.5pt;text-shadow:0 0 2mm var(--ac);border-bottom-color:rgba(255,255,255,.15)}
 #cartaP.est-urbano .pn b{color:var(--ne)}
 #cartaP.est-urbano .pn i{border-bottom-color:rgba(255,255,255,.2)}
-#cartaP.est-urbano .cols.dos{column-rule-color:rgba(255,255,255,.12)}
+#cartaP.est-urbano .cols.dos>.col+.col{border-left-color:rgba(255,255,255,.12)}
 #cartaP.est-urbano .pq{background:rgba(255,255,255,.04);border-color:var(--ne);box-shadow:0 0 2mm color-mix(in srgb,var(--ac) 45%,transparent)}
 #cartaP.est-urbano .pdia{color:var(--ne);border-color:var(--ne)}
 #cartaP.est-urbano .cf{border-top-color:rgba(255,255,255,.15)}#cartaP.est-urbano .cf b{color:var(--ne)}
@@ -357,7 +362,7 @@ body.ver-carta #cartaP{display:block;max-width:215.9mm;margin:72px auto 24px;bac
 #cartaP.est-cantina .pn{font-family:Georgia,serif}
 #cartaP.est-cantina .pn b{font-family:Georgia,serif;color:var(--rj)}
 #cartaP.est-cantina .pn i{border-bottom-color:rgba(59,38,22,.45)}
-#cartaP.est-cantina .cols.dos{column-rule:1pt dashed rgba(59,38,22,.35)}
+#cartaP.est-cantina .cols.dos>.col+.col{border-left:1pt dashed rgba(59,38,22,.35)}
 #cartaP.est-cantina .pq{background:rgba(255,255,255,.3);border:1.2pt dashed var(--rj)}
 #cartaP.est-cantina .pdia{color:var(--rj);border-color:var(--rj)}
 #cartaP.est-cantina .cf{border-top:3pt double rgba(59,38,22,.6)}#cartaP.est-cantina .cf b{color:var(--tx)}
@@ -369,7 +374,7 @@ body.ver-carta #cartaP{display:block;max-width:215.9mm;margin:72px auto 24px;bac
 #cartaP.est-pizarron .ch p,#cartaP.est-pizarron .pd,#cartaP.est-pizarron .cf div{color:var(--mu)}
 #cartaP.est-pizarron h2{color:color-mix(in srgb,var(--ac) 55%,#fff);border-bottom-color:var(--ln)}
 #cartaP.est-pizarron .pn i{border-bottom-color:var(--ln)}
-#cartaP.est-pizarron .cols.dos{column-rule-color:var(--ln)}
+#cartaP.est-pizarron .cols.dos>.col+.col{border-left-color:var(--ln)}
 #cartaP.est-pizarron .pq{background:rgba(255,255,255,.06);border-color:color-mix(in srgb,var(--ac) 55%,#fff)}
 #cartaP.est-pizarron .pdia{color:color-mix(in srgb,var(--ac) 45%,#fff);border-color:color-mix(in srgb,var(--ac) 45%,#fff)}
 #cartaP.est-pizarron .cf{border-top-color:var(--ln)}
@@ -381,7 +386,7 @@ body.ver-carta #cartaP{display:block;max-width:215.9mm;margin:72px auto 24px;bac
 #cartaP.est-kraft .ch p,#cartaP.est-kraft .pd,#cartaP.est-kraft .cf div{color:var(--mu)}
 #cartaP.est-kraft h2{color:color-mix(in srgb,var(--ac) 75%,#000);font-family:Georgia,serif;border-bottom-color:rgba(58,39,22,.35)}
 #cartaP.est-kraft .pn i{border-bottom-color:rgba(58,39,22,.45)}
-#cartaP.est-kraft .cols.dos{column-rule-color:rgba(58,39,22,.3)}
+#cartaP.est-kraft .cols.dos>.col+.col{border-left-color:rgba(58,39,22,.3)}
 #cartaP.est-kraft .pq{background:rgba(255,255,255,.28);border-color:color-mix(in srgb,var(--ac) 75%,#000)}
 #cartaP.est-kraft .pdia{color:color-mix(in srgb,var(--ac) 75%,#000);border-color:color-mix(in srgb,var(--ac) 75%,#000)}
 #cartaP.est-kraft .cf{border-top-color:rgba(58,39,22,.35)}
@@ -1087,7 +1092,7 @@ $('bAbierto').addEventListener('click',async()=>{
   const desc=(taq.dias_descanso||[]).includes(diaTurno());
   if(await confirmar(desc?'Hoy es tu día de descanso. ¿Abrir de todos modos?':'¿Abrir y empezar a recibir pedidos?','Los clientes ya podrán mandar pedidos por el menú.','Sí, abrir'))setTaq({abierto_turno:h,abierto_desde:new Date().toISOString(),no_abre_turno:null,cerrado_turno:null});
 });
-$('estado').addEventListener('click',()=>{if(esDueno()&&estaAbierto(taq)&&matchMedia('(max-width:600px)').matches)$('bAbierto').click()});
+$('estado').addEventListener('click',()=>{if(esDueno()&&estaAbierto(taq))$('bAbierto').click()});
 $('pNomB').addEventListener('click',()=>{const b=$('pNomBox'),abrir=b.hidden;b.hidden=!abrir;$('pNomB').textContent=abrir?'− Quitar nombre':'+ Para quién';if(abrir)$('pNom').focus();else $('pNom').value=''});
 $('bHoyNo').addEventListener('click',async()=>{
   if(!esDueno())return;const h=turnoHoy();
@@ -2578,15 +2583,22 @@ async function imprimirCarta(){
     if(!cs.length)throw new Error('No tienes productos disponibles para poner en la carta.');
     const fotoCat=c=>cats.find(x=>x.nombre===c)?.foto;
     const item=p=>`<div class="pi ${esPq(p)?'pq':''}">${p.foto?`<img src="${esc(p.foto)}" alt="">`:''}<div class="pt"><div class="pn"><span>${esc(p.nombre)}</span><i></i><b>${money(p.precio)}</b></div>${(esPq(p)?descPq(p):p.descripcion)?`<div class="pd">${esc(esPq(p)?descPq(p):p.descripcion)}</div>`:''}${esPq(p)&&diasLim(p.dias)?`<span class="pdia">Solo ${esc(lista(p.dias))}</span>`:''}</div></div>`;
-    const bloques=cs.map(c=>{const its=ps.filter(p=>p.categoria===c),f=fotoCat(c);
-      return `<section class="cat ${its.length>9?'larga':''}">${f?`<div class="cb"><img src="${esc(f)}" alt=""><span>${esc(c)}</span></div>`:`<h2>${esc(c)}</h2>`}${its.map(item).join('')}</section>`}).join('');
+    const secs=cs.map(c=>{const its=ps.filter(p=>p.categoria===c),f=fotoCat(c);
+      return {peso:its.length+(f?4:2),html:`<section class="cat">${f?`<div class="cb"><img src="${esc(f)}" alt=""><span>${esc(c)}</span></div>`:`<h2>${esc(c)}</h2>`}${its.map(item).join('')}</section>`}});
+    // Dos columnas armadas a mano (no con columnas de CSS): así salen igual en celular, tablet o compu.
+    // Las categorías se reparten en orden: la izquierda se llena hasta la mitad del total.
+    const dos=ps.length>12&&secs.length>1;let bloques;
+    if(dos){const tot=secs.reduce((t,x)=>t+x.peso,0);let acc=0,k=0;
+      while(k<secs.length-1&&acc+secs[k].peso/2<=tot/2){acc+=secs[k].peso;k++}if(k===0)k=1;
+      bloques=`<div class="col">${secs.slice(0,k).map(x=>x.html).join('')}</div><div class="col">${secs.slice(k).map(x=>x.html).join('')}</div>`}
+    else bloques=secs.map(x=>x.html).join('');
     const hor=taq.abre&&taq.cierra?`Abrimos de ${h12(taq.abre)} a ${h12(taq.cierra)}`+((taq.dias_descanso||[]).length?` · descansamos ${lista(taq.dias_descanso)}`:''):'';
     const wa=String(taq.whatsapp||'').replace(/\D/g,'').slice(-10);
     const red=taq.redes&&Object.values(taq.redes).some(Boolean);
     const [qm,qr]=await Promise.all([qrSvg(ligaNeg(taq.slug)),red?qrSvg(redesUrl()):null]);
     $('cartaP').style.setProperty('--ac',/^#[0-9a-f]{6}$/i.test(taq.color||'')?taq.color:'#e5197a');
     $('cartaP').innerHTML=`<div class="ch">${taq.logo?`<img src="${esc(taq.logo)}" alt="">`:''}<h1>${esc(taq.nombre)}</h1>${hor?`<p>${esc(hor)}</p>`:''}${wa?`<p>Pedidos por WhatsApp: <b>${wa.replace(/(\d{3})(\d{3})(\d{4})/,'$1 $2 $3')}</b></p>`:''}</div>
-      <div class="cols ${ps.length>12?'dos':''}">${bloques}</div>
+      <div class="cols ${dos?'dos':''}">${bloques}</div>
       <div class="cf"><div>${qm}<b>Pide desde tu celular</b>Para llevar o a domicilio</div>${qr?`<div>${qr}<b>Síguenos</b>Y déjanos tu reseña</div>`:''}</div>`;
     const imgs=[...$('cartaP').querySelectorAll('img')];
     await Promise.race([Promise.all(imgs.map(im=>im.complete?0:new Promise(r=>{im.onload=r;im.onerror=()=>{im.remove();r()}}))),new Promise(r=>setTimeout(r,6000))]);
