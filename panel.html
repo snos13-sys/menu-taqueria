@@ -8,6 +8,7 @@
 <meta name="theme-color" content="#e5197a">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="/manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="/icono-192.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -123,6 +124,25 @@ th{color:var(--mut);font-weight:600}
 .cfg h3{font-size:20px;margin:22px 0 4px;padding-top:18px;border-top:1px solid var(--line)}.cfg h3:first-child{margin-top:0;padding-top:0;border-top:0}
 .savebar{position:sticky;bottom:0;background:var(--card);padding:12px 0 4px;margin:16px 0 0;border-top:1px solid var(--line)}
 nav .sep{flex:none;width:1px;background:#fff6;margin:10px 6px}
+nav .ts,header.top .ts{display:none}
+@media(max-width:600px){
+ header.top{padding-top:calc(env(safe-area-inset-top,0px) + 8px)}
+ header.top .wrap{gap:8px}header.top .wrap>nav{flex:0 0 100%}
+ header.top h1{font-size:19px;flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ header.top .out{height:34px;padding:0 10px;font-size:13px;white-space:nowrap}
+ header.top .abre{height:34px;padding:0 12px;font-size:13px;white-space:nowrap}
+ header.top .abre:not(.go):not(.no){display:none}
+ body:not(.rol-emp) .estado.ok{cursor:pointer}
+ nav{margin-top:6px;gap:0;justify-content:space-between}
+ nav button{font-size:14px;padding:10px 6px;min-height:42px}
+ @media(max-width:370px){nav button{font-size:13px;padding:10px 5px}}
+ nav .n{min-width:20px;margin-left:4px;padding:0 5px;font-size:12px}
+ nav .sep{margin:10px 2px}
+ nav .tl,header.top .tl{display:none}nav .ts,header.top .ts{display:inline}
+ header.top .wrap:has(.abre.go,.abre.no) h1{flex-basis:100%}
+ header.top .wrap:has(.abre.go,.abre.no)>div{margin-left:auto}
+ .estado{padding:6px 16px;font-size:15px}
+}
 dialog{border:0;border-radius:18px;padding:22px;max-width:min(420px,calc(100vw - 32px));background:var(--card);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35)}
 dialog::backdrop{background:rgba(20,10,20,.55)}
 .pqg{margin:10px 0;padding:10px;border:1px solid var(--line);border-radius:12px}
@@ -494,11 +514,11 @@ try{const c=localStorage.getItem('panelColor');if(localStorage.getItem('panelSes
   <div style="display:flex;gap:8px;align-items:center"><button type="button" class="abre" id="bAbierto" hidden></button><button type="button" class="out" id="bHoyNo" hidden></button><button type="button" class="out" id="salir" hidden>Cerrar sesión</button></div>
   <nav id="tabs" hidden style="width:100%">
     <button type="button" data-t="curso" class="on">En curso<span class="n" id="nCurso">0</span></button>
-    <button type="button" data-t="orden">Tomar orden</button>
+    <button type="button" data-t="orden"><span class="tl">Tomar o</span><span class="ts">O</span>rden</button>
     <button type="button" data-t="hist">Historial</button>
     <span class="sep" aria-hidden="true"></span>
     <button type="button" data-t="menu">Menú</button>
-    <button type="button" data-t="cuenta">Mi cuenta</button>
+    <button type="button" data-t="cuenta"><span class="tl">Mi c</span><span class="ts">C</span>uenta</button>
   </nav>
 </div>
 <div class="estado" id="estado" hidden role="status"></div>
@@ -1018,7 +1038,7 @@ function drawAbierto(){
     e.className='estado cerrado';e.innerHTML=(desc?'CERRADO · DÍA DE DESCANSO':'CERRADO')+'<small>'+esc(sub)+'</small>'}
   if(taq.no_abre_turno===h){b.className='abre no';b.textContent='Hoy no abrimos';n.hidden=false;n.textContent='Deshacer';return}
   if(abierto){b.className='abre';b.textContent='● Abierto · recibiendo pedidos';n.hidden=true;return}
-  b.className='abre go';b.textContent=desc?'Hoy descansas · abrir de todos modos':'Abrir y recibir pedidos';n.hidden=desc;n.textContent='Hoy no trabajamos';
+  b.className='abre go';b.innerHTML=desc?'<span class="tl">Hoy descansas · abrir de todos modos</span><span class="ts">Abrir de todos modos</span>':'<span class="tl">Abrir y recibir pedidos</span><span class="ts">Abrir</span>';n.hidden=desc;n.innerHTML='<span class="tl">Hoy no trabajamos</span><span class="ts">Hoy no abro</span>';
 }
 async function setTaq(d){try{[taq]=await rest('taquerias?id=eq.'+taq.id,{method:'PATCH',headers:REP,body:JSON.stringify(d)});drawAbierto()}catch(err){$('bAbierto').textContent=err.message}}
 const confirmar=(t,sub,ok,peligro)=>new Promise(res=>{
@@ -1042,6 +1062,7 @@ $('bAbierto').addEventListener('click',async()=>{
   const desc=(taq.dias_descanso||[]).includes(diaTurno());
   if(await confirmar(desc?'Hoy es tu día de descanso. ¿Abrir de todos modos?':'¿Abrir y empezar a recibir pedidos?','Los clientes ya podrán mandar pedidos por el menú.','Sí, abrir'))setTaq({abierto_turno:h,abierto_desde:new Date().toISOString(),no_abre_turno:null,cerrado_turno:null});
 });
+$('estado').addEventListener('click',()=>{if(esDueno()&&estaAbierto(taq)&&matchMedia('(max-width:600px)').matches)$('bAbierto').click()});
 $('bHoyNo').addEventListener('click',async()=>{
   if(!esDueno())return;const h=turnoHoy();
   if(taq.no_abre_turno===h){if(await confirmar('¿Quitar "Hoy no trabajamos"?','Podrás abrir y recibir pedidos hoy.','Sí, quitar'))setTaq({no_abre_turno:null});return}
