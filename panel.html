@@ -8,11 +8,6 @@
 <meta name="theme-color" content="#e5197a">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="manifest" href="/manifest.json">
-<link rel="icon" type="image/png" sizes="192x192" href="/icono-192.png">
-<link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<meta name="apple-mobile-web-app-title" content="tucomida">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@600;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -41,7 +36,7 @@ input,select{width:100%;font:16px Inter,sans-serif;padding:10px;border-radius:10
 .btn:disabled{opacity:.5;cursor:default}
 button{-webkit-appearance:none;appearance:none}
 #bEnviar{background:var(--green);color:#fff}
-.msg{font-size:14px;margin:10px 0 0;color:var(--mut)}#mesaInfo:empty{display:none}
+.msg{font-size:14px;margin:10px 0 0;color:var(--mut)}
 .err{color:var(--red)!important}
 .ok{color:var(--green)}
 h2{font-size:24px;margin:8px 0 12px}
@@ -70,12 +65,11 @@ h2{font-size:24px;margin:8px 0 12px}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .seg button{height:48px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 16px Inter,sans-serif;cursor:pointer}
 .seg button.on{background:var(--pink);border-color:var(--pink);color:#fff}
-.oTipo{grid-template-columns:repeat(3,1fr);margin-bottom:14px}.oCli{margin-bottom:4px}.oCli label{margin-top:8px}
 .cambio{font:800 20px Rubik,sans-serif}
 .espera{background:var(--ink);color:var(--bg);border-radius:14px;padding:12px 16px;margin-bottom:14px;font:600 17px Inter,sans-serif}.espera b{font:800 22px Rubik,sans-serif}
 .esp1{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
 .espT{display:none;flex:none;border:1px solid currentColor;background:transparent;color:inherit;border-radius:10px;min-width:40px;min-height:36px;font:800 14px Inter,sans-serif;cursor:pointer}
-.espT{display:block}#espera.cerrado .sub2,#espera.cerrado .pend{display:none}#espera.cerrado .esp1{align-items:center}
+@media (max-width:700px){.espT{display:block}#espera.cerrado .sub2,#espera.cerrado .pend{display:none}#espera.cerrado .esp1{align-items:center}}
 .espera .sub2{font-size:14px;opacity:.8;margin-top:2px}.pend{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.pend span{background:var(--yel);color:#1d1320;border-radius:99px;padding:4px 12px;font:800 16px Rubik,sans-serif}.pend span.nt{background:transparent;color:var(--bg);border:1px solid currentColor;font-weight:600}
 .vacio{color:var(--mut);font-size:17px;padding:30px 0}
 
@@ -89,8 +83,7 @@ h2{font-size:24px;margin:8px 0 12px}
 .chips button.on{background:var(--pink);color:#fff;border-color:var(--pink)}
 .chips button.abierta{border:2px solid var(--orange)}
 .plato{background:var(--yel);color:#1d1320;border-radius:16px;padding:14px;margin:14px 0}
-.plato .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px}
-.platoH{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}.platoH h3{margin:0}.plato .extb{margin:0;border-color:#1d1320;color:#1d1320;font-size:14px;padding:5px 12px}
+.plato .row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .plato label{color:#1d1320}.plato input,.plato select{background:#fff;color:#1d1320;border-color:#e8bd2a}
 .items{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
 .it{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
@@ -126,41 +119,6 @@ th{color:var(--mut);font-weight:600}
 .cfg h3{font-size:20px;margin:22px 0 4px;padding-top:18px;border-top:1px solid var(--line)}.cfg h3:first-child{margin-top:0;padding-top:0;border-top:0}
 .savebar{position:sticky;bottom:0;background:var(--card);padding:12px 0 4px;margin:16px 0 0;border-top:1px solid var(--line)}
 nav .sep{flex:none;width:1px;background:#fff6;margin:10px 6px}
-nav .ts,header.top .ts{display:none}
-/* Logo chico junto a las pestañas (tablet y compu); en celular va en la franja, junto al nombre */
-nav .navLogo{flex:none;align-self:center;height:38px;max-width:90px;object-fit:contain;background:#fff;border-radius:8px;padding:2px 4px;margin-right:8px}
-.estLogo{display:none}
-/* Encabezado compacto (celular y tablet): el nombre va en la franja de estado y "Cerrar sesión" es un iconito junto a las pestañas */
-header.top{padding-top:calc(env(safe-area-inset-top,0px) + 8px)}
-header.top .wrap{gap:8px}header.top .wrap>nav{flex:0 0 100%}
-header.top .abre{height:38px;padding:0 14px;font-size:14px;white-space:nowrap}
-header.top .abre:not(.go):not(.no){display:none}
-body:not(.rol-emp) .estado.ok{cursor:pointer}
-body.rol-emp nav{justify-content:flex-start;gap:4px}
-header.top .wrap:has(#tabs:not([hidden]))>h1{display:none}
-header.top .wrap:has(#tabs:not([hidden]))>div:not(:has(.abre.go,.abre.no)){display:none}
-header.top .wrap:has(#tabs:not([hidden]))>div{margin-left:auto}
-header.top #salir{display:none}
-nav .salirM{display:grid;place-items:center;margin-left:auto;padding:0 10px;min-width:40px;border-radius:10px}
-.estN{display:inline-block;max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}.estN::after{content:'\a0·\a0'}
-.estado.cerrado .estN,.estado.hoyno .estN{display:block;max-width:none;font-size:14px;opacity:.9}.estado.cerrado .estN::after,.estado.hoyno .estN::after{content:''}
-header.top .estado{padding:8px max(4vw,16px);font-size:16px}
-@media(max-width:600px){
- header.top .abre{height:34px;padding:0 12px;font-size:13px}
- nav{margin-top:6px;gap:0;justify-content:space-between}
- body.rol-emp nav button{padding:10px 14px}
- nav button{font-size:14px;padding:10px 5px;min-height:42px}
- @media(max-width:370px){nav button{font-size:13px;padding:10px 3px}nav .salirM{min-width:30px;padding:0 4px}nav .sep{margin:10px 1px}}
- nav .n{min-width:20px;margin-left:4px;padding:0 5px;font-size:12px}
- nav .sep{margin:10px 2px}
- nav .salirM{padding:0 6px;min-width:36px}
- .estN{max-width:55%}.estado .estL{display:none}
- .estado.cerrado .estN,.estado.hoyno .estN{font-size:13px}
- nav .navLogo{display:none}
- .estLogo{display:inline-block;height:1.15em;max-width:40px;object-fit:contain;background:#fff;border-radius:4px;padding:1px 2px;margin-right:6px;vertical-align:-.2em}
- nav .tl,header.top .tl{display:none}nav .ts,header.top .ts{display:inline}
- header.top .estado{padding:6px 16px;font-size:15px}
-}
 dialog{border:0;border-radius:18px;padding:22px;max-width:min(420px,calc(100vw - 32px));background:var(--card);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35)}
 dialog::backdrop{background:rgba(20,10,20,.55)}
 .pqg{margin:10px 0;padding:10px;border:1px solid var(--line);border-radius:12px}
@@ -524,14 +482,12 @@ try{const c=localStorage.getItem('panelColor');if(localStorage.getItem('panelSes
   <h1 id="titulo">Panel de la taquería</h1>
   <div style="display:flex;gap:8px;align-items:center"><button type="button" class="abre" id="bAbierto" hidden></button><button type="button" class="out" id="bHoyNo" hidden></button><button type="button" class="out" id="salir" hidden>Cerrar sesión</button></div>
   <nav id="tabs" hidden style="width:100%">
-    <img id="navLogo" class="navLogo" alt="" hidden>
     <button type="button" data-t="curso" class="on">En curso<span class="n" id="nCurso">0</span></button>
-    <button type="button" data-t="orden"><span class="tl">Tomar o</span><span class="ts">O</span>rden</button>
+    <button type="button" data-t="orden">Tomar orden</button>
     <button type="button" data-t="hist">Historial</button>
     <span class="sep" aria-hidden="true"></span>
     <button type="button" data-t="menu">Menú</button>
-    <button type="button" data-t="cuenta"><span class="tl">Mi c</span><span class="ts">C</span>uenta</button>
-    <button type="button" class="salirM" id="salirM" aria-label="Cerrar sesión" title="Cerrar sesión"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5"/><path d="M5 12h11"/></svg></button>
+    <button type="button" data-t="cuenta">Mi cuenta</button>
   </nav>
 </div>
 <div class="estado" id="estado" hidden role="status"></div>
@@ -564,28 +520,14 @@ try{const c=localStorage.getItem('panelColor');if(localStorage.getItem('panelSes
   <section id="t-orden" hidden>
     <div class="orden">
       <div>
-        <div class="seg oTipo" id="oTipo" role="radiogroup" aria-label="Tipo de orden"><button type="button" data-o="mesa" class="on">Mesa</button><button type="button" data-o="recoger">Recoger</button><button type="button" data-o="domicilio">Domicilio</button></div>
-        <div id="oMesaBox">
         <h2>¿Qué mesa?</h2>
         <div class="chips" id="mesas"></div>
         <p class="msg" id="mesaInfo"></p>
-        </div>
-        <div id="oCliBox" class="oCli" hidden>
-          <div class="grid2">
-            <div><label for="oCli">Nombre</label><input id="oCli" autocomplete="off" placeholder="¿A nombre de quién?"></div>
-            <div><label for="oTel" id="oTelL">Teléfono (opcional)</label><input id="oTel" inputmode="tel" autocomplete="off" placeholder="10 dígitos"></div>
-          </div>
-          <div id="oDomBox" hidden>
-            <label for="oDir">Dirección</label><input id="oDir" autocomplete="off" placeholder="Calle, número y colonia">
-            <label for="oRef">Referencia (opcional)</label><input id="oRef" autocomplete="off" placeholder="Ej. portón negro, frente a la tienda">
-            <p class="msg" id="oEnvio"></p>
-          </div>
-        </div>
 
         <div class="plato">
-          <div class="platoH"><h3 id="platoT">Plato 1</h3><button type="button" class="extb" id="pNomB">+ Para quién</button></div>
+          <h3 id="platoT">Plato 1</h3>
           <div class="row">
-            <div id="pNomBox" hidden><label for="pNom">¿Para quién?</label><input id="pNom" placeholder="Ej. el señor de gorra"></div>
+            <div><label for="pNom">¿Para quién? (opcional)</label><input id="pNom" placeholder="Ej. el señor de gorra"></div>
             <div><label for="pOpt">¿Cómo los quieren?</label><select id="pOpt"></select></div>
           </div>
         </div>
@@ -955,7 +897,6 @@ $('fLogin').addEventListener('submit',async e=>{
   $('bLogin').disabled=false;
 });
 $('salir').addEventListener('click',()=>logout(''));
-$('salirM').addEventListener('click',async()=>{if(await confirmar('¿Cerrar sesión?','Para volver a entrar vas a necesitar tus datos de acceso.','Sí, cerrar sesión'))logout('')});
 function logout(m){ses=null;keep();if(typeof colorPanel==='function')colorPanel(null);$('cuentaBar').hidden=true;clearInterval(timer);['tabs','salir','bAbierto','bHoyNo','estado','t-curso','t-orden','t-hist','t-menu','t-cuenta'].forEach(id=>$(id).hidden=true);$('login').hidden=false;$('titulo').textContent='Panel de la taquería';$('mLogin').className='msg err';$('mLogin').textContent=m}
 
 const MSG_BAJA='Tu acceso fue dado de baja. Habla con el encargado del negocio.';
@@ -1053,20 +994,19 @@ function fasesHorario(t){const hc=+t.hora_corte||0,rel=d=>((d.getHours()*60+d.ge
   if(!t.abre||!t.cierra)return '';const a=rel(new Date());return a<mm(t.abre)?'antes':a>=mm(t.cierra)?'despues':'dentro'}
 function drawAbierto(){
   const h=turnoHoy(),b=$('bAbierto'),n=$('bHoyNo');
-  const desc=(taq.dias_descanso||[]).includes(diaTurno()),e=$('estado');e.hidden=false;const nm=`<span class="estN">${taq.logo?`<img class="estLogo" src="${esc(taq.logo)}" alt="">`:''}${esc($('titulo').textContent)}</span>`;
-  const nl=$('navLogo');if(taq.logo){if(nl.getAttribute('src')!==taq.logo)nl.src=taq.logo;nl.hidden=false}else nl.hidden=true;
-  if(taq.no_abre_turno===h){e.className='estado hoyno';e.innerHTML=nm+'HOY NO ABRIMOS<small>Los clientes no pueden mandar pedidos en este turno</small>'}
+  const desc=(taq.dias_descanso||[]).includes(diaTurno()),e=$('estado');e.hidden=false;
+  if(taq.no_abre_turno===h){e.className='estado hoyno';e.innerHTML='HOY NO ABRIMOS<small>Los clientes no pueden mandar pedidos en este turno</small>'}
   const abierto=estaAbierto(taq),auto=taq.abre_auto&&taq.abre&&taq.cierra,fase=fasesHorario(taq),hh=x=>{const[a,m]=String(x).split(':').map(Number);return new Date(2000,0,1,a,m).toLocaleTimeString('es-MX',{hour:'numeric',minute:'2-digit'})};
   if(taq.no_abre_turno===h){}
-  else if(abierto){e.className='estado ok';e.innerHTML=nm+'● Abierto<span class="estL"> · recibiendo pedidos'+(auto&&taq.abierto_turno!==h?' · cierra solo a las '+hh(taq.cierra):'')+'</span>'}
+  else if(abierto){e.className='estado ok';e.textContent='● Abierto · recibiendo pedidos'+(auto&&taq.abierto_turno!==h?' · cierra solo a las '+hh(taq.cierra):'')}
   else{let sub='Los clientes ven el menú pero no pueden mandar pedidos.';
     if(auto&&!desc&&taq.cerrado_turno!==h&&fase==='antes')sub=`Abre solo a las ${hh(taq.abre)}`+(esDueno()?' · si quieres abrir antes, toca "Abrir".':'');
     else if(taq.cerrado_turno===h)sub='Lo cerraste a mano en este turno.'+(esDueno()?' Toca "Abrir" para volver a recibir pedidos.':'');
     else if(esDueno())sub+=' Toca "Abrir" cuando estés listo.';
-    e.className='estado cerrado';e.innerHTML=nm+(desc?'CERRADO · DÍA DE DESCANSO':'CERRADO')+'<small>'+esc(sub)+'</small>'}
+    e.className='estado cerrado';e.innerHTML=(desc?'CERRADO · DÍA DE DESCANSO':'CERRADO')+'<small>'+esc(sub)+'</small>'}
   if(taq.no_abre_turno===h){b.className='abre no';b.textContent='Hoy no abrimos';n.hidden=false;n.textContent='Deshacer';return}
   if(abierto){b.className='abre';b.textContent='● Abierto · recibiendo pedidos';n.hidden=true;return}
-  b.className='abre go';b.innerHTML=desc?'<span class="tl">Hoy descansas · abrir de todos modos</span><span class="ts">Abrir de todos modos</span>':'<span class="tl">Abrir y recibir pedidos</span><span class="ts">Abrir</span>';n.hidden=desc;n.innerHTML='<span class="tl">Hoy no trabajamos</span><span class="ts">Hoy no abro</span>';
+  b.className='abre go';b.textContent=desc?'Hoy descansas · abrir de todos modos':'Abrir y recibir pedidos';n.hidden=desc;n.textContent='Hoy no trabajamos';
 }
 async function setTaq(d){try{[taq]=await rest('taquerias?id=eq.'+taq.id,{method:'PATCH',headers:REP,body:JSON.stringify(d)});drawAbierto()}catch(err){$('bAbierto').textContent=err.message}}
 const confirmar=(t,sub,ok,peligro)=>new Promise(res=>{
@@ -1090,8 +1030,6 @@ $('bAbierto').addEventListener('click',async()=>{
   const desc=(taq.dias_descanso||[]).includes(diaTurno());
   if(await confirmar(desc?'Hoy es tu día de descanso. ¿Abrir de todos modos?':'¿Abrir y empezar a recibir pedidos?','Los clientes ya podrán mandar pedidos por el menú.','Sí, abrir'))setTaq({abierto_turno:h,abierto_desde:new Date().toISOString(),no_abre_turno:null,cerrado_turno:null});
 });
-$('estado').addEventListener('click',()=>{if(esDueno()&&estaAbierto(taq))$('bAbierto').click()});
-$('pNomB').addEventListener('click',()=>{const b=$('pNomBox'),abrir=b.hidden;b.hidden=!abrir;$('pNomB').textContent=abrir?'− Quitar nombre':'+ Para quién';if(abrir)$('pNom').focus();else $('pNom').value=''});
 $('bHoyNo').addEventListener('click',async()=>{
   if(!esDueno())return;const h=turnoHoy();
   if(taq.no_abre_turno===h){if(await confirmar('¿Quitar "Hoy no trabajamos"?','Podrás abrir y recibir pedidos hoy.','Sí, quitar'))setTaq({no_abre_turno:null});return}
@@ -1155,7 +1093,7 @@ const ETQ={confirmar:'Por confirmar',pago:'Esperando pago',nuevo:'Nuevo',plancha
 const nombreMesa=m=>isNaN(+m)?m:'Mesa '+m;
 function titulo(p){return p.origen==='mesa'?esc(nombreMesa(p.mesa)):esc(p.cliente||'WhatsApp')}
 const numTxt=p=>p.numero?`<span class="num">#${p.numero}</span>`:'';
-function subt(p){if(p.origen==='mesa')return 'Mesa';const s=[p.origen==='telefono'?'Por teléfono':'WhatsApp',p.tipo==='domicilio'?'A domicilio':'Para recoger'];if(p.pago)s.push(p.pago+(p.paga_con?' con '+money(p.paga_con):''));return esc(s.join(' · '))}
+function subt(p){if(p.origen==='mesa')return 'Mesa';const s=['WhatsApp',p.tipo==='domicilio'?'A domicilio':'Para recoger'];if(p.pago)s.push(p.pago+(p.paga_con?' con '+money(p.paga_con):''));return esc(s.join(' · '))}
 // el dueño puede editar cualquier pedido en curso (aunque ya esté pagado, con motivo); los empleados con permiso, solo los que no tienen pago
 const editable=p=>esDueno()?['confirmar','pago','nuevo','plancha','listo'].includes(p.estado):puedeEditar&&!(+p.pagado>0)&&['confirmar','pago','nuevo','plancha'].includes(p.estado);
 function totLinea(p){return `<div class="tot"><span>Total</span><span>${money(p.total)}${+p.envio>0?'':p.tipo==='domicilio'?' + envío':''}</span></div>${+p.envio>0?`<div class="sub">Incluye envío ${money(p.envio)}</div>`:''}
@@ -1546,17 +1484,7 @@ const esIOS=/iP(hone|ad|od)|Android/.test(navigator.userAgent)||(navigator.platf
 window.addEventListener('afterprint',()=>{if(!esIOS){limpiarImp();return}setTimeout(()=>document.addEventListener('pointerdown',limpiarImp,{once:true,capture:true}),300)});
 
 /* ---------- Tomar orden ---------- */
-let mesa='',cur={},curPq=[],ronda=[],oTipo='mesa';
-const oTel=()=>$('oTel').value.replace(/\D/g,'');
-const oEnvio=()=>oTipo==='domicilio'?(+taq.costo_envio||0):0;
-// Qué falta para poder mandar la orden según el tipo (mesa, recoger o domicilio)
-function faltaDest(){if(oTipo==='mesa')return mesa?'':'Falta escoger la mesa.';if(!$('oCli').value.trim())return 'Falta el nombre.';const t=oTel();
-  if(oTipo==='domicilio'){if(t.length!==10)return 'Falta el teléfono (10 dígitos).';if(!$('oDir').value.trim())return 'Falta la dirección.'}else if(t&&t.length!==10)return 'El teléfono debe ser de 10 dígitos.';return ''}
-function drawTipo(){document.querySelectorAll('#oTipo button').forEach(b=>{b.classList.toggle('on',b.dataset.o===oTipo);b.setAttribute('aria-checked',b.dataset.o===oTipo)});
-  const dom=document.querySelector('#oTipo [data-o=domicilio]');dom.hidden=taq.acepta_domicilio===false;$('oTipo').style.gridTemplateColumns=dom.hidden?'1fr 1fr':'';
-  $('oMesaBox').hidden=oTipo!=='mesa';$('oCliBox').hidden=oTipo==='mesa';$('oDomBox').hidden=oTipo!=='domicilio';
-  $('oTelL').textContent=oTipo==='domicilio'?'Teléfono':'Teléfono (opcional)';
-  $('oEnvio').textContent=oEnvio()?'Envío: '+money(oEnvio())+(taq.envio_repartidor?' (lo cobra el repartidor)':' · se suma al total'):'';}
+let mesa='',cur={},curPq=[],ronda=[];
 const byId=id=>prods.find(p=>p.id==id);
 const curItems=()=>[...Object.entries(cur).filter(([,n])=>n).map(([id,n])=>({n,p:byId(id)})),...curPq.map(it=>({n:it.n,p:byId(it.pid),it}))];
 const sum=its=>its.reduce((t,x)=>t+x.n*(+x.precio||+x.p?.precio||0),0);
@@ -1567,14 +1495,12 @@ function drawMesas(){
   const nums=[...new Set([...(taq.mesas||[]),...abiertas])];
   $('mesas').innerHTML=nums.map(m=>`<button type="button" data-m="${esc(m)}" class="${m===mesa?'on':''} ${abiertas.includes(m)?'abierta':''}">${esc(m)}</button>`).join('');
   const ab=mesa&&mesaAbierta(mesa);
-  $('mesaInfo').innerHTML=!nums.length?'No tienes mesas. Dalas de alta en la pestaña "Menú".':!mesa?'':
+  $('mesaInfo').innerHTML=!nums.length?'No tienes mesas. Dalas de alta en la pestaña "Menú".':!mesa?'Las mesas con borde naranja ya tienen cuenta abierta; si escoges una, lo que pidas se le agrega.':
     ab?`<b>${esc(nombreMesa(mesa))}</b> ya tiene cuenta abierta de ${money(ab.total)}. Lo que agregues se suma a esa cuenta.`:`<b>${esc(nombreMesa(mesa))}</b>: cuenta nueva.`;
-  $('rondaT').textContent=oTipo==='recoger'?'Orden · Para recoger':oTipo==='domicilio'?'Orden · A domicilio':mesa?(ab?'Agregar a ':'Orden · ')+nombreMesa(mesa):'Orden';
-  drawTipo();drawRonda();
+  $('rondaT').textContent=mesa?(ab?'Agregar a ':'Orden · ')+nombreMesa(mesa):'Orden';
+  drawRonda();
 }
 $('mesas').addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(!b)return;mesa=b.dataset.m;drawMesas()});
-$('oTipo').addEventListener('click',e=>{const b=e.target.closest('button[data-o]');if(!b||b.dataset.o===oTipo)return;oTipo=b.dataset.o;mesa='';drawMesas()});
-['oCli','oTel','oDir'].forEach(id=>$(id).addEventListener('input',()=>drawRonda()));
 
 /* ---------- Mesas (configuración) ---------- */
 function drawMesasCfg(){
@@ -1613,7 +1539,7 @@ $('carta').addEventListener('click',e=>{const b=e.target.closest('button[data-id
 $('bPlato').addEventListener('click',()=>{
   const its=curItems();if(!its.length)return;
   ronda.push({id:idPlato(),por:quien(),nom:$('pNom').value.trim(),opt:its.some(x=>optP(x.p))?$('pOpt').value:'',items:its.map(x=>x.it?x.it:({pid:x.p.id,n:x.n,nombre:x.p.nombre,precio:+x.p.precio,t:x.p.plancha!==false,cat:x.p.categoria}))});
-  cur={};curPq=[];$('pNom').value='';$('pNomBox').hidden=true;$('pNomB').textContent='+ Para quién';$('pOpt').selectedIndex=0;drawRonda();
+  cur={};curPq=[];$('pNom').value='';$('pOpt').selectedIndex=0;drawRonda();
 });
 $('platos').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(b){ronda.splice(+b.dataset.k,1);drawRonda()}});
 function drawRonda(){
@@ -1624,22 +1550,14 @@ function drawRonda(){
   $('bPlato').disabled=!its.length;
   $('platos').innerHTML=ronda.map((pl,k)=>`<div class="pl"><div><b>Plato ${base+k+1}${pl.nom?' · '+esc(pl.nom):''}${pl.opt?' · '+esc(pl.opt.toLowerCase()):''}</b><span>${money(sum(pl.items))}</span></div>
     <div class="msg" style="margin:0">${pl.items.map(x=>x.n+' '+esc(x.nombre)+(x.paq?' ('+esc(subPq(x))+')':'')).join(', ')}</div><button type="button" data-k="${k}">Quitar</button></div>`).join('');
-  const tot=ronda.reduce((t,pl)=>t+sum(pl.items),0)+(ronda.length?oEnvio():0);$('oTot').textContent=money(tot);
-  const falta=faltaDest();$('bEnviar').disabled=!ronda.length||!!falta;
+  const tot=ronda.reduce((t,pl)=>t+sum(pl.items),0);$('oTot').textContent=money(tot);
+  $('bEnviar').disabled=!ronda.length||!mesa;
   $('bEnviar').textContent=ab?'Agregar a la cuenta':'Mandar a la plancha';
-  $('mOrden').className='msg';$('mOrden').textContent=falta&&ronda.length?falta:its.length?'Tienes un plato sin agregar.':ab&&ronda.length?`Se suma a la cuenta abierta de ${nombreMesa(mesa)}.`:'';
+  $('mOrden').className='msg';$('mOrden').textContent=!mesa&&ronda.length?'Falta escoger la mesa.':its.length?'Tienes un plato sin agregar.':ab&&ronda.length?`Se suma a la cuenta abierta de ${nombreMesa(mesa)}.`:'';
 }
 $('bEnviar').addEventListener('click',async()=>{
-  if(faltaDest()||!ronda.length)return;$('bEnviar').disabled=true;
+  if(!mesa||!ronda.length)return;$('bEnviar').disabled=true;
   const tot=ronda.reduce((t,pl)=>t+sum(pl.items),0);
-  if(oTipo!=='mesa'){
-    const env=oEnvio(),nom=$('oCli').value.trim();
-    try{await rest('pedidos',{method:'POST',headers:REP,body:JSON.stringify({taqueria_id:taq.id,origen:'telefono',estado:'nuevo',tipo:oTipo,cliente:nom.slice(0,80),telefono:oTel()||null,
-      direccion:oTipo==='domicilio'?$('oDir').value.trim():null,referencia:oTipo==='domicilio'?($('oRef').value.trim()||null):null,envio:env,platos:ronda,total:tot+env,nota:$('oNota').value.trim()||null})});
-      ronda=[];cur={};curPq=[];['oNota','oCli','oTel','oDir','oRef'].forEach(id=>$(id).value='');
-      await poll();drawMesas();$('mOrden').className='msg ok';$('mOrden').textContent='Orden mandada: '+nom+(oTipo==='domicilio'?' · a domicilio':' · para recoger')+' ✓';
-    }catch(err){$('mOrden').className='msg err';$('mOrden').textContent=/origen_check|violates check/i.test(err.message)?'Falta correr el SQL de pedidos por teléfono en Supabase.':err.message;$('bEnviar').disabled=false}
-    return}
   try{
     const [ab]=await rest(`pedidos?select=*&taqueria_id=eq.${taq.id}&origen=eq.mesa&mesa=ilike.${encodeURIComponent(mesa)}&estado=in.(nuevo,plancha,listo)&order=creado.desc&limit=1`);
     const notaR=$('oNota').value.trim()||null;let nuevoP=null;
@@ -1743,7 +1661,7 @@ async function loadHist(){
     const top=Object.entries(tacos).sort((a,b)=>b[1]-a[1])[0];
     $('stats').innerHTML=[['Cobrado en el turno',money(r.cobrado)],['Pedidos cerrados',r.pedidos],['En efectivo',money(r.efectivo)],['Transferencia',money(r.transferencia)],...(r.envios?[[envLbl(r),money(r.envios)]]:[]),['Lo que más salió',top?`${esc(top[0])} (${top[1]})`:'—']].map(([a,b])=>`<div class="stat">${a}<b>${b}</b></div>`).join('')+statTipos(r);
     histRows=rows;
-    $('hist').innerHTML=rows.length?rows.map(p=>`<tr><td>${hora(p.creado)}</td><td>${p.numero?'#'+p.numero+' · ':''}${titulo(p)}${p.origen==='whatsapp'?' · WhatsApp':p.origen==='telefono'?' · Teléfono':''}</td><td>${esc(p.pago||'—')}</td><td>${money(p.total)}</td><td>${ETQ[p.estado]||p.estado}</td><td><button type="button" class="ver" data-v="${p.id}">Ver pedido</button></td></tr>
+    $('hist').innerHTML=rows.length?rows.map(p=>`<tr><td>${hora(p.creado)}</td><td>${p.numero?'#'+p.numero+' · ':''}${titulo(p)}${p.origen==='whatsapp'?' · WhatsApp':''}</td><td>${esc(p.pago||'—')}</td><td>${money(p.total)}</td><td>${ETQ[p.estado]||p.estado}</td><td><button type="button" class="ver" data-v="${p.id}">Ver pedido</button></td></tr>
       <tr class="det" id="det-${p.id}" hidden><td colspan="6">${detalle(p)}</td></tr>`).join(''):'<tr><td colspan="6" class="msg">Todavía no hay pedidos en este turno.</td></tr>';
     // Cortes agrupados por día de trabajo
     const grp={};cortes.forEach(k=>{const t=k.turno||turnoDe(k.desde);(grp[t]=grp[t]||[]).push(k)});
