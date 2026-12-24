@@ -84,6 +84,9 @@ h2{font-size:24px;margin:8px 0 12px}
 .repTag{display:inline-block;margin:4px 0 2px;padding:3px 10px;border-radius:999px;background:#e8f0fb;color:#1d4f91;font-size:.85rem;font-weight:700}
 .orden{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:20px;align-items:start}
 @media(max-width:860px){.orden{grid-template-columns:1fr}}
+/* Celular: barra fija abajo con "Agregar plato" en cuanto hay algo en el plato, para no tener que bajar */
+#platoBar{display:none}
+@media(max-width:860px){#platoBar.ver{display:block;position:fixed;left:0;right:0;bottom:0;z-index:9;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));background:var(--card);border-top:1px solid var(--line);box-shadow:0 -4px 16px #0002}#platoBar button{width:100%}body.con-platobar #t-orden{padding-bottom:90px}}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chips button{min-width:52px;height:52px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:800 18px Rubik,sans-serif;cursor:pointer;padding:0 12px}
 .chips button.on{background:var(--pink);color:#fff;border-color:var(--pink)}
@@ -562,6 +565,7 @@ try{const c=localStorage.getItem('panelColor');if(localStorage.getItem('panelSes
 
   <!-- TOMAR ORDEN -->
   <section id="t-orden" hidden>
+    <div id="platoBar"><button class="btn alt" type="button" id="bPlato2">Agregar plato</button></div>
     <div class="orden">
       <div>
         <div class="seg oTipo" id="oTipo" role="radiogroup" aria-label="Tipo de orden"><button type="button" data-o="mesa" class="on">Mesa</button><button type="button" data-o="recoger">Recoger</button><button type="button" data-o="domicilio">Domicilio</button></div>
@@ -1621,6 +1625,7 @@ $('bPlato').addEventListener('click',()=>{
   ronda.push({id:idPlato(),por:quien(),nom:$('pNom').value.trim(),opt:its.some(x=>optP(x.p))?$('pOpt').value:'',items:its.map(x=>x.it?x.it:({pid:x.p.id,n:x.n,nombre:x.p.nombre,precio:+x.p.precio,t:x.p.plancha!==false,cat:x.p.categoria}))});
   cur={};curPq=[];$('pNom').value='';$('pNomBox').hidden=true;$('pNomB').textContent='+ Para quién';$('pOpt').selectedIndex=0;drawRonda();
 });
+$('bPlato2').addEventListener('click',()=>$('bPlato').click());
 $('platos').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(b){ronda.splice(+b.dataset.k,1);drawRonda()}});
 function drawRonda(){
   prods.forEach(p=>{const el=$('oq-'+p.id);if(el){const n=(cur[p.id]||0)+curPq.filter(x=>x.pid===p.id).reduce((t,x)=>t+x.n,0);el.textContent=n;el.previousElementSibling.disabled=!n}});
@@ -1628,6 +1633,9 @@ function drawRonda(){
   $('platoT').textContent='Plato '+(base+ronda.length+1);
   $('platoAct').innerHTML=its.length?`<p class="msg" style="margin:0">En el plato: ${its.map(x=>x.n+' '+esc(x.it?x.it.nombre:x.p.nombre)+(x.it&&x.it.paq?' ('+esc(subPq(x.it))+')':'')).join(', ')} · ${money(its.reduce((t,x)=>t+x.n*(x.it?x.it.precio:+x.p.precio),0))}</p>`:'<p class="msg" style="margin:0">Escoge los tacos del plato y dale "Agregar plato".</p>';
   $('bPlato').disabled=!its.length;
+  {const n=its.reduce((t,x)=>t+x.n,0),m=its.reduce((t,x)=>t+x.n*(x.it?x.it.precio:+x.p.precio),0);
+   $('platoBar').classList.toggle('ver',!!its.length);document.body.classList.toggle('con-platobar',!!its.length);
+   if(its.length)$('bPlato2').textContent=`Agregar ${$('platoT').textContent.toLowerCase()} · ${n} ${n===1?'pieza':'piezas'} · ${money(m)}`;}
   $('platos').innerHTML=ronda.map((pl,k)=>`<div class="pl"><div><b>Plato ${base+k+1}${pl.nom?' · '+esc(pl.nom):''}${pl.opt?' · '+esc(pl.opt.toLowerCase()):''}</b><span>${money(sum(pl.items))}</span></div>
     <div class="msg" style="margin:0">${pl.items.map(x=>x.n+' '+esc(x.nombre)+(x.paq?' ('+esc(subPq(x))+')':'')).join(', ')}</div><button type="button" data-k="${k}">Quitar</button></div>`).join('');
   const tot=ronda.reduce((t,pl)=>t+sum(pl.items),0)+(ronda.length?oEnvio():0);$('oTot').textContent=money(tot);
