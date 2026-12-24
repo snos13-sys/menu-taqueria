@@ -1402,7 +1402,7 @@ $('edSi').addEventListener('click',async()=>{
   const ok=await setEstado(p.id,d);$('edSi').disabled=false;
   if(ok){$('edDlg').close();await poll();if(tab==='hist')loadHist();
     if(ed.pagado){const dif=total-(+p.pagado||0);if(dif>0)avisar('Falta cobrar '+money(dif),'Ya había pagado '+money(+p.pagado)+'. La diferencia se cobra al entregar.');if(dif<0)avisar('Devuelve '+money(-dif)+' al cliente','Quedó registrada la devolución en el corte.')}
-    if(ed.modo==='cerrado'){const dif=total-(+p.pagado||0);if(dif>0)avisar('Cobra '+money(dif)+' al cliente',`Quedó registrado como cobrado en ${$('edDif').value} en el corte. El pedido sigue cerrado.`);if(dif<0)avisar('Devuelve '+money(-dif)+' al cliente','Quedó registrada la devolución en el corte.')}}
+    if(ed.modo==='cerrado'){const dif=total-(+p.pagado||0);if(dif>0)avisar('Falta cobrar '+money(dif),'El pedido regresó a "Por cobrar" para cobrar la diferencia.');if(dif<0)avisar('Devuelve '+money(-dif)+' al cliente','Quedó registrada la devolución en el corte.')}}
 });
 
 /* ---------- Impresión ---------- */
@@ -1617,6 +1617,7 @@ function detalle(r,soloVer){
     <div style="display:flex;gap:8px;flex-wrap:wrap">
       <button type="button" class="ver" data-tk="${r.id}">🖨 Imprimir ticket</button>
       ${puedeEditar?`<button type="button" class="ver" data-ed="${r.id}">✎ Editar pedido</button>`:''}
+      ${!soloVer&&r.origen==='mesa'&&(r.estado==='entregado'||r.estado==='cancelado')?`<button type="button" class="ver" data-re="${r.id}">Reabrir mesa</button>`:''}
     </div>
   </div>`;
 }
@@ -1625,7 +1626,9 @@ $('hist').addEventListener('click',async e=>{
   if(v){const d=$('det-'+v.dataset.v);d.hidden=!d.hidden;v.textContent=d.hidden?'Ver pedido':'Ocultar';return}
   const tk=e.target.closest('button[data-tk]');if(tk){const r=histRows.find(x=>x.id==tk.dataset.tk);if(r)imprimir(r,'ticket');return}
   const edb=e.target.closest('button[data-ed]');if(edb){const r=histRows.find(x=>x.id==edb.dataset.ed);if(r)abrirEditor(r,'cerrado');return}
-  // ya no hay "Reabrir mesa": un pedido cerrado solo lo corrige el dueño con Editar (se queda cerrado y se ajusta el dinero)
+  const re=e.target.closest('button[data-re]');
+  if(re){if(!await confirmar('¿Reabrir esta mesa?','Regresa a "Por cobrar" para agregarle más o corregir el cobro.','Sí, reabrir'))return;
+    await setEstado(+re.dataset.re,{estado:'listo'});await poll();loadHist()}
 });
 const limiteActual=()=>inicioTurno(turnoHoy());
 async function autoCortes(){
