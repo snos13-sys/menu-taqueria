@@ -1627,7 +1627,7 @@ $('bEnviar').addEventListener('click',async()=>{
   if(oTipo!=='mesa'){
     const env=oEnvio(),nom=$('oCli').value.trim();
     try{await rest('pedidos',{method:'POST',headers:REP,body:JSON.stringify({taqueria_id:taq.id,origen:'telefono',estado:'nuevo',tipo:oTipo,cliente:nom.slice(0,80),telefono:oTel()||null,
-      direccion:oTipo==='domicilio'?$('oDir').value.trim():null,referencia:oTipo==='domicilio'?($('oRef').value.trim()||null):null,envio:env||null,platos:ronda,total:tot+env,nota:$('oNota').value.trim()||null})});
+      direccion:oTipo==='domicilio'?$('oDir').value.trim():null,referencia:oTipo==='domicilio'?($('oRef').value.trim()||null):null,envio:env,platos:ronda,total:tot+env,nota:$('oNota').value.trim()||null})});
       ronda=[];cur={};curPq=[];['oNota','oCli','oTel','oDir','oRef'].forEach(id=>$(id).value='');
       await poll();drawMesas();$('mOrden').className='msg ok';$('mOrden').textContent='Orden mandada: '+nom+(oTipo==='domicilio'?' · a domicilio':' · para recoger')+' ✓';
     }catch(err){$('mOrden').className='msg err';$('mOrden').textContent=/origen_check|violates check/i.test(err.message)?'Falta correr el SQL de pedidos por teléfono en Supabase.':err.message;$('bEnviar').disabled=false}
