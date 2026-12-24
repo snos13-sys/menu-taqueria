@@ -267,13 +267,13 @@ try{const q=new URLSearchParams(location.search),sg=location.pathname.split('/')
     <a class="send off" id="send" href="#" target="_blank" rel="noopener">Enviar pedido</a>
     <p class="hint" id="hint">Arma un plato y agrégalo al pedido.</p>
 
-    <details>
-      <summary>Número de la taquería (para la prueba)</summary>
+    <details hidden><!-- el número sale de la taquería; ya no se muestra -->
+      <summary>Número de la taquería</summary>
       <label for="tel">WhatsApp, con 52 y 10 dígitos</label>
       <input id="tel" inputmode="numeric" placeholder="Ej. 52312xxxxxxx">
       <p class="hint">Si lo dejas vacío, WhatsApp te deja escoger a quién mandarlo.</p>
     </details>
-    <details>
+    <details hidden><!-- el mensaje se puede copiar al final, en la ventana de confirmar -->
       <summary>Ver el mensaje que se va a mandar</summary>
       <pre id="preview"></pre>
     </details>
@@ -315,6 +315,7 @@ try{const q=new URLSearchParams(location.search),sg=location.pathname.split('/')
     <div class="conc"><span>Concepto: <span id="okConc"></span></span><button type="button" class="lnk" id="okCopiar" style="width:auto;min-height:36px">Copiar</button></div>
   </div>
   <a class="wa" id="okWa" href="#" target="_blank" rel="noopener">Confirmar por WhatsApp</a>
+  <button type="button" class="lnk" id="okMsg">¿No se abrió WhatsApp? Copia el mensaje</button>
   <button type="button" class="lnk" id="okCerrar" hidden>Ya lo mandé, hacer otro pedido</button>
 </dialog>
 
@@ -382,7 +383,7 @@ async function load(){
     document.querySelector('header h1').textContent=t.nombre;document.title=t.nombre;
     if(t.logo){const im=document.createElement('img');im.className='logo';im.src=t.logo;im.alt='Logo de '+t.nombre;const sv=document.querySelector('header svg');sv.replaceWith(im)}
     document.querySelector('.demo').hidden=true;
-    if(t.whatsapp&&!$('tel').value)$('tel').value=t.whatsapp;
+    $('tel').value=t.whatsapp||'';
     const rows=await sb('productos?select=*&disponible=eq.true&order=orden,id&taqueria_id=eq.'+t.id);
     let orden=[];try{orden=await sb('categorias?select=nombre,foto,orden,carne_de&order=orden,id&taqueria_id=eq.'+t.id)}catch(e){try{orden=await sb('categorias?select=nombre,foto,orden&order=orden,id&taqueria_id=eq.'+t.id)}catch(e2){}}
     CARNE_DE={};orden.forEach(c=>{if((c.carne_de||'').trim())CARNE_DE[c.nombre]=c.carne_de.trim()});
@@ -760,7 +761,7 @@ $('revSi').addEventListener('click',async()=>{
     const j=await r.json().catch(()=>null);
     if(!r.ok)throw new Error(j?.message||'No se pudo mandar el pedido');
     const num=j.numero,tel=$('tel').value.replace(/\D/g,'');
-    const txt=msgFn(num);
+    const txt=msgFn(num);okTxtWa=txt;$('okMsg').textContent='¿No se abrió WhatsApp? Copia el mensaje';
     $('okNum').textContent='#'+num;
     $('okWa').href=(tel?`https://wa.me/${tel}`:'https://wa.me/')+'?text='+encodeURIComponent(txt);
     const tr=pago==='transferencia';
@@ -772,6 +773,8 @@ $('revSi').addEventListener('click',async()=>{
   }catch(err){$('revErr').textContent=err.message;$('hint').textContent=err.message}
   enviando=false;$('revSi').textContent='Enviar pedido a cocina';$('revSi').disabled=false;
 });
+let okTxtWa='';
+$('okMsg').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(okTxtWa);$('okMsg').textContent='Mensaje copiado ✓ Pégalo en el WhatsApp de la taquería'}catch(e){$('okMsg').textContent='No se pudo copiar; intenta de nuevo'}$('okCerrar').hidden=false});
 $('okCerrar').addEventListener('click',()=>$('okDlg').close());
 $('okDlg').addEventListener('cancel',e=>e.preventDefault()); // no se cierra con "Atrás"/Esc: primero hay que mandarlo
 $('okWa').addEventListener('click',()=>setTimeout(()=>{$('okCerrar').hidden=false},1500));
