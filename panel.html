@@ -41,7 +41,7 @@ input,select{width:100%;font:16px Inter,sans-serif;padding:10px;border-radius:10
 .btn:disabled{opacity:.5;cursor:default}
 button{-webkit-appearance:none;appearance:none}
 #bEnviar{background:var(--green);color:#fff}
-.msg{font-size:14px;margin:10px 0 0;color:var(--mut)}
+.msg{font-size:14px;margin:10px 0 0;color:var(--mut)}#mesaInfo:empty{display:none}
 .err{color:var(--red)!important}
 .ok{color:var(--green)}
 h2{font-size:24px;margin:8px 0 12px}
@@ -88,7 +88,8 @@ h2{font-size:24px;margin:8px 0 12px}
 .chips button.on{background:var(--pink);color:#fff;border-color:var(--pink)}
 .chips button.abierta{border:2px solid var(--orange)}
 .plato{background:var(--yel);color:#1d1320;border-radius:16px;padding:14px;margin:14px 0}
-.plato .row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.plato .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px}
+.platoH{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}.platoH h3{margin:0}.plato .extb{margin:0;border-color:#1d1320;color:#1d1320;font-size:14px;padding:5px 12px}
 .plato label{color:#1d1320}.plato input,.plato select{background:#fff;color:#1d1320;border-color:#e8bd2a}
 .items{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
 .it{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
@@ -556,9 +557,9 @@ try{const c=localStorage.getItem('panelColor');if(localStorage.getItem('panelSes
         <p class="msg" id="mesaInfo"></p>
 
         <div class="plato">
-          <h3 id="platoT">Plato 1</h3>
+          <div class="platoH"><h3 id="platoT">Plato 1</h3><button type="button" class="extb" id="pNomB">+ Para quién</button></div>
           <div class="row">
-            <div><label for="pNom">¿Para quién? (opcional)</label><input id="pNom" placeholder="Ej. el señor de gorra"></div>
+            <div id="pNomBox" hidden><label for="pNom">¿Para quién?</label><input id="pNom" placeholder="Ej. el señor de gorra"></div>
             <div><label for="pOpt">¿Cómo los quieren?</label><select id="pOpt"></select></div>
           </div>
         </div>
@@ -1063,6 +1064,7 @@ $('bAbierto').addEventListener('click',async()=>{
   if(await confirmar(desc?'Hoy es tu día de descanso. ¿Abrir de todos modos?':'¿Abrir y empezar a recibir pedidos?','Los clientes ya podrán mandar pedidos por el menú.','Sí, abrir'))setTaq({abierto_turno:h,abierto_desde:new Date().toISOString(),no_abre_turno:null,cerrado_turno:null});
 });
 $('estado').addEventListener('click',()=>{if(esDueno()&&estaAbierto(taq)&&matchMedia('(max-width:600px)').matches)$('bAbierto').click()});
+$('pNomB').addEventListener('click',()=>{$('pNomB').hidden=true;$('pNomBox').hidden=false;$('pNom').focus()});
 $('bHoyNo').addEventListener('click',async()=>{
   if(!esDueno())return;const h=turnoHoy();
   if(taq.no_abre_turno===h){if(await confirmar('¿Quitar "Hoy no trabajamos"?','Podrás abrir y recibir pedidos hoy.','Sí, quitar'))setTaq({no_abre_turno:null});return}
@@ -1532,7 +1534,7 @@ function drawMesas(){
   const nums=[...new Set([...(taq.mesas||[]),...abiertas])];
   $('mesas').innerHTML=nums.map(m=>`<button type="button" data-m="${esc(m)}" class="${m===mesa?'on':''} ${abiertas.includes(m)?'abierta':''}">${esc(m)}</button>`).join('');
   const ab=mesa&&mesaAbierta(mesa);
-  $('mesaInfo').innerHTML=!nums.length?'No tienes mesas. Dalas de alta en la pestaña "Menú".':!mesa?'Las mesas con borde naranja ya tienen cuenta abierta; si escoges una, lo que pidas se le agrega.':
+  $('mesaInfo').innerHTML=!nums.length?'No tienes mesas. Dalas de alta en la pestaña "Menú".':!mesa?'':
     ab?`<b>${esc(nombreMesa(mesa))}</b> ya tiene cuenta abierta de ${money(ab.total)}. Lo que agregues se suma a esa cuenta.`:`<b>${esc(nombreMesa(mesa))}</b>: cuenta nueva.`;
   $('rondaT').textContent=mesa?(ab?'Agregar a ':'Orden · ')+nombreMesa(mesa):'Orden';
   drawRonda();
@@ -1576,7 +1578,7 @@ $('carta').addEventListener('click',e=>{const b=e.target.closest('button[data-id
 $('bPlato').addEventListener('click',()=>{
   const its=curItems();if(!its.length)return;
   ronda.push({id:idPlato(),por:quien(),nom:$('pNom').value.trim(),opt:its.some(x=>optP(x.p))?$('pOpt').value:'',items:its.map(x=>x.it?x.it:({pid:x.p.id,n:x.n,nombre:x.p.nombre,precio:+x.p.precio,t:x.p.plancha!==false,cat:x.p.categoria}))});
-  cur={};curPq=[];$('pNom').value='';$('pOpt').selectedIndex=0;drawRonda();
+  cur={};curPq=[];$('pNom').value='';$('pNomBox').hidden=true;$('pNomB').hidden=false;$('pOpt').selectedIndex=0;drawRonda();
 });
 $('platos').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(b){ronda.splice(+b.dataset.k,1);drawRonda()}});
 function drawRonda(){
