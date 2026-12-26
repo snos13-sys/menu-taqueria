@@ -400,7 +400,7 @@ async function load(){
     cats.forEach(c=>c.items=c.items.filter(i=>!i.pq||i.pq.every(x=>x.pid?disp.some(r=>r.id==x.pid):disp.some(r=>r.categoria===x.cat))));
     cats.forEach(c=>c.items.forEach(i=>{if(i.pq&&!i.d)i.d=i.pq.map(x=>x.pid?x.n+' '+(disp.find(r=>r.id==x.pid)||{}).nombre:x.n+' '+x.cat.toLowerCase()+' a escoger').join(' + ')}));
     for(let i=cats.length-1;i>=0;i--)if(!cats[i].items.length)cats.splice(i,1);
-    if(cats.length)M=cats;
+    M=cats;   // negocio real: su menú, aunque esté vacío (el de ejemplo es solo para la demostración sin base)
   }catch(e){console.log('No se pudo leer la base',e);
     if(window.RAIZ&&/^No existe/.test(e.message)){document.title='No encontramos esta página';document.body.innerHTML=`<main style="min-height:100vh;display:grid;place-items:center;text-align:center;padding:24px;font-family:Inter,system-ui,sans-serif"><div><p style="font-size:48px;margin:0">🌮</p><h1 style="font:800 26px Rubik,system-ui,sans-serif;margin:8px 0">No encontramos esta página</h1><p style="color:#6b5d6e">Revisa que la dirección esté bien escrita.</p><p><a href="/" style="color:#e5197a;font-weight:700">Ir a tucomida.com.mx</a></p></div></main>`;return}}
   build();
@@ -452,7 +452,19 @@ async function loadEspera(){
     $('espera').hidden=false;$('espera').textContent=`Tiempo de espera aprox: ${j.minutos} min`;render();
   }catch(e){}
 }
+// Negocio sin productos todavía: en lugar del menú de ejemplo, un aviso de "menú en preparación"
+function menuVacio(){
+  const w=TAQ&&TAQ.whatsapp?String(TAQ.whatsapp).replace(/\D/g,''):'';
+  document.querySelector('main .wrap').innerHTML=`<div style="grid-column:1/-1;max-width:520px;margin:24px auto;text-align:center;background:var(--card,#fff);border:1px solid var(--line,#eee);border-radius:18px;padding:32px 24px">
+    <div style="font-size:44px" aria-hidden="true">🍽️</div>
+    <h2 style="margin:8px 0">Estamos preparando nuestro menú</h2>
+    <p style="color:var(--mut,#6b5d6e);margin:0 0 18px">Muy pronto podrás ver nuestros platillos y hacer tu pedido aquí.</p>
+    ${w?`<a class="wa" style="display:inline-block;text-decoration:none" href="https://wa.me/${w}" target="_blank" rel="noopener">Escríbenos por WhatsApp</a>`:''}
+  </div>`;
+  const b=$('bar');if(b)b.hidden=true;
+}
 function build(){
+  if(TAQ&&!M.length&&!REDES&&!PAGO){menuVacio();return}
 all=M.flatMap(c=>c.items);
 if(PAGO){
   const d=(TAQ&&TAQ.datos_transferencia||'').trim(),dig=d.replace(/[\s-]/g,'');
