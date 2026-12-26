@@ -62,6 +62,7 @@ dialog::backdrop{background:rgba(20,10,20,.55)}
 .dlgb{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}
 .listo{background:#e3f6eb;border-radius:12px;padding:12px;margin-top:14px;white-space:pre-wrap;font-size:14.5px}
 [hidden]{display:none!important}
+.aviso{background:#fffbea;border:1px solid #f0dc9a;border-radius:14px;padding:12px 14px;margin-bottom:12px;font-size:14.5px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 /* ---------- Material para mesa (QR + NFC para acrílico) ---------- */
 #mat{display:none}
 .matrow{display:flex;gap:10px;align-items:center}
@@ -190,6 +191,7 @@ dialog::backdrop{background:rgba(20,10,20,.55)}
       <input id="buscar" type="search" placeholder="Buscar por nombre, dirección o correo" aria-label="Buscar negocio">
       <button class="btn" type="button" id="bNuevo">+ Nuevo negocio</button>
     </div>
+    <div id="avisos"></div>
     <div class="neg" id="lista"></div>
     <p class="msg" id="mApp" role="status"></p>
   </section>
@@ -211,6 +213,22 @@ dialog::backdrop{background:rgba(20,10,20,.55)}
       <button class="btn gh" type="button" id="nCerrar">Cerrar</button>
       <button class="btn gh" type="button" id="nCopiar" hidden>Copiar datos para el dueño</button>
       <button class="btn" id="nCrear">Crear negocio</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dElim" aria-labelledby="hElim">
+  <form id="fElim">
+    <h2 id="hElim">Eliminar negocio</h2>
+    <p class="msg" id="eTxt"></p>
+    <div id="ePide">
+      <label for="eSlug">Para confirmar, escribe: <span id="eCual"></span></label>
+      <input id="eSlug" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+    </div>
+    <p class="msg" id="mElim" role="status"></p>
+    <div class="dlgb">
+      <button class="btn gh" type="button" id="eCerrar">Cancelar</button>
+      <button class="btn mal" id="eBorrar" disabled>Eliminar para siempre</button>
     </div>
   </form>
 </dialog>
@@ -349,6 +367,10 @@ $('fCode').addEventListener('submit',e=>{e.preventDefault();verificar($('code').
 
 /* ---------- Portal ---------- */
 let negs=[],filtro='todos';
+let borrables=null;      // {id:true|false}; null = no se pudo revisar
+let web=null;            // lo que hay en GitHub: {publicados,sobrantes,fotos,vence}; null = no se sabe
+const msgWeb={};         // aviso de la página en cada tarjeta: {id:{c,t}}
+const pub=b=>api('/functions/v1/publicar-negocio',{method:'POST',body:JSON.stringify(b)});
 const hoy0=()=>{const d=new Date();d.setHours(0,0,0,0);return d};
 const diasA=v=>v?Math.round((new Date(v+'T00:00:00')-hoy0())/86400000):null;
 const fFecha=v=>v?new Date(v+'T00:00:00').toLocaleDateString('es-MX',{day:'numeric',month:'short',year:'numeric'}):'—';
@@ -357,9 +379,55 @@ const alerta=n=>{const d=diasA(n.vence);if(n.estado==='suspendida')return 'mal';
 
 async function portal(){
   ver('app');$('mApp').className='msg';$('mApp').textContent='Cargando…';
-  try{negs=await rpc('admin_negocios');$('mApp').textContent='';dibujar()}
+  try{negs=await rpc('admin_negocios');$('mApp').textContent='';dibujar();revisar()}
   catch(err){$('mApp').className='msg err';$('mApp').textContent=/autorizado/i.test(err.message)?'Esta cuenta no es de administrador.':err.message}
 }
+/* ---------- Página de cada negocio en GitHub (Edge Function publicar-negocio) ---------- */
+async function revisar(){
+  await Promise.all([
+    rpc('admin_borrables').then(l=>{borrables=Object.fromEntries(l.map(x=>[x.id,x.borrable]))}).catch(()=>{borrables=null}),
+    pub({accion:'estado'}).then(w=>{web=w;avisos()}).catch(err=>{web=null;avisos('No se pudo revisar las páginas en GitHub: '+err.message)})
+  ]);
+  if(ses&&!$('lista').querySelector('.ed:not([hidden])'))dibujar();   // no cierra una tarjeta que estés editando
+}
+function avisos(error){
+  const a=[];
+  if(error)a.push(`<div class="aviso"><span>${esc(error)}</span><button class="btn gh sm" type="button" data-v="revisar">Reintentar</button></div>`);
+  if(web){
+    const d=diasA(web.vence);
+    if(d!=null&&d<=30)a.push(`<div class="aviso"><span>El token de GitHub vence el <b>${esc(fFecha(web.vence))}</b>. Renuévalo para poder seguir publicando páginas (los pasos están en el CLAUDE.md).</span></div>`);
+    web.sobrantes.forEach(s=>a.push(`<div class="aviso"><span>Quedó en GitHub la carpeta <b>${esc(s)}</b>, de un negocio que ya no existe.</span><button class="btn gh sm" type="button" data-v="limpiar" data-s="${esc(s)}">Reintentar borrarla</button></div>`));
+    if(web.fotos&&!web.sobrantes.length)a.push(`<div class="aviso"><span>Quedaron fotos de un negocio que ya no existe.</span><button class="btn gh sm" type="button" data-v="limpiar">Reintentar borrarlas</button></div>`);
+  }
+  $('avisos').innerHTML=a.join('');
+}
+$('avisos').addEventListener('click',async e=>{
+  const b=e.target.closest('button[data-v]');if(!b)return;b.disabled=true;
+  if(b.dataset.v==='revisar')return revisar();
+  const t=b.parentElement.querySelector('span');t.textContent='Borrando…';
+  try{const r=await limpiar(b.dataset.s);if(r.length)avisos(r.map(p=>`No se pudo borrar ${p.que==='fotos'?'las fotos':'la carpeta'}: ${p.error}`).join(' '))}
+  catch(err){avisos('No se pudo borrar: '+err.message)}
+});
+// Borra la carpeta de un negocio ya eliminado y las fotos sobrantes. Regresa lo que quedó pendiente.
+async function limpiar(slug){
+  const r=await pub({accion:'limpiar',...(slug?{slug}:{})});
+  if(web){
+    if(slug&&!r.pendiente.some(p=>p.que==='carpeta'))web.sobrantes=web.sobrantes.filter(s=>s!==slug);
+    web.fotos=r.pendiente.some(p=>p.que==='fotos')?1:0;
+  }
+  avisos();return r.pendiente;
+}
+async function publicar(n){
+  const falta=web&&!web.publicados.includes(n.slug);
+  msgWeb[n.id]={c:'',t:'Publicando su página…'};dibujar();
+  try{
+    const r=await pub({accion:'publicar',slug:n.slug});
+    if(web&&falta)web.publicados.push(n.slug);
+    msgWeb[n.id]={c:'ok',t:r.cambio?'Listo ✓ Se ve en 1 o 2 minutos.':'Su página ya estaba al día ✓'};
+  }catch(err){msgWeb[n.id]={c:'err',t:'No se pudo publicar su página: '+err.message}}
+  dibujar();
+}
+
 function dibujar(){
   const cnt={todos:negs.length,activa:negs.filter(n=>n.estado==='activa').length,prueba:negs.filter(n=>n.estado==='prueba').length,suspendida:negs.filter(n=>n.estado==='suspendida').length,atender:negs.filter(n=>alerta(n)).length};
   const nom={todos:'Negocios',activa:'Pagando',prueba:'En prueba',suspendida:'Suspendidos',atender:'Por atender'};
@@ -380,7 +448,11 @@ function dibujar(){
         ${n.estado==='suspendida'?'<button class="btn sm" type="button" data-a="reactivar">Reactivar</button>':'<button class="btn mal sm" type="button" data-a="suspender">Suspender</button>'}
         <button class="btn gh sm" type="button" data-a="editar" aria-expanded="false">Editar</button>
         <button class="btn gh sm" type="button" data-a="material">Material para mesa</button>
+        <button class="btn ${web&&!web.publicados.includes(n.slug)?'':'gh '}sm" type="button" data-a="pagina">${web&&!web.publicados.includes(n.slug)?'Reintentar publicar página':'Actualizar página'}</button>
+        <button class="btn gh sm" type="button" data-a="eliminar" ${borrables?.[n.id]?'':'disabled'}>Eliminar</button>
       </div>
+      ${borrables&&!borrables[n.id]?'<p class="msg">Este negocio tiene historial: mejor suspéndelo.</p>':''}
+      ${msgWeb[n.id]?`<p class="msg ${msgWeb[n.id].c}" role="status">${esc(msgWeb[n.id].t)}</p>`:''}
       <div class="ed" hidden>
         <div><label>Estado</label><select data-f="estado"><option value="prueba">Prueba</option><option value="activa">Pagando</option><option value="suspendida">Suspendido</option></select></div>
         <div><label>Vence</label><input type="date" data-f="vence" value="${n.vence||''}"></div>
@@ -400,6 +472,8 @@ async function guardar(n,estado,vence,notas,card){
 $('lista').addEventListener('click',async e=>{
   const b=e.target.closest('button[data-a]');if(!b)return;const card=b.closest('[data-id]'),n=negs.find(x=>String(x.id)===card.dataset.id);
   if(b.dataset.a==='material')return abrirMaterial(n);
+  if(b.dataset.a==='pagina')return publicar(n);
+  if(b.dataset.a==='eliminar')return pedirEliminar(n);
   if(b.dataset.a==='editar'){const ed=card.querySelector('.ed');ed.hidden=!ed.hidden;b.setAttribute('aria-expanded',!ed.hidden);return}
   if(b.dataset.a==='pago'){
     const base=n.vence&&diasA(n.vence)>0?new Date(n.vence+'T00:00:00'):hoy0(),v=new Date(base);v.setMonth(v.getMonth()+1);
@@ -524,19 +598,46 @@ $('matImp').addEventListener('click',async()=>{
   $('dMat').close();setTimeout(()=>window.print(),50);
 });
 
+/* ---------- Eliminar negocio (solo sin pedidos ni cortes; la base lo vuelve a revisar) ---------- */
+let elim=null,elimYa=false;   // elimYa: ya se está borrando
+function pedirEliminar(n){
+  elim=n;elimYa=false;$('fElim').reset();$('hElim').textContent='Eliminar '+n.nombre;$('eCual').textContent=n.slug;
+  $('eTxt').textContent='Se borran su menú, sus fotos, sus empleados, su registro de pago y su página. No se puede deshacer. La cuenta de acceso del dueño no se borra.';
+  $('ePide').hidden=false;$('eBorrar').hidden=false;$('eBorrar').disabled=true;$('eCerrar').disabled=false;$('eCerrar').textContent='Cancelar';
+  $('mElim').className='msg';$('mElim').textContent='';$('dElim').showModal();$('eSlug').focus();
+}
+$('eSlug').addEventListener('input',()=>{$('eBorrar').disabled=elimYa||$('eSlug').value.trim()!==elim?.slug});
+$('eCerrar').addEventListener('click',()=>$('dElim').close());
+$('dElim').addEventListener('cancel',e=>{if($('eCerrar').disabled)e.preventDefault()});
+$('fElim').addEventListener('submit',async e=>{
+  e.preventDefault();const n=elim,m=$('mElim');if(elimYa||!n||$('eSlug').value.trim()!==n.slug)return;
+  elimYa=true;$('eBorrar').disabled=true;$('eCerrar').disabled=true;m.className='msg';m.textContent='Eliminando negocio…';
+  try{await rpc('admin_eliminar_negocio',{p_id:n.id,p_slug:n.slug})}
+  catch(err){elimYa=false;$('eCerrar').disabled=false;$('eBorrar').disabled=false;m.className='msg err';m.textContent='No se eliminó: '+err.message;return}
+  negs=negs.filter(x=>x.id!==n.id);delete msgWeb[n.id];
+  if(web){web.publicados=web.publicados.filter(s=>s!==n.slug);if(!web.sobrantes.includes(n.slug))web.sobrantes.push(n.slug)}
+  dibujar();$('ePide').hidden=true;$('eBorrar').hidden=true;m.textContent='Borrando su página y sus fotos…';
+  let falta;
+  try{falta=await limpiar(n.slug)}catch(err){falta=[{que:'carpeta',error:err.message}];avisos()}
+  if(falta.length){m.className='msg err';m.textContent=`El negocio ya se eliminó, pero quedó pendiente borrar ${falta.map(p=>(p.que==='fotos'?'sus fotos':'su carpeta en GitHub')+' ('+p.error+')').join(' y ')}. Puedes reintentar desde el aviso arriba de la lista; si no sale, recarga el portal.`}
+  else{m.className='msg ok';m.textContent='Listo ✓ Negocio eliminado. Su liga deja de abrir en 1 o 2 minutos.'}
+  $('eCerrar').textContent='Cerrar';$('eCerrar').disabled=false;
+});
+
 /* ---------- Nuevo negocio ---------- */
 const slugDe=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
+const slugCorto=s=>slugDe(s).slice(0,40).replace(/-+$/,'');   // máximo 40, igual que la función que publica
 const passNueva=()=>{const c='abcdefghjkmnpqrstuvwxyz23456789';let p='';const r=crypto.getRandomValues(new Uint32Array(10));r.forEach(x=>p+=c[x%c.length]);return p};
 let slugTocado=false,datosDueno='';
 function ligaNueva(){$('nLiga').textContent=$('nSlug').value?`Quedará en: tucomida.com.mx/${$('nSlug').value}/`:''}
 $('bNuevo').addEventListener('click',()=>{$('fNuevo').reset();$('nDias').value=30;$('nPass').value=passNueva();slugTocado=false;ligaNueva();
   $('nListo').hidden=true;$('nCopiar').hidden=true;$('nCrear').hidden=false;$('mNuevo').textContent='';$('dNuevo').showModal();$('nNom').focus()});
-$('nNom').addEventListener('input',()=>{if(!slugTocado){$('nSlug').value=slugDe($('nNom').value);ligaNueva()}});
+$('nNom').addEventListener('input',()=>{if(!slugTocado){$('nSlug').value=slugCorto($('nNom').value);ligaNueva()}});
 $('nSlug').addEventListener('input',()=>{slugTocado=true;$('nSlug').value=slugDe($('nSlug').value).slice(0,40)||$('nSlug').value.toLowerCase();ligaNueva()});
 $('nCerrar').addEventListener('click',()=>$('dNuevo').close());
 $('fNuevo').addEventListener('submit',async e=>{
-  e.preventDefault();const m=$('mNuevo');m.className='msg';m.textContent='Creando…';$('nCrear').disabled=true;
-  const nombre=$('nNom').value.trim(),slug=slugDe($('nSlug').value),email=$('nMail').value.trim().toLowerCase(),pass=$('nPass').value;
+  e.preventDefault();const m=$('mNuevo');m.className='msg';m.textContent='Creando negocio…';$('nCrear').disabled=true;
+  const nombre=$('nNom').value.trim(),slug=slugCorto($('nSlug').value),email=$('nMail').value.trim().toLowerCase(),pass=$('nPass').value;
   try{
     // 1) cuenta del dueño (si ya existe, se usa la que tiene)
     let nueva=true;
@@ -547,9 +648,17 @@ $('fNuevo').addEventListener('submit',async e=>{
     // 2) el negocio con su prueba
     await rpc('admin_crear_negocio',{p_nombre:nombre,p_slug:slug,p_email:email,p_dias:+$('nDias').value||0});
     datosDueno=`¡Listo! Tu menú de ${nombre} ya está dado de alta en tucomida.\n\nTu menú: ${SITIO}/${slug}/\nTu panel: ${SITIO}/panel.html\nCorreo: ${email}\n${nueva?'Contraseña: '+pass:'Contraseña: la misma que ya usas'}\n\nPrueba gratis por ${+$('nDias').value||0} días.`;
-    $('nListo').textContent=datosDueno+`\n\n⚠ Falta un paso tuyo: en GitHub crea la carpeta "${slug}" y copia adentro el index.html de la carpeta el-guero.`;
-    $('nListo').hidden=false;$('nCopiar').hidden=false;$('nCrear').hidden=true;m.className='msg ok';m.textContent=nueva?'Negocio y cuenta creados ✓':'Negocio creado ✓ (el correo ya tenía cuenta)';
-    negs=await rpc('admin_negocios');dibujar();
+    $('nListo').textContent=datosDueno;
+    $('nListo').hidden=false;$('nCopiar').hidden=false;$('nCrear').hidden=true;
+    const hecho=nueva?'Negocio y cuenta creados ✓':'Negocio creado ✓ (el correo ya tenía cuenta)';
+    m.textContent=hecho+' Publicando su página…';
+    // 3) su página en GitHub; si falla, el negocio se queda y se reintenta desde su tarjeta
+    let error='';
+    try{await pub({accion:'publicar',slug})}catch(err){error=err.message}
+    if(web){web.publicados=web.publicados.filter(s=>s!==slug);if(!error)web.publicados.push(slug)}
+    m.className='msg '+(error?'err':'ok');
+    m.textContent=error?`${hecho} Pero no se pudo publicar su página: ${error} Usa el botón "${web?'Reintentar publicar página':'Actualizar página'}" en su tarjeta.`:hecho+' Listo. Su liga queda activa en 1 o 2 minutos.';
+    try{negs=await rpc('admin_negocios');dibujar();revisar()}catch(err){}
   }catch(err){m.className='msg err';m.textContent=err.message}
   $('nCrear').disabled=false;
 });
