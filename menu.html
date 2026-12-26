@@ -337,7 +337,9 @@ const SB_KEY='sb_publishable_NNha64bwrEUW943iRsXlSg_gFYRNA6f';
 const QS=new URLSearchParams(location.search);
 // El negocio sale de la carpeta (tucomida.com.mx/el-guero/) o, en ligas viejas, de ?t=el-guero
 const SEG=location.pathname.split('/').filter(Boolean).filter(x=>!/\.html?$/i.test(x));
-const SLUG=QS.get('t')||(location.protocol!=='file:'&&SEG.length?decodeURIComponent(SEG[SEG.length-1]):'')||'el-guero';
+// Abierto desde una carpeta o desde el 404 (window.RAIZ): sin negocio en la dirección → "No encontramos esta página", nunca El Güero.
+// Solo menu.html abierto directo, sin ?t=, cae en el-guero (demostración y ligas viejas).
+const SLUG=QS.get('t')||(location.protocol!=='file:'&&SEG.length?decodeURIComponent(SEG[SEG.length-1]):'')||(window.RAIZ?'':'el-guero');
 const RAIZ=window.RAIZ||'./';
 // Menú para mesas (QR): tu-sitio/?t=el-guero&ver=menu  → solo se ve el menú, sin carrito
 // Página de redes de la taquería: tu-sitio/?t=el-guero&ver=redes
