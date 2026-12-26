@@ -453,8 +453,9 @@ async function loadEspera(){
   }catch(e){}
 }
 // Negocio sin productos todavía: en lugar del menú de ejemplo, un aviso de "menú en preparación"
+const waNeg=()=>TAQ&&TAQ.whatsapp?String(TAQ.whatsapp).replace(/\D/g,''):'';
 function menuVacio(){
-  const w=TAQ&&TAQ.whatsapp?String(TAQ.whatsapp).replace(/\D/g,''):'';
+  const w=SOLO?'':waNeg();   // en la vista de solo ver, el botón va abajo (render)
   document.querySelector('main .wrap').innerHTML=`<div style="grid-column:1/-1;max-width:520px;margin:24px auto;text-align:center;background:var(--card,#fff);border:1px solid var(--line,#eee);border-radius:18px;padding:32px 24px">
     <div style="font-size:44px" aria-hidden="true">🍽️</div>
     <h2 style="margin:8px 0">Estamos preparando nuestro menú</h2>
@@ -462,6 +463,7 @@ function menuVacio(){
     ${w?`<a class="wa" style="display:inline-block;text-decoration:none" href="https://wa.me/${w}" target="_blank" rel="noopener">Escríbenos por WhatsApp</a>`:''}
   </div>`;
   const b=$('bar');if(b)b.hidden=true;
+  if(SOLO)render();   // estado abierto/cerrado y el botón de abajo
 }
 function build(){
   if(TAQ&&!M.length&&!REDES&&!PAGO){menuVacio();return}
@@ -678,7 +680,10 @@ function render(){
   if(SOLO){
     let e=document.querySelector('header .edo');if(!e){e=document.createElement('span');e.className='edo';document.querySelector('header h1').parentNode.append(e)}
     const open=abierto();e.classList.toggle('no',!open);e.hidden=PAGO;e.textContent=open?'Abierto ahora':'Cerrado · '+motivo().replace(/^[^.]*\.\s*/,'').replace(/^$/,'vuelve pronto');
-    $('pedir').hidden=REDES||PAGO;return;
+    $('pedir').hidden=REDES||PAGO;
+    // menú vacío: en vez de "Pedir para llevar" (no hay qué pedir), escribirle al negocio; sin WhatsApp, no sale nada
+    if(TAQ&&!M.length&&!REDES&&!PAGO){const w=waNeg(),a=$('pedirA');$('pedir').hidden=!w;if(w){a.href='https://wa.me/'+w;a.target='_blank';a.rel='noopener';a.textContent='Escríbenos por WhatsApp'}}
+    return;
   }
   for(const i of all){const n=nCur(i.id);$('q-'+i.id).textContent=n;
     document.querySelector(`button[data-id="${i.id}"][data-d="-1"]`).disabled=!n;}
