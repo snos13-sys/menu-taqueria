@@ -842,7 +842,7 @@ try{const c=localStorage.getItem('panelColor');if(localStorage.getItem('panelSes
       <label class="chk"><input type="checkbox" id="tLogoTk">Imprimir el logo arriba del ticket</label>
       <label class="chk"><input type="checkbox" id="tQrTk">Imprimir al final del ticket el QR de tus redes</label>
       <p class="msg" id="tQrTkMsg">Lleva a tu página de redes (la de Negocio → Redes). Sale con "Síguenos" arriba.</p>
-      <p class="msg">El logo solo sale con la ventana de imprimir del navegador; en "Directo a RawBT" el ticket va como texto.</p>
+      <p class="msg">El logo sale en blanco y negro. Si tiene fondo oscuro, en la impresión directa se invierte para que se lea bien. La comanda de cocina no lleva logo.</p>
      </div>
       <p class="savebar"><button class="btn" type="button" id="bTaq">Guardar cambios</button> <span class="saved" id="sTaq"></span></p>
     </div>
@@ -1127,7 +1127,7 @@ function llenarCuenta(t){colorPanel(t.color);
   $('tAuto').checked=!!t.abre_auto;$('tAbre').value=(t.abre||'').slice(0,5);$('tCierra').value=(t.cierra||'').slice(0,5);drawDias(t.dias_descanso||[]);
   $('tDom').checked=t.acepta_domicilio!==false;$('tEnvio').value=t.costo_envio??'';$('tRepart').checked=!!t.envio_repartidor;
   $('tEf').checked=t.acepta_efectivo!==false;$('tTr').checked=!!t.acepta_transferencia;$('tDatos').value=t.datos_transferencia||'';$('tDatosBox').hidden=!$('tTr').checked;
-  $('tLogoTk').checked=!!t.logo_ticket;$('tQrTk').checked=!!t.qr_ticket;qrTkMsg();drawLogo();drawRedes();drawColores(t.color);drawPago();
+  $('tLogoTk').checked=!!t.logo_ticket;$('tQrTk').checked=!!t.qr_ticket;qrTkMsg();logoTkPrep();drawLogo();drawRedes();drawColores(t.color);drawPago();
   $('tTicket').value=String(t.ticket_mm||58);$('tImp').value=t.imp_modo==='rawbt'?'rawbt':'navegador';$('tAvance').value=String(avanceTk());$('tLetra').value=letraTk();$('tEnc').value=t.ticket_encabezado||'';$('tPie').value=t.ticket_pie||'';
   const url=ligaNeg(t.slug);$('link').href=url;$('link').textContent=url;
 }
@@ -1223,7 +1223,7 @@ async function poll(){
   if(!ses||!taq)return;const tid=taq.id,sigue=()=>ses&&taq?.id===tid;   // si cierran sesión a medias, no se dibuja nada
   try{
     if(rol==='empleado'&&nPoll%2===0&&await revisarBaja())return;if(!sigue())return;
-    if(++nPoll%6===0){const [t2]=await rest('taquerias?select=*&id=eq.'+tid);if(!sigue())return;if(t2){taq=t2;if(t2.qr_ticket)qrLibLoad().catch(()=>{})}}
+    if(++nPoll%6===0){const [t2]=await rest('taquerias?select=*&id=eq.'+tid);if(!sigue())return;if(t2){taq=t2;logoTkPrep();if(t2.qr_ticket)qrLibLoad().catch(()=>{})}}
     drawAbierto();
     const ps=await rest(`pedidos?select=*&taqueria_id=eq.${tid}&estado=in.(confirmar,pago,nuevo,plancha,listo)&order=creado`);if(!sigue())return;activos=ps;
     const hoy=turnoHoy();
@@ -1590,9 +1590,9 @@ $('edSi').addEventListener('click',async()=>{
 
 /* ---------- Impresión ---------- */
 function imprimir(p,kind){
-  if(esEstacion()){rawbt(kind==='comanda'?escComanda(p):escTicket(p));return}   // este equipo tiene la impresora
+  if(esEstacion()){directo(p,kind);return}   // este equipo tiene la impresora
   if(taq.imp_modo==='rawbt'&&impRemotoOk){pedirImpresion(p,kind);return}         // lo imprime la tablet
-  if(usarRawbt()){rawbt(kind==='comanda'?escComanda(p):escTicket(p));return}
+  if(usarRawbt()){directo(p,kind);return}
   imprimirNavegador(p,kind);
 }
 function imprimirNavegador(p,kind){
@@ -2157,8 +2157,8 @@ async function pedirImpresion(p,kind){
     toast(`🖨 ${kind==='ticket'?'Ticket':'Comanda'} mandado a la impresora`);
     setTimeout(async()=>{try{const [x]=await rest('impresiones?select=hecho&id=eq.'+r.id);
       if(x&&!x.hecho){await rest('impresiones?id=eq.'+r.id,{method:'DELETE'}).catch(()=>{});
-        toast('La tablet de la impresora no respondió. Revisa que tenga el panel abierto y la casilla de imprimir prendida.','Imprimir aquí',()=>usarRawbt()?rawbt(kind==='comanda'?escComanda(p):escTicket(p)):imprimirNavegador(p,kind))}}catch(e){}},15000);
-  }catch(e){impRemotoOk=false;usarRawbt()?rawbt(kind==='comanda'?escComanda(p):escTicket(p)):imprimirNavegador(p,kind)}
+        toast('La tablet de la impresora no respondió. Revisa que tenga el panel abierto y la casilla de imprimir prendida.','Imprimir aquí',()=>usarRawbt()?directo(p,kind):imprimirNavegador(p,kind))}}catch(e){}},15000);
+  }catch(e){impRemotoOk=false;usarRawbt()?directo(p,kind):imprimirNavegador(p,kind)}
 }
 let impOcupado=false;
 async function estacionImprime(lista){
@@ -2207,6 +2207,7 @@ async function estacionImprime0(lista){
   const vivos=new Set(lista.map(p=>String(p.id)));Object.keys(m.p).forEach(k=>{if(!vivos.has(k))delete m.p[k]});
   try{localStorage.setItem('impHechas',JSON.stringify(m))}catch(e){}
   if(!trabajos.length&&!cola.length)return;
+  if(cola.some(c=>c.tipo==='ticket')){await conLogo(()=>{});if(!taq)return}
   const partes=[...trabajos.map(escComanda),...cola.map(c=>c.tipo==='ticket'?escTicket(c.p):escComanda(c.p))],tot=partes.reduce((t,x)=>t+x.length,0),bytes=new Uint8Array(tot);let o=0;partes.forEach(x=>{bytes.set(x,o);o+=x.length});
   impUlt=bytes;try{rawbt(bytes)}catch(e){}
   if(!impAvisoOn())return;
@@ -2303,6 +2304,10 @@ function Esc(mm){
       b.push(0x1d,0x76,0x30,0,wb&255,wb>>8,sz&255,sz>>8);
       for(let y=0;y<sz;y++){const r=Math.floor(y/m)-1;for(let xb=0;xb<wb;xb++){let v=0;for(let k=0;k<8;k++){const x=xb*8+k-off,c=Math.floor(x/m)-1;if(x>=0&&x<sz&&r>=0&&r<n&&c>=0&&c<n&&q.isDark(r,c))v|=128>>k}b.push(v)}}
       b.push(0x0a);return o},
+    // Logo como imagen (GS v 0), centrado con margen a la izquierda, igual en cualquier térmica
+    logo(im){const mar=((cols>=48?576:384)/8-im.wb)>>1,wb=mar+im.wb;b.push(0x1b,0x61,0,0x1d,0x76,0x30,0,wb&255,wb>>8,im.h&255,im.h>>8);
+      for(let y=0;y<im.h;y++){for(let k=0;k<mar;k++)b.push(0);for(let k=0;k<im.wb;k++)b.push(im.bits[y*im.wb+k])}
+      b.push(0x0a);return o},
     // QR nativo de la impresora (GS ( k, modelo 2)
     qr(txt,mod){const d=[...new TextEncoder().encode(txt)],L=d.length+3;
       b.push(0x1d,0x28,0x6b,4,0,0x31,0x41,0x32,0, 0x1d,0x28,0x6b,3,0,0x31,0x43,mod||6, 0x1d,0x28,0x6b,3,0,0x31,0x45,0x31,
@@ -2311,6 +2316,38 @@ function Esc(mm){
     bytes:()=>Uint8Array.from(b)};
   return o.ini();
 }
+// ---- Logo del ticket directo: se convierte una vez a blanco y negro y se guarda en memoria mientras no cambie ----
+const LOGO_W=256,LOGO_H=240;   // unos 3.2 cm de ancho y 3 de alto como máximo
+let logoTkM={u:null,img:null,p:null};
+const logoTkUrl=()=>taq&&taq.logo_ticket&&taq.logo||null;
+function logoTkPrep(){
+  const u=logoTkUrl();if(!u)return null;
+  if(logoTkM.u===u&&(logoTkM.img||logoTkM.p))return logoTkM.p;
+  const m=logoTkM={u,img:null,p:null};
+  m.p=new Promise((ok,no)=>{const i=new Image();i.crossOrigin='anonymous';i.onload=()=>ok(i);i.onerror=no;i.src=u})
+    .then(i=>{m.img=logoRaster(i)}).catch(()=>{}).finally(()=>{m.p=null});
+  return m.p;
+}
+// Corre fn con el logo listo; si no carga en 3 segundos (o falla), sigue sin él
+function conLogo(fn){const p=logoTkPrep();return p?Promise.race([p,new Promise(r=>setTimeout(r,3000))]).then(fn):fn()}
+function logoRaster(im){
+  const f=Math.min(LOGO_W/im.naturalWidth,LOGO_H/im.naturalHeight),w=Math.max(1,Math.round(im.naturalWidth*f)),h=Math.max(1,Math.round(im.naturalHeight*f));
+  const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(im,0,0,w,h);
+  const d=x.getImageData(0,0,w,h).data,N=w*h,g=new Uint8Array(N),his=new Array(256).fill(0);
+  for(let i=0;i<N;i++){const a=d[i*4+3]/255;g[i]=Math.round((.299*d[i*4]+.587*d[i*4+1]+.114*d[i*4+2])*a+255*(1-a));his[g[i]]++}   // lo transparente queda blanco
+  let tot=0;his.forEach((n,v)=>tot+=n*v);let nB=0,sB=0,mej=0,um=128;   // umbral automático (Otsu): el que mejor separa dibujo y fondo
+  for(let v=0;v<256;v++){nB+=his[v];if(!nB)continue;const nF=N-nB;if(!nF)break;sB+=v*his[v];const q=nB*nF*(sB/nB-(tot-sB)/nF)**2;if(q>mej){mej=q;um=v}}
+  um=Math.min(225,Math.max(60,um));
+  let neg=g.map(v=>v<=um?1:0),n=0,borde=0,osc=0;neg.forEach(v=>n+=v);
+  if(!n){neg=g.map((v,i)=>d[i*4+3]>127?1:0);if(neg.every(v=>v)||!neg.some(v=>v))return null}   // logo blanco sobre transparente: se pinta su silueta
+  for(let y=0;y<h;y++)for(let q=0;q<w;q++)if(!y||!q||y===h-1||q===w-1){borde++;osc+=neg[y*w+q]}
+  if(osc/borde>.6)neg=neg.map(v=>1-v);   // fondo oscuro: se invierte, para no imprimir un cuadro negro
+  const wb=LOGO_W/8,off=Math.floor((LOGO_W-w)/2),bits=new Uint8Array(wb*h);
+  for(let y=0;y<h;y++)for(let q=0;q<w;q++)if(neg[y*w+q]){const X=q+off;bits[y*wb+(X>>3)]|=128>>(X&7)}
+  return {wb,h,bits};
+}
+// Manda una comanda o un ticket a la impresora de este equipo
+const directo=(p,kind)=>kind==='comanda'?rawbt(escComanda(p)):conLogo(()=>{if(taq)rawbt(escTicket(p))});
 function rawbt(bytes){
   if(impConn()==='ble'){bleCola=bleCola.then(()=>bleEscribir(bytes)).catch(e=>toast('No se pudo imprimir por Bluetooth: '+e.message,'Conectar',bleConectar));return}
   rawbtIntent(bytes);
@@ -2344,6 +2381,7 @@ function pagoRep(p){
 function escTicket(p){
   const e=Esc(+taq.ticket_mm||58),sub=(+p.total)-(+p.envio||0),pg=(p.pagos||[]).filter(x=>x.monto>0);
   const enc=(taq.ticket_encabezado||taq.nombre||'').split('\n').map(x=>x.trim()).filter(Boolean);
+  if(logoTkUrl()&&logoTkM.u===taq.logo&&logoTkM.img)e.logo(logoTkM.img);
   e.al(1);enc.forEach((x,i)=>{if(!i)e.neg(1).tam(0x01).ln(x).tam(0).neg(0);else e.ln(x)});
   e.ln(fechaTk(p));if(p.numero)e.ln('Pedido #'+p.numero);if(p.origen==='mesa')e.ln(nombreMesa(p.mesa));e.al(0).sep();
   (p.platos||[]).forEach(pl=>(pl.items||[]).forEach(x=>e.fila(x.n+' '+x.nombre,money(x.n*x.precio))));e.sep();
@@ -2664,7 +2702,7 @@ async function fotoProducto(card,k,quitar){
 /* ---------- Logo ---------- */
 function drawLogo(){$('logoPrev').innerHTML=taq.logo?`<img class="thumb" src="${esc(taq.logo)}" alt="Tu logo">`:'<span class="thumb">Sin logo</span>';$('bLogo').textContent=taq.logo?'Cambiar logo':'Subir logo';$('bLogoX').hidden=!taq.logo}
 const logoMsg=(t,err)=>{$('sLogo').className='saved'+(err?' err':'');$('sLogo').textContent=t};
-const guardarLogo=async url=>{const viejo=taq.logo;[taq]=await rest('taquerias?id=eq.'+taq.id,{method:'PATCH',headers:REP,body:JSON.stringify({logo:url})});drawLogo();return viejo};
+const guardarLogo=async url=>{const viejo=taq.logo;[taq]=await rest('taquerias?id=eq.'+taq.id,{method:'PATCH',headers:REP,body:JSON.stringify({logo:url})});logoTkPrep();drawLogo();return viejo};
 $('bLogo').addEventListener('click',()=>{if(!('logo' in taq)){logoMsg('Falta correr el SQL de fotos y categorías en Supabase.',true);return}pedirFoto({pre:'logo',max:500,guardar:guardarLogo,msg:logoMsg})});
 $('bLogoX').addEventListener('click',async()=>{try{borrarFoto(await guardarLogo(null));logoMsg('Logo quitado')}catch(err){logoMsg(err.message,true)}});
 
