@@ -1,3 +1,3 @@
-# prueba temporal
-/prueba-ligas /demo/ 301
-/prueba-ligas/* /demo/:splat 301
+# El negocio demo se cambió de /el-guero a /demo. Los QR y ligas viejas dependen de esto: no borrar.
+/el-guero /demo/ 301
+/el-guero/* /demo/:splat 301
