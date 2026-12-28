@@ -88,7 +88,7 @@ footer{border-top:1px solid var(--line);padding:24px 0 40px;color:var(--mut);fon
 <div class="w">
   <nav class="top" aria-label="Principal">
     <a class="logo" href="/">tu<span>comida</span></a>
-    <a class="btn wa sm js-wa" href="#">Escríbenos</a>
+    <a class="btn wa sm js-wa" href="mailto:contacto@tucomida.com.mx">Escríbenos</a>
   </nav>
 
   <header class="hero">
@@ -96,7 +96,7 @@ footer{border-top:1px solid var(--line);padding:24px 0 40px;color:var(--mut);fon
       <h1>Tu negocio de comida recibiendo pedidos <em>por WhatsApp</em>, sin comisiones.</h1>
       <p class="l">Tus clientes arman su pedido desde un menú con fotos. A ti te llega a la tablet, sale la comanda impresa y en la noche tienes tu corte listo.</p>
       <div class="cta">
-        <a class="btn wa js-wa" href="#">Quiero probarlo gratis</a>
+        <a class="btn wa js-wa" href="mailto:contacto@tucomida.com.mx">Quiero probarlo gratis</a>
         <a class="btn sec" href="/demo/?ver=menu">Ver un menú de ejemplo</a>
       </div>
       <p class="nota">Primer mes gratis · Sin plazos forzosos · Te dejamos tu cuenta lista</p>
@@ -168,7 +168,7 @@ footer{border-top:1px solid var(--line);padding:24px 0 40px;color:var(--mut);fon
           <li>Instalación y capacitación en tu local</li>
           <li>Si ya tienes tablet o impresora, las usamos</li>
         </ul>
-        <p style="margin:22px 0 0"><a class="btn sec sm js-wa" href="#" data-msg="Hola, quiero saber el precio del kit de equipo para mi negocio.">Pregunta por el kit</a></p>
+        <p style="margin:22px 0 0"><a class="btn sec sm js-wa" href="mailto:contacto@tucomida.com.mx" data-msg="Hola, quiero saber el precio del kit de equipo para mi negocio.">Pregunta por el kit</a></p>
       </div>
     </div>
   </div>
@@ -189,20 +189,29 @@ footer{border-top:1px solid var(--line);padding:24px 0 40px;color:var(--mut);fon
   <div class="fin">
     <h2>Pruébalo un mes gratis</h2>
     <p>Te dejamos tu cuenta lista y te ayudamos por WhatsApp a subir tu menú.</p>
-    <a class="btn wa js-wa" href="#">Escríbenos por WhatsApp</a>
+    <a class="btn wa js-wa" href="mailto:contacto@tucomida.com.mx">Escríbenos por WhatsApp</a>
   </div>
   <footer><span>© tucomida.com.mx</span><a href="/panel.html">Entrar al panel</a></footer>
 </div>
 
 <script>
-// ===== Tu número de WhatsApp para que te contacten (52 + 10 dígitos) =====
-const MI_WHATSAPP='523122017425';
+// El WhatsApp de contacto se cambia en el admin ("WhatsApp de contacto"), no aquí. Si no se puede leer, los botones abren el correo.
+const AJUSTES='https://uubxakmpmiekwwfzmvga.supabase.co/rest/v1/ajustes?select=whatsapp';
+const LLAVE='sb_publishable_NNha64bwrEUW943iRsXlSg_gFYRNA6f';   // llave pública (publishable), la misma de las otras páginas
 const MSG='Hola, quiero información de tucomida para mi negocio.';
-document.querySelectorAll('.js-wa').forEach(a=>{
-  const n=MI_WHATSAPP.replace(/\D/g,'');
-  a.href=(n.length===12?'https://wa.me/'+n:'https://wa.me/')+'?text='+encodeURIComponent(a.dataset.msg||MSG);
-  a.target='_blank';a.rel='noopener';
+const botones=document.querySelectorAll('.js-wa');
+let buscando=true;
+const numero=Promise.race([
+  fetch(AJUSTES,{headers:{apikey:LLAVE}}).then(r=>r.ok?r.json():[]).then(x=>/^52\d{10}$/.test(x[0]?.whatsapp)?x[0].whatsapp:''),
+  new Promise(r=>setTimeout(()=>r(''),5000))
+]).catch(()=>'').then(n=>{
+  buscando=false;
+  botones.forEach(a=>{const t=encodeURIComponent(a.dataset.msg||MSG);
+    if(n){a.href='https://wa.me/'+n+'?text='+t;a.target='_blank';a.rel='noopener'}
+    else a.href='mailto:contacto@tucomida.com.mx?subject='+encodeURIComponent('Información de tucomida')+'&body='+t});
 });
+// Si le dan antes de que llegue el número, espera a tenerlo
+botones.forEach(a=>a.addEventListener('click',async e=>{if(!buscando)return;e.preventDefault();await numero;location.href=a.href}));
 </script>
 </body>
 </html>

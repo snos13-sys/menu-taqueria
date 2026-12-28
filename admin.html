@@ -189,6 +189,7 @@ dialog::backdrop{background:rgba(20,10,20,.55)}
     <div class="res" id="res"></div>
     <div class="bar">
       <input id="buscar" type="search" placeholder="Buscar por nombre, dirección o correo" aria-label="Buscar negocio">
+      <button class="btn gh" type="button" id="bWa">WhatsApp de contacto</button>
       <button class="btn" type="button" id="bNuevo">+ Nuevo negocio</button>
     </div>
     <div id="avisos"></div>
@@ -213,6 +214,20 @@ dialog::backdrop{background:rgba(20,10,20,.55)}
       <button class="btn gh" type="button" id="nCerrar">Cerrar</button>
       <button class="btn gh" type="button" id="nCopiar" hidden>Copiar datos para el dueño</button>
       <button class="btn" id="nCrear">Crear negocio</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dWa" aria-labelledby="hWa">
+  <form id="fWa">
+    <h2 id="hWa">WhatsApp de contacto</h2>
+    <p class="msg">Es el número que abren "Escríbenos" y "Quiero probarlo gratis" en la página principal, y el aviso de pago en el panel de los negocios.</p>
+    <label for="waNum">Número (10 dígitos)</label><input id="waNum" type="tel" inputmode="numeric" autocomplete="off" required placeholder="33 1234 5678">
+    <p class="msg" id="mWa" role="status"></p>
+    <div class="dlgb">
+      <button class="btn gh" type="button" id="waCerrar">Cerrar</button>
+      <a class="btn gh" id="waProbar" target="_blank" rel="noopener" hidden>Probar</a>
+      <button class="btn" id="waGuardar">Guardar</button>
     </div>
   </form>
 </dialog>
@@ -320,7 +335,7 @@ function ver(id){['fLogin','fAlta','fCode','app'].forEach(x=>$(x).hidden=x!==id)
 function olvidar(){
   negs=[];borrables=null;web=null;elim=null;datosDueno='';for(const k in msgWeb)delete msgWeb[k];
   ['lista','avisos','res','matPrev'].forEach(x=>$(x).innerHTML='');$('nListo').textContent='';$('buscar').value='';filtro='todos';
-  ['fNuevo','fElim'].forEach(x=>$(x).reset());document.querySelectorAll('dialog[open]').forEach(d=>d.close());
+  ['fNuevo','fElim','fWa'].forEach(x=>$(x).reset());document.querySelectorAll('dialog[open]').forEach(d=>d.close());
 }
 function salir(m){ses=null;keep();olvidar();$('quien').textContent='';ver('fLogin');$('mLogin').className='msg'+(m?' err':'');$('mLogin').textContent=m||''}
 $('salir').addEventListener('click',async()=>{try{await api('/auth/v1/logout',{method:'POST'},false)}catch(e){}salir('')});
@@ -630,6 +645,24 @@ $('fElim').addEventListener('submit',async e=>{
   if(falta.length){m.className='msg err';m.textContent=`El negocio ya se eliminó, pero quedó pendiente borrar ${falta.map(p=>(p.que==='fotos'?'sus fotos':'su carpeta en GitHub')+' ('+p.error+')').join(' y ')}. Puedes reintentar desde el aviso arriba de la lista; si no sale, recarga el portal.`}
   else{m.className='msg ok';m.textContent='Listo ✓ Negocio eliminado. Su liga deja de abrir en 1 o 2 minutos.'}
   $('eCerrar').textContent='Cerrar';$('eCerrar').disabled=false;
+});
+
+/* ---------- WhatsApp de contacto (tabla ajustes; lo leen la página principal y el panel) ---------- */
+function verWa(n){$('waNum').value=n.replace(/^52(\d{2})(\d{4})(\d{4})$/,'$1 $2 $3');$('waProbar').href='https://wa.me/'+n;$('waProbar').hidden=false}
+$('bWa').addEventListener('click',async()=>{
+  const m=$('mWa');$('fWa').reset();$('waProbar').hidden=true;$('waGuardar').disabled=true;m.className='msg';m.textContent='Cargando…';$('dWa').showModal();
+  try{const [a]=await api('/rest/v1/ajustes?select=whatsapp');if(a)verWa(a.whatsapp);m.textContent='';$('waGuardar').disabled=false}
+  catch(err){m.className='msg err';m.textContent=/ajustes/.test(err.message)?'Falta correr el SQL 41 en Supabase.':err.message}
+});
+$('waNum').addEventListener('input',()=>{$('waProbar').hidden=true;$('mWa').textContent=''});   // "Probar" siempre abre el número guardado
+$('waCerrar').addEventListener('click',()=>$('dWa').close());
+$('fWa').addEventListener('submit',async e=>{
+  e.preventDefault();const m=$('mWa'),d=$('waNum').value.replace(/\D/g,'');m.className='msg';
+  if(!/^(52)?[1-9]\d{9}$/.test(d)){m.className='msg err';m.textContent='Escribe el número a 10 dígitos.';return}
+  m.textContent='Guardando…';$('waGuardar').disabled=true;
+  try{verWa(await rpc('admin_guardar_whatsapp',{p_numero:d}));m.className='msg ok';m.textContent='Guardado ✓ Ya lo usa la página. Dale "Probar" para confirmar que abre el chat correcto.'}
+  catch(err){m.className='msg err';m.textContent=err.message}
+  $('waGuardar').disabled=false;
 });
 
 /* ---------- Nuevo negocio ---------- */

@@ -1002,7 +1002,7 @@ async function start(){
   }catch(err){if(err.message!=='401'){$('login').hidden=false;$('mLogin').textContent=err.message}}
 }
 // Aviso de la cuenta (prueba, pago vencido, suspendida). Si el SQL del portal no se ha corrido, no hace nada.
-const SOPORTE='523122017425';
+const CORREO='contacto@tucomida.com.mx';   // respaldo: el WhatsApp se lee de la tabla ajustes (se cambia en el admin)
 // En celular el cuadro de pendientes sale encogido; se abre con un toque y se acuerda
 let esperaAbierta=false;try{esperaAbierta=localStorage.getItem('esperaAbierta')==='1'}catch(e){}
 $('espera').addEventListener('click',e=>{if(!e.target.closest('.espT'))return;esperaAbierta=!esperaAbierta;try{localStorage.setItem('esperaAbierta',esperaAbierta?'1':'0')}catch(err){}
@@ -1014,7 +1014,8 @@ async function avisoCuenta(){
     const hoy=new Date();hoy.setHours(0,0,0,0);
     const dias=c.vence?Math.round((new Date(c.vence+'T00:00:00')-hoy)/86400000):null;
     const fecha=c.vence?new Date(c.vence+'T00:00:00').toLocaleDateString('es-MX',{day:'numeric',month:'long'}):'';
-    const wa=`<a href="https://wa.me/${SOPORTE}" target="_blank" rel="noopener">escríbenos por WhatsApp</a>`;
+    const [aj]=await rest('ajustes?select=whatsapp').catch(()=>[]);if(!ses)return;
+    const wa=/^52\d{10}$/.test(aj?.whatsapp)?`<a href="https://wa.me/${aj.whatsapp}" target="_blank" rel="noopener">escríbenos por WhatsApp</a>`:`<a href="mailto:${CORREO}">escríbenos a ${CORREO}</a>`;
     let txt='',cls='info';
     if(c.estado==='suspendida'){txt=`Tu cuenta está suspendida: tu menú no está recibiendo pedidos. Para reactivarla, ${wa}.`;cls='mal'}
     else if(c.estado==='prueba'&&dias!=null)cls=dias>0?'info':'mal',txt=dias>0?`Prueba gratis: te ${dias===1?'queda 1 día':'quedan '+dias+' días'} (hasta el ${fecha}).`:`Tu prueba gratis terminó el ${fecha}. Para seguir usando tucomida, ${wa}.`;
