@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Panel de la taquería</title>
+<title>Panel de tu negocio</title>
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#e5197a">
 <meta name="mobile-web-app-capable" content="yes">
@@ -524,7 +524,7 @@ body.rol-emp [data-t=hist],body.rol-emp [data-t=menu],body.rol-emp [data-t=cuent
 try{const c=localStorage.getItem('panelColor');if(localStorage.getItem('panelSes')&&/^#[0-9a-f]{6}$/i.test(c||'')){document.documentElement.style.setProperty('--pink',c);document.querySelector('meta[name=theme-color]')?.setAttribute('content',c)}}catch(e){}
 </script>
 <header class="top pad"><div class="wrap">
-  <h1 id="titulo">Panel de la taquería</h1>
+  <h1 id="titulo">Panel de tu negocio</h1>
   <div style="display:flex;gap:8px;align-items:center"><button type="button" class="abre" id="bAbierto" hidden></button><button type="button" class="out" id="bHoyNo" hidden></button><button type="button" class="out" id="salir" hidden>Cerrar sesión</button></div>
   <nav id="tabs" hidden style="width:100%">
     <img id="navLogo" class="navLogo" alt="" hidden>
@@ -713,7 +713,7 @@ try{const c=localStorage.getItem('panelColor');if(localStorage.getItem('panelSes
      <div class="cpane" data-p="negocio">
       <h3>Tu negocio</h3>
       <div class="grid2">
-        <div><label for="tNom">Nombre de la taquería</label><input id="tNom"></div>
+        <div><label for="tNom">Nombre del negocio</label><input id="tNom"></div>
         <div><label for="tWa">WhatsApp para pedidos (52 + 10 dígitos)</label><input id="tWa" inputmode="numeric"></div>
       </div>
       <p class="msg">Link de tu menú para compartir: <a id="link" href="#" target="_blank" rel="noopener"></a></p>
@@ -726,7 +726,7 @@ try{const c=localStorage.getItem('panelColor');if(localStorage.getItem('panelSes
       <p class="msg" id="tColorMsg">Se usa en el encabezado, los botones y los precios de tu menú. Dale "Guardar cambios" para aplicarlo.</p>
 
       <h3>Redes sociales</h3>
-      <p class="msg" style="margin-top:0">Pega el link de tu página o tu usuario (ej. @eltacoguero). Las que dejes vacías no salen.</p>
+      <p class="msg" style="margin-top:0">Pega el link de tu página o tu usuario (ej. @tunegocio). Las que dejes vacías no salen.</p>
       <div class="grid2" id="tRedes"></div>
       <div class="qrbox" style="margin-top:12px">
         <div class="qr" id="qrRedes" aria-label="Código QR de tus redes"></div>
@@ -807,10 +807,10 @@ try{const c=localStorage.getItem('panelColor');if(localStorage.getItem('panelSes
 
       <h3>Ticket</h3>
       <div class="grid2">
-        <div><label for="tEnc">Encabezado del ticket</label><textarea id="tEnc" rows="3" placeholder="Taquería El Güero&#10;Av. Juárez 123, Colima&#10;Tel. 312 123 4567" style="width:100%;font:16px Inter,sans-serif;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)"></textarea></div>
+        <div><label for="tEnc">Encabezado del ticket</label><textarea id="tEnc" rows="3" placeholder="Mi Negocio&#10;Av. Juárez 123, Colima&#10;Tel. 312 123 4567" style="width:100%;font:16px Inter,sans-serif;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)"></textarea></div>
         <div><label for="tPie">Mensaje al final del ticket</label><textarea id="tPie" rows="3" placeholder="¡Gracias por tu compra!&#10;Síguenos en Facebook" style="width:100%;font:16px Inter,sans-serif;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)"></textarea></div>
       </div>
-      <p class="msg">Cada renglón sale centrado; el primero del encabezado va en negritas. Si los dejas vacíos, sale el nombre de la taquería arriba y "¡Gracias!" abajo.</p>
+      <p class="msg">Cada renglón sale centrado; el primero del encabezado va en negritas. Si los dejas vacíos, sale el nombre del negocio arriba y "¡Gracias!" abajo.</p>
       <label class="chk"><input type="checkbox" id="tLogoTk">Imprimir el logo arriba del ticket</label>
       <label class="chk"><input type="checkbox" id="tQrTk">Imprimir al final del ticket el QR de tus redes</label>
       <p class="msg" id="tQrTkMsg">Lleva a tu página de redes (la de Negocio → Redes). Sale con "Síguenos" arriba.</p>
@@ -963,7 +963,7 @@ $('fLogin').addEventListener('submit',async e=>{
 });
 $('salir').addEventListener('click',()=>logout(''));
 $('salirM').addEventListener('click',async()=>{if(await confirmar('¿Cerrar sesión?','Para volver a entrar vas a necesitar tus datos de acceso.','Sí, cerrar sesión'))logout('')});
-function logout(m){ses=null;keep();if(typeof colorPanel==='function')colorPanel(null);$('cuentaBar').hidden=true;clearInterval(timer);['tabs','salir','bAbierto','bHoyNo','estado','t-curso','t-orden','t-hist','t-menu','t-cuenta'].forEach(id=>$(id).hidden=true);$('login').hidden=false;$('titulo').textContent='Panel de la taquería';$('mLogin').className='msg err';$('mLogin').textContent=m}
+function logout(m){ses=null;keep();if(typeof colorPanel==='function')colorPanel(null);$('cuentaBar').hidden=true;clearInterval(timer);['tabs','salir','bAbierto','bHoyNo','estado','t-curso','t-orden','t-hist','t-menu','t-cuenta'].forEach(id=>$(id).hidden=true);$('login').hidden=false;$('titulo').textContent='Panel de tu negocio';$('mLogin').className='msg err';$('mLogin').textContent=m}
 
 const MSG_BAJA='Tu acceso fue dado de baja. Habla con el encargado del negocio.';
 let revisandoBaja=false;
@@ -1867,12 +1867,12 @@ $('empList').addEventListener('click',async e=>{const pw=e.target.closest('butto
   const ra=e.target.closest('button[data-react]');
   if(ra){try{await rest('miembros?id=eq.'+ra.closest('[data-id]').dataset.id,{method:'PATCH',body:JSON.stringify({activo:true})});loadEmp();toast('Empleado reactivado')}catch(err){$('mEmp').className='msg err';$('mEmp').textContent=err.message}return}
   const b=e.target.closest('button[data-quitar]');if(!b)return;const row=b.closest('[data-id]');
-  if(!await confirmar('¿Dar de baja a este empleado?','Ya no podrá entrar al panel de tu taquería. Queda en "Dados de baja" por si quieres reactivarlo después.','Sí, dar de baja',true))return;
+  if(!await confirmar('¿Dar de baja a este empleado?','Ya no podrá entrar al panel de tu negocio. Queda en "Dados de baja" por si quieres reactivarlo después.','Sí, dar de baja',true))return;
   try{await rest('miembros?id=eq.'+row.dataset.id,{method:'PATCH',body:JSON.stringify({activo:false})});loadEmp()}catch(err){$('mEmp').className='msg err';$('mEmp').textContent=err.message}});
 $('fEmp').addEventListener('submit',async e=>{
   e.preventDefault();const m=$('mEmp'),email=$('eMail').value.trim().toLowerCase(),nombre=$('eNom').value.trim();
   const ya=empRows.find(x=>(x.email||'').toLowerCase()===email);
-  if(ya){m.className='msg err';m.textContent=ya.activo===false?'Ese correo es de '+(ya.nombre||'un empleado')+', que está dado de baja. Reactívalo abajo en "Dados de baja".':'Ese correo ya es de '+(ya.nombre||'un empleado')+' de tu taquería.';return}
+  if(ya){m.className='msg err';m.textContent=ya.activo===false?'Ese correo es de '+(ya.nombre||'un empleado')+', que está dado de baja. Reactívalo abajo en "Dados de baja".':'Ese correo ya es de '+(ya.nombre||'un empleado')+' de tu negocio.';return}
   m.className='msg';m.textContent='Creando…';$('bEmp').disabled=true;
   try{
     const r=await fetch(SB_URL+'/auth/v1/signup',{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({email,password:$('ePass').value,data:{nombre}})});
@@ -2530,7 +2530,7 @@ $('bLogo').addEventListener('click',()=>{if(!('logo' in taq)){logoMsg('Falta cor
 $('bLogoX').addEventListener('click',async()=>{try{borrarFoto(await guardarLogo(null));logoMsg('Logo quitado')}catch(err){logoMsg(err.message,true)}});
 
 /* ---------- Redes sociales ---------- */
-const REDES_L=[['facebook','Facebook','facebook.com/tutaqueria'],['instagram','Instagram','@tutaqueria'],['tiktok','TikTok','@tutaqueria'],['x','X (Twitter)','@tutaqueria'],['google','Reseñas de Google','Link para dejar reseña']];
+const REDES_L=[['facebook','Facebook','facebook.com/tunegocio'],['instagram','Instagram','@tunegocio'],['tiktok','TikTok','@tunegocio'],['x','X (Twitter)','@tunegocio'],['google','Reseñas de Google','Link para dejar reseña']];
 function drawRedes(){
   const r=taq.redes||{};
   $('tRedes').innerHTML=REDES_L.map(([k,n,ph])=>`<div><label for="rd_${k}">${n}</label><input id="rd_${k}" data-red="${k}" value="${esc(r[k]||'')}" placeholder="${esc(ph)}" autocomplete="off" autocapitalize="off" spellcheck="false"></div>`).join('')+

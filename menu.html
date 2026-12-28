@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Pedidos taquería demo</title>
+<title>Menú</title>
 <meta name="claude:search" content="Demo de menú digital para una taquería: el cliente arma sus tacos por platos (cada plato con su nombre y si va con todo o sin verdura), los agrega al pedido, pone su nombre, si es para recoger o a domicilio y cómo paga, y el pedido se arma como mensaje de WhatsApp listo para enviar. Parecido a un carrito de compras móvil o un menú QR de restaurante, con encabezado rosa mexicano y amarillo.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -183,7 +183,7 @@ try{const q=new URLSearchParams(location.search),sg=location.pathname.split('/')
 </script>
 <header class="pad"><div class="wrap">
   <div>
-    <h1>Taquería El Güero</h1>
+    <h1>Menú</h1>
     <p>Arma tu pedido aquí y mándalo directo por WhatsApp. Sin apps, sin registros.</p>
     <span class="demo">Negocio y precios de ejemplo</span>
   </div>
@@ -797,7 +797,7 @@ $('revSi').addEventListener('click',async()=>{
   enviando=false;$('revSi').textContent='Enviar pedido a cocina';$('revSi').disabled=false;
 });
 let okTxtWa='';
-$('okMsg').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(okTxtWa);$('okMsg').textContent='Mensaje copiado ✓ Pégalo en el WhatsApp de la taquería'}catch(e){$('okMsg').textContent='No se pudo copiar; intenta de nuevo'}$('okCerrar').hidden=false});
+$('okMsg').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(okTxtWa);$('okMsg').textContent='Mensaje copiado ✓ Pégalo en el WhatsApp del negocio'}catch(e){$('okMsg').textContent='No se pudo copiar; intenta de nuevo'}$('okCerrar').hidden=false});
 $('okCerrar').addEventListener('click',()=>$('okDlg').close());
 $('okDlg').addEventListener('cancel',e=>e.preventDefault()); // no se cierra con "Atrás"/Esc: primero hay que mandarlo
 $('okWa').addEventListener('click',()=>setTimeout(()=>{$('okCerrar').hidden=false},1500));

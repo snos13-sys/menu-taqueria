@@ -1,7 +1,7 @@
 {
   "name": "tucomida · Panel",
   "short_name": "tucomida",
-  "description": "Panel de tu taquería: pedidos, cocina, cobros y corte.",
+  "description": "Panel de tu negocio: pedidos, cocina, cobros y corte.",
   "start_url": "/panel.html",
   "scope": "/",
   "display": "standalone",
