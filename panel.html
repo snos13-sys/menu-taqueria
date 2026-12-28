@@ -1610,12 +1610,13 @@ function imprimirNavegador(p,kind){
       ${p.nota?`<div><b>NOTA:</b> ${esc(p.nota)}</div>`:''}`;
   }else{
     const subtotal=(+p.total)-(+p.envio||0),pg=(p.pagos||[]).filter(x=>x.monto>0),cam=pg.filter(x=>x.recibio).map(x=>`<div class="r"><span>Recibido</span><span>${money(x.recibio)}</span></div><div class="r"><span>Cambio</span><span>${money(x.recibio-x.monto)}</span></div>`).join('');
+    const mv=movsTk(p,mm>=80?33:27);
     h=`${cab}<div class="c">${p.numero?'Pedido #'+p.numero:''}</div>${p.origen==='mesa'?`<div class="c">${esc(nombreMesa(p.mesa))}</div>`:''}${linea}
       ${(p.platos||[]).flatMap(pl=>(pl.items||[]).map(x=>`<div class="r"><span>${x.n} ${esc(x.nombre)}</span><span>${money(x.n*x.precio)}</span></div>`)).join('')}${linea}
       ${+p.envio>0?`<div class="r"><span>Subtotal</span><span>${money(subtotal)}</span></div><div class="r"><span>Envío</span><span>${money(p.envio)}</span></div>`:''}
       <div class="r g"><span>TOTAL</span><span>${money(p.total)}</span></div>
       ${p.tipo==='domicilio'&&!(+p.envio>0)?'<div>+ envío (lo cobra el repartidor)</div>':''}
-      ${pg.length?`<div class="r"><span>Pagó (${esc([...new Set(pg.map(x=>x.pago))].join(', '))})</span><span>${money(pg.reduce((t,x)=>t+ +x.monto,0))}</span></div>${cam}`:p.origen==='mesa'?`<div>Pago: ${esc(p.pago||'pendiente')}</div>`:`<div>${esc(pagoRep(p).arriba)}</div>`}
+      ${mv?mv.map(([a,b])=>`<div class="r"><span>${esc(a)}</span><span>${b}</span></div>`).join('')+(p.estado==='cancelado'?'<div class="c"><b>PEDIDO CANCELADO</b></div>':''):pg.length?`<div class="r"><span>Pagó (${esc([...new Set(pg.map(x=>x.pago))].join(', '))})</span><span>${money(pg.reduce((t,x)=>t+ +x.monto,0))}</span></div>${cam}`:p.origen==='mesa'?`<div>Pago: ${esc(p.pago||'pendiente')}</div>`:`<div>${esc(pagoRep(p).arriba)}</div>`}
       ${p.origen!=='mesa'?`${linea}<div><b>${p.tipo==='domicilio'?'A DOMICILIO':'PARA RECOGER'}</b></div>${p.cliente?`<div>Nombre: ${esc(p.cliente)}</div>`:''}${p.telefono?`<div>Tel: ${esc(p.telefono)}</div>`:''}${p.direccion?`<div>Dirección: ${esc(p.direccion)}</div>`:''}${p.referencia?`<div>Ref: ${esc(p.referencia)}</div>`:''}${pg.length?'':`<div style="margin-top:2mm">${pagoRep(p).abajo.map(x=>`<div><b>${esc(x)}</b></div>`).join('')}</div>`}`:''}
       ${p.nota?`<div>Nota: ${esc(p.nota)}</div>`:''}${linea}${(taq.ticket_pie||'¡Gracias!').split('\n').map(x=>x.trim()).filter(Boolean).map(x=>`<div class="c">${esc(x)}</div>`).join('')}`;
   }
@@ -2380,6 +2381,16 @@ function pagoRep(p){
   else ab.push('Paga exacto');
   return {arriba:'Efectivo',abajo:ab};
 }
+// Renglones del pago cuando hubo devolución: cada movimiento en su orden y al final lo que quedó pagado.
+// Sin devoluciones regresa null y el ticket sale como siempre. Solo lee lo que ya está en el pedido, no calcula nada.
+function movsTk(p,max){
+  const l=p.pagos||[];if(!l.some(x=>+x.monto<0))return null;
+  const r=[];
+  l.forEach(x=>{const m=money(x.monto);
+    if(+x.monto<0){let t='Devolución'+(x.via?' ('+x.via+')':'');if(t.length+m.length>max)t=t.replace('Devolución','Devol.');if(t.length+m.length>max)t=t.replace('transferencia','transf.');r.push([t,m])}
+    else if(+x.monto>0){r.push(['Pagó ('+x.pago+')',m]);if(x.recibio)r.push(['Recibido',money(x.recibio)],['Cambio',money(x.recibio-x.monto)])}});
+  r.push(['Pagado',money(p.pagado)]);return r;
+}
 function escTicket(p){
   const e=Esc(+taq.ticket_mm||58),sub=(+p.total)-(+p.envio||0),pg=(p.pagos||[]).filter(x=>x.monto>0);
   const enc=(taq.ticket_encabezado||taq.nombre||'').split('\n').map(x=>x.trim()).filter(Boolean);
@@ -2390,7 +2401,9 @@ function escTicket(p){
   if(+p.envio>0)e.fila('Subtotal',money(sub)).fila('Envío',money(p.envio));
   e.neg(1).tam(0x01).fila('TOTAL',money(p.total)).tam(0).neg(0);
   if(p.tipo==='domicilio'&&!(+p.envio>0))e.ln('+ envío (lo cobra el repartidor)');
-  if(pg.length){e.fila('Pagó ('+[...new Set(pg.map(x=>x.pago))].join(', ')+')',money(pg.reduce((t,x)=>t+ +x.monto,0)));pg.filter(x=>x.recibio).forEach(x=>e.fila('Recibido',money(x.recibio)).fila('Cambio',money(x.recibio-x.monto)))}
+  const mv=movsTk(p,e.cols-1);
+  if(mv){mv.forEach(([a,b])=>e.fila(a,b));if(p.estado==='cancelado')e.al(1).neg(1).ln('PEDIDO CANCELADO').neg(0).al(0)}
+  else if(pg.length){e.fila('Pagó ('+[...new Set(pg.map(x=>x.pago))].join(', ')+')',money(pg.reduce((t,x)=>t+ +x.monto,0)));pg.filter(x=>x.recibio).forEach(x=>e.fila('Recibido',money(x.recibio)).fila('Cambio',money(x.recibio-x.monto)))}
   else if(p.origen==='mesa')e.ln('Pago: '+(p.pago||'pendiente'));
   else e.ln(pagoRep(p).arriba);
   if(p.origen!=='mesa'){e.sep().neg(1).ln(p.tipo==='domicilio'?'A DOMICILIO':'PARA RECOGER').neg(0);
