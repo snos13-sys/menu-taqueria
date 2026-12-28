@@ -333,16 +333,16 @@ try{const q=new URLSearchParams(location.search),sg=location.pathname.split('/')
 // Supabase: URL del proyecto y llave pública (publishable). Nunca pongas aquí la llave secreta.
 const SB_URL='https://uubxakmpmiekwwfzmvga.supabase.co';
 const SB_KEY='sb_publishable_NNha64bwrEUW943iRsXlSg_gFYRNA6f';
-// Qué taquería mostrar: tu-sitio/?t=el-guero (si no viene, usa el-guero)
+// Qué taquería mostrar: tu-sitio/?t=demo (si no viene, usa demo)
 const QS=new URLSearchParams(location.search);
-// El negocio sale de la carpeta (tucomida.com.mx/el-guero/) o, en ligas viejas, de ?t=el-guero
+// El negocio sale de la carpeta (tucomida.com.mx/demo/) o, en ligas viejas, de ?t=demo
 const SEG=location.pathname.split('/').filter(Boolean).filter(x=>!/\.html?$/i.test(x)&&x!=='menu');   // 'menu': Cloudflare cambia /menu.html por /menu (es palabra reservada, ningún negocio se llama así)
 // Abierto desde una carpeta o desde el 404 (window.RAIZ): sin negocio en la dirección → "No encontramos esta página", nunca El Güero.
-// Solo menu.html abierto directo, sin ?t=, cae en el-guero (demostración y ligas viejas).
-const SLUG=QS.get('t')||(location.protocol!=='file:'&&SEG.length?decodeURIComponent(SEG[SEG.length-1]):'')||(window.RAIZ?'':'el-guero');
+// Solo menu.html abierto directo, sin ?t=, cae en demo (demostración y ligas viejas).
+const SLUG=QS.get('t')||(location.protocol!=='file:'&&SEG.length?decodeURIComponent(SEG[SEG.length-1]):'')||(window.RAIZ?'':'demo');
 const RAIZ=window.RAIZ||'./';
-// Menú para mesas (QR): tu-sitio/?t=el-guero&ver=menu  → solo se ve el menú, sin carrito
-// Página de redes de la taquería: tu-sitio/?t=el-guero&ver=redes
+// Menú para mesas (QR): tu-sitio/?t=demo&ver=menu  → solo se ve el menú, sin carrito
+// Página de redes de la taquería: tu-sitio/?t=demo&ver=redes
 const REDES=QS.get('ver')==='redes';
 const PAGO=QS.get('ver')==='pago';
 const SOLO=QS.get('ver')==='menu'||REDES||PAGO;

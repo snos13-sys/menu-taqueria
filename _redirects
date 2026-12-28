@@ -1,0 +1,3 @@
+# prueba temporal
+/prueba-ligas /demo/ 301
+/prueba-ligas/* /demo/:splat 301
