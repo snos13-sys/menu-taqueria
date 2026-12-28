@@ -1802,6 +1802,7 @@ function pagosDe(rows,desde,hasta){
 // Una devolución se resta de donde entró el dinero: si el pedido se pagó todo por transferencia, se devuelve por transferencia
 function viaDev(x){if(x.via)return x.via;const pos=(x.ped&&x.ped.pagos||[]).filter(y=>+y.monto>0);return pos.length&&pos.every(y=>y.pago==='transferencia')?'transferencia':'efectivo'}
 const esTr=x=>x.pago==='transferencia'||(x.pago==='devolución'&&viaDev(x)==='transferencia');
+// Dinero: por la hora de cada pago o devolución. Pedidos y productos: por la hora en que se cerraron.
 function resumen(rows,desde,hasta){
   const pg=pagosDe(rows,desde,hasta),cobrado=pg.reduce((t,x)=>t+ +x.monto,0),tr=pg.filter(esTr).reduce((t,x)=>t+ +x.monto,0);
   const dentro=r=>{const t=new Date(r.actualizado);return t>=desde&&(!hasta||t<hasta)};
@@ -1809,17 +1810,30 @@ function resumen(rows,desde,hasta){
   // El envío se guarda aparte. Si es del repartidor, no cuenta como cobrado del negocio.
   // Se cuenta en el turno en que entró el dinero del pedido (no en el que se cerró): si se cobró ayer y se entregó hoy, hoy no resta nada.
   const primerPago=r=>{const ps=(r.pagos||[]).filter(y=>+y.monto>0).map(y=>+new Date(y.hora||r.actualizado));return new Date(ps.length?Math.min(...ps):r.actualizado)};
-  const conEnv=[...new Set(pg.filter(x=>+x.monto>0).map(x=>x.ped))].filter(r=>+r.envio>0&&r.estado!=='cancelado'&&(t=>t>=desde&&(!hasta||t<hasta))(primerPago(r)));
-  const envTr=conEnv.filter(r=>r.pago==='transferencia').reduce((t,r)=>t+(+r.envio||0),0),envEf=conEnv.reduce((t,r)=>t+(+r.envio||0),0)-envTr,envios=envTr+envEf;
+  // cómo se veía en ese periodo: si se canceló después, o si luego pagó el resto de otra forma, el envío de aquí no cambia
+  const vivo=r=>r.estado!=='cancelado'||(hasta&&new Date(r.actualizado)>=hasta),viaEnv=r=>{const f=+primerPago(r);return ((r.pagos||[]).find(y=>+y.monto>0&&+new Date(y.hora||r.actualizado)===f)||r).pago};
+  const conEnv=[...new Set(pg.filter(x=>+x.monto>0).map(x=>x.ped))].filter(r=>+r.envio>0&&vivo(r)&&(t=>t>=desde&&(!hasta||t<hasta))(primerPago(r)));
+  const envTr=conEnv.filter(r=>viaEnv(r)==='transferencia').reduce((t,r)=>t+(+r.envio||0),0),envEf=conEnv.reduce((t,r)=>t+(+r.envio||0),0)-envTr,envios=envTr+envEf;
   const rep=!!taq.envio_repartidor;
-  return {cobrado:cobrado-(rep?envios:0),efectivo:cobrado-tr-(rep?envEf:0),transferencia:tr-(rep?envTr:0),envios,envEf,rep,pedidos:cerr.length,cerr,canc,pg};
+  // lo cobrado aquí de pedidos que se cerraron después (o siguen abiertos), y el promedio solo con los cerrados aquí
+  const aqui=new Set([...cerr,...canc]),despues=pg.filter(x=>!aqui.has(x.ped)).reduce((t,x)=>t+ +x.monto,0)-(rep?conEnv.filter(r=>!aqui.has(r)).reduce((t,r)=>t+(+r.envio||0),0):0);
+  const prom=cerr.length?cerr.reduce((t,r)=>t+ +r.total-(rep?+r.envio||0:0),0)/cerr.length:0;
+  return {cobrado:cobrado-(rep?envios:0),efectivo:cobrado-tr-(rep?envEf:0),transferencia:tr-(rep?envTr:0),envios,envEf,rep,pedidos:cerr.length,cerr,canc,pg,despues,prom};
 }
 const envLbl=r=>r.rep?'Envíos (del repartidor, aparte)':'Envíos (ya incluidos)';
 // Pedidos cerrados por tipo: en mesa, para recoger y a domicilio (un solo cuadrito con tres renglones)
 const tipoPed=p=>p.origen==='mesa'?'mesa':p.tipo==='domicilio'?'dom':'rec';
 const statTipos=r=>{const c={mesa:0,rec:0,dom:0};r.cerr.forEach(p=>c[tipoPed(p)]++);return `<div class="stat">Pedidos por tipo<div class="tipos"><span>En mesa <b>${c.mesa}</b></span><span>Para recoger <b>${c.rec}</b></span><span>A domicilio <b>${c.dom}</b></span></div></div>`};
 const corteBody=(r,extra)=>({...extra,cobrado:r.cobrado,efectivo:r.efectivo,transferencia:r.transferencia,pedidos:r.pedidos,...('envio_repartidor' in taq?{envios:r.envios}:{})});
-const pedidosEntre=(desde,hasta)=>rest(`pedidos?select=*&taqueria_id=eq.${taq.id}&actualizado=gte.${encodeURIComponent(desde.toISOString())}${hasta?'&actualizado=lt.'+encodeURIComponent(hasta.toISOString()):''}&order=creado`);
+// La única lectura de pedidos para el dinero: turno, corte, reportes y ticket del corte. Trae también los que se cerraron después de "hasta",
+// porque su pago pudo entrar antes; resumen() decide qué cuenta. Lee por partes: la base entrega máximo 1,000 por consulta.
+async function leerPedidos(desde,hasta){
+  const q=`pedidos?select=*&taqueria_id=eq.${taq.id}&actualizado=gte.${encodeURIComponent(desde.toISOString())}${hasta?'&creado=lt.'+encodeURIComponent(hasta.toISOString()):''}&order=id&limit=1000&id=gt.`;
+  let l=[],p;do{p=await rest(q+(l.length?l[l.length-1].id:0));l=l.concat(p)}while(p.length===1000);
+  return l.sort((a,b)=>new Date(a.creado)-new Date(b.creado));
+}
+// Un corte por inicio de turno (SQL 44): si otro equipo lo guardó al mismo tiempo, la base rechaza el segundo
+const corteRepetido=e=>/duplicate key/i.test(e.message);
 
 /* ---------- Historial ---------- */
 let histRows=[],turnoIni=null,turnoRes=null;
@@ -1863,9 +1877,9 @@ async function autoCortes(){
   if(ini>=d)return;
   let b=inicioTurno(turnoDe(ini));if(b<=ini)b=new Date(b.getTime()+86400000);
   for(let i=0;i<14&&b<=d;i++){
-    const rows=await pedidosEntre(new Date(ini.getTime()-86400000*7),b);
+    const rows=await leerPedidos(ini,b);
     const r=resumen(rows,ini,b);
-    if(r.pedidos||r.cobrado)await rest('cortes',{method:'POST',body:JSON.stringify(corteBody(r,{taqueria_id:taq.id,desde:ini.toISOString(),hasta:b.toISOString(),auto:true,turno:turnoDe(ini)}))});
+    if(r.pedidos||r.cobrado)try{await rest('cortes',{method:'POST',body:JSON.stringify(corteBody(r,{taqueria_id:taq.id,desde:ini.toISOString(),hasta:b.toISOString(),auto:true,turno:turnoDe(ini)}))})}catch(e){if(!corteRepetido(e))throw e}
     ini=b;b=new Date(b.getTime()+86400000);
   }
 }
@@ -1880,8 +1894,7 @@ async function loadHist(){
     const cortes=await rest(`cortes?select=*&taqueria_id=eq.${taq.id}&order=hasta.desc&limit=40`);cortesCache=cortes;
     const ini=cortes[0]&&new Date(cortes[0].hasta)>d?new Date(cortes[0].hasta):d;turnoIni=ini;
     $('hTit').textContent='Turno desde '+ini.toLocaleString('es-MX',{weekday:'long',hour:'numeric',minute:'2-digit'})+(ini>d?' (último corte)':'');
-    const iso=encodeURIComponent(ini.toISOString());
-    const rows=await rest(`pedidos?select=*&taqueria_id=eq.${taq.id}&or=(creado.gte.${iso},actualizado.gte.${iso})&order=creado.desc`);
+    const rows=(await leerPedidos(ini)).reverse();
     const r=resumen(rows,ini,null);turnoRes=r;
     const tacos={};r.cerr.forEach(p=>(p.platos||[]).forEach(pl=>(pl.items||[]).forEach(x=>{const k=nomRep(x);tacos[k]=(tacos[k]||0)+x.n})));
     const top=Object.entries(tacos).sort((a,b)=>b[1]-a[1])[0];
@@ -1894,21 +1907,28 @@ async function loadHist(){
     $('cortes').innerHTML=cortes.length?Object.entries(grp).map(([t,ks])=>`<tr class="cgrp"><td colspan="6"><span class="dia">${esc(fmtDia(t))} · Total del día</span><small>${ks.length} corte${ks.length===1?'':'s'}${ks.some(k=>+k.envios>0)?' · envíos '+money(ks.reduce((a,k)=>a+(+k.envios||0),0)):''}</small></td><td><b>${money(ks.reduce((a,k)=>a+ +k.cobrado,0))}</b></td><td><button type="button" class="ver" data-dia="${t}">Reporte del día</button></td></tr>`+
       ks.map(k=>`<tr><td>${fmtF(k.desde)}</td><td>${fmtF(k.hasta)}${k.auto?' <small class="msg">(automático)</small>':''}</td><td>${k.pedidos}</td><td>${money(k.efectivo)}</td><td>${money(k.transferencia)}</td><td>${+k.envios>0?money(k.envios):'—'}</td><td>${money(k.cobrado)}</td><td><button type="button" class="ver" data-k="${k.id}">Ver reporte</button></td></tr>`).join('')).join(''):'<tr><td colspan="8" class="msg">Todavía no hay cortes.</td></tr>';
     const ab=activos.length;$('mCorte').className='msg';$('mCorte').textContent=ab?`Tienes ${ab} pedido${ab==1?'':'s'} sin cerrar en "En curso". Para hacer el corte, primero cóbralos o cancélalos.`:'';
-    $('bCorte').disabled=false;
+    $('bCorte').disabled=false;return true;
   }catch(err){if(err.message!=='401')$('hist').innerHTML=`<tr><td colspan="6" class="err">${esc(err.message)}</td></tr>`}
 }
 $('bCorte').addEventListener('click',async()=>{
   if(!turnoRes)return;
-  if(activos.length){avisar('No puedes hacer el corte todavía',`Tienes ${activos.length} pedido${activos.length==1?'':'s'} sin cerrar en "En curso". Cóbralos o cancélalos primero, para que el corte quede completo.`);return}
-  if(!await confirmar(`¿Hacer el corte con ${money(turnoRes.cobrado)}?`,`Efectivo ${money(turnoRes.efectivo)} · transferencia ${money(turnoRes.transferencia)} · ${turnoRes.pedidos} pedidos cerrados. Después empieza un turno nuevo en ceros.`,'Sí, hacer corte'))return;
+  const abiertos=()=>{if(activos.length)avisar('No puedes hacer el corte todavía',`Tienes ${activos.length} pedido${activos.length==1?'':'s'} sin cerrar en "En curso". Cóbralos o cancélalos primero, para que el corte quede completo.`);return activos.length};
+  if(abiertos())return;
+  // se vuelve a sumar al momento: pudo cobrarse algo en otro equipo con el Historial abierto. Lo que entre después de esta hora va al turno nuevo
+  const cHasta=new Date();$('bCorte').disabled=true;await poll();const ok=await loadHist();$('bCorte').disabled=false;
+  if(!ok){avisar('No se hizo el corte','No se pudieron leer los pedidos. Revisa el internet e inténtalo otra vez.');return}
+  if(abiertos())return;
+  const cDesde=new Date(turnoIni),r=resumen(histRows,cDesde,cHasta);
+  if(cDesde>=cHasta){avisar('Ya se hizo el corte','Otro equipo lo acaba de hacer. Está en Cortes anteriores.');return}
+  if(!await confirmar(`¿Hacer el corte con ${money(r.cobrado)}?`,`Efectivo ${money(r.efectivo)} · transferencia ${money(r.transferencia)} · ${r.pedidos} pedidos cerrados. Después empieza un turno nuevo en ceros.`,'Sí, hacer corte'))return;
   $('bCorte').disabled=true;
-  const cDesde=new Date(turnoIni),cHasta=new Date();
-  try{await rest('cortes',{method:'POST',body:JSON.stringify(corteBody(turnoRes,{taqueria_id:taq.id,desde:cDesde.toISOString(),hasta:cHasta.toISOString(),turno:turnoDe(turnoIni)}))});
+  try{await rest('cortes',{method:'POST',body:JSON.stringify(corteBody(r,{taqueria_id:taq.id,desde:cDesde.toISOString(),hasta:cHasta.toISOString(),turno:turnoDe(cDesde)}))});
     await loadHist();$('mCorte').className='msg ok';$('mCorte').textContent='Corte hecho ✓ Empieza un turno nuevo.';
     // el corte no imprime solo: se pregunta. Sin impresora directa en este equipo, se ofrece el reporte para imprimirlo o guardarlo
     if(usarRawbt()){if(await confirmar('¿Imprimir el ticket del corte?','Sale en la impresora de tickets de este equipo. También lo puedes imprimir después en Historial.','Sí, imprimir'))reporte(cDesde,cHasta,'Corte de caja',true)}
     else if(await confirmar('¿Ver el reporte del corte?','Desde ahí lo imprimes o lo guardas en PDF. También está después en Historial.','Sí, ver reporte'))reporte(cDesde,cHasta,'Corte de caja')}
-  catch(err){$('mCorte').className='msg err';$('mCorte').textContent=err.message;$('bCorte').disabled=false}
+  catch(err){if(corteRepetido(err)){await loadHist();avisar('Ya se hizo el corte','Otro equipo lo acaba de hacer. Está en Cortes anteriores.');return}
+    $('mCorte').className='msg err';$('mCorte').textContent=err.message;$('bCorte').disabled=false}
 });
 $('cortes').addEventListener('click',e=>{
   const k=e.target.closest('button[data-k]');if(k){const c=cortesCache.find(x=>x.id==k.dataset.k);if(c)reporte(new Date(c.desde),new Date(c.hasta),'Corte de caja');return}
@@ -1932,24 +1952,27 @@ async function reporte(desde,hasta,tit,autoTk){
   const varDias=(hasta?new Date(hasta):new Date())-new Date(desde)>30*3600e3;
   const box=$('rep');box.hidden=false;box.innerHTML='<div class="wrap"><p class="msg">Armando el reporte…</p></div>';
   try{
-    const rows=await pedidosEntre(desde,hasta),r=resumen(rows,desde,hasta);
+    const rows=await leerPedidos(desde,hasta),r=resumen(rows,desde,hasta);
+    const antes=p=>(p.pagos||[]).filter(x=>new Date(x.hora||p.actualizado)<desde).reduce((t,x)=>t+ +x.monto,0),cuando=tit==='Corte de caja'?'en un corte anterior':'antes de estas fechas';
+    const notaAntes=p=>{const m=antes(p);return m>0?`<small class="subpq">${m<+p.total?money(m)+' cobrados':'cobrado'} ${cuando}</small>`:''};
     const porCat={},porProd={};
     r.cerr.forEach(p=>(p.platos||[]).forEach(pl=>(pl.items||[]).forEach(x=>{const c=catDe(x);porCat[c]=(porCat[c]||0)+x.n;const k=nomRep(x);porProd[k]=porProd[k]||{n:0,c,imp:0,vs:{}};porProd[k].n+=x.n;if(x.var){const v=varRep(x);porProd[k].vs[v]=(porProd[k].vs[v]||0)+x.n}porProd[k].imp+=x.n*x.precio})));
     const cats=Object.entries(porCat).sort((a,b)=>b[1]-a[1]),mx=Math.max(1,...cats.map(c=>c[1]));
     const prodsL=Object.entries(porProd).sort((a,b)=>b[1].n-a[1].n);
-    const prom=r.pedidos?r.cobrado/r.pedidos:0;
+    const prom=r.prom;
     const fin=new Date(Math.min(hasta.getTime(),Date.now()));
     box.innerHTML=`<div class="wrap">
       <div class="rtop noprint"><button class="btn gh" type="button" id="repX">← Volver</button><button class="btn" type="button" id="repP">🖨 Imprimir o guardar PDF</button>${usarRawbt()?'<button class="btn alt" type="button" id="repT">🧾 Imprimir en ticket</button>':''}</div>
       <h2>${esc(taq.nombre)} · ${esc(tit)}</h2>
       <p class="rsub">Del ${esc(fmtF(desde))} al ${esc(fmtF(fin))}</p>
       <div class="stats">${[['Cobrado',money(r.cobrado)],['Efectivo',money(r.efectivo)],['Transferencia',money(r.transferencia)],...(r.envios?[[envLbl(r),money(r.envios)]]:[]),['Pedidos cerrados',r.pedidos],['Cancelados',r.canc.length],['Ticket promedio',money(Math.round(prom))]].map(([a,b])=>`<div class="stat">${a}<b>${b}</b></div>`).join('')}${statTipos(r)}</div>
+      ${r.despues?`<p class="rsub">Cobrado de pedidos que se cerraron después: <b>${money(r.despues)}</b> (ya está en Cobrado)</p>`:''}
       <div class="card"><h3 style="margin:0 0 8px">Piezas vendidas por categoría</h3>
         ${cats.length?cats.map(([c,n])=>`<div class="rbar"><span>${esc(c)}</span><i style="width:${Math.max(2,n/mx*100)}%"></i><span>${n}</span></div>`).join(''):'<p class="msg">Sin ventas en este periodo.</p>'}</div>
       <div class="card tbl"><h3 style="margin:0 0 8px">Por producto</h3><table><thead><tr><th>Producto</th><th>Categoría</th><th>Piezas</th><th>Importe</th></tr></thead><tbody>
         ${prodsL.map(([k,v])=>`<tr><td>${esc(k)}${desgVar(v)?`<small class="subpq">${esc(desgVar(v))}</small>`:''}</td><td>${esc(v.c)}</td><td><b>${v.n}</b></td><td>${money(v.imp)}</td></tr>`).join('')||'<tr><td colspan="4" class="msg">—</td></tr>'}</tbody></table></div>
       <div class="card tbl"><h3 style="margin:0 0 8px">Pedidos</h3><table><thead><tr><th>#</th><th>${varDias?"Fecha":"Hora"}</th><th>Pedido</th><th>Pago</th><th>Total</th><th>Tomó</th><th>Cobró</th><th>Estado</th><th class="noprint"></th></tr></thead><tbody>
-        ${[...r.cerr,...r.canc].sort((a,b)=>new Date(a.creado)-new Date(b.creado)).map(p=>`<tr><td>${p.numero||''}</td><td>${varDias?new Date(p.creado).toLocaleDateString('es-MX',{day:'numeric',month:'short'})+' · ':''}${hora(p.creado)}</td><td>${tituloTipo(p)}</td><td>${esc(p.pago||'—')}</td><td>${money(p.total)}</td><td>${esc([...new Set((p.platos||[]).map(x=>x.por).filter(Boolean))].join(', ')||'—')}</td><td>${esc([...new Set((p.pagos||[]).map(x=>x.por).filter(Boolean))].join(', ')||'—')}</td><td>${ETQ[p.estado]}</td><td class="noprint"><button type="button" class="ver" data-rv="${p.id}">Ver pedido</button></td></tr><tr class="det noprint" id="rdet-${p.id}" hidden><td colspan="9">${detalle(p,true)}</td></tr>`).join('')||'<tr><td colspan="9" class="msg">—</td></tr>'}</tbody></table></div>
+        ${[...r.cerr,...r.canc].sort((a,b)=>new Date(a.creado)-new Date(b.creado)).map(p=>`<tr><td>${p.numero||''}</td><td>${varDias?new Date(p.creado).toLocaleDateString('es-MX',{day:'numeric',month:'short'})+' · ':''}${hora(p.creado)}</td><td>${tituloTipo(p)}${notaAntes(p)}</td><td>${esc(p.pago||'—')}</td><td>${money(p.total)}</td><td>${esc([...new Set((p.platos||[]).map(x=>x.por).filter(Boolean))].join(', ')||'—')}</td><td>${esc([...new Set((p.pagos||[]).map(x=>x.por).filter(Boolean))].join(', ')||'—')}</td><td>${ETQ[p.estado]}</td><td class="noprint"><button type="button" class="ver" data-rv="${p.id}">Ver pedido</button></td></tr><tr class="det noprint" id="rdet-${p.id}" hidden><td colspan="9">${detalle(p,true)}</td></tr>`).join('')||'<tr><td colspan="9" class="msg">—</td></tr>'}</tbody></table></div>
     </div>`;
     // después del corte los pedidos ya no salen en el turno: desde aquí se ve su detalle y se reimprime el ticket
     box.onclick=e=>{const v=e.target.closest('button[data-rv]');if(v){const d=$('rdet-'+v.dataset.rv);d.hidden=!d.hidden;v.textContent=d.hidden?'Ver pedido':'Ocultar';return}
@@ -2430,6 +2453,7 @@ function escCorte(r,tit,desde,fin,prodsL){
   e.al(1).neg(1).tam(0x01).ln(taq.nombre||'').tam(0).ln(tit).neg(0).ln('Del '+fmtF(desde)).ln('al '+fmtF(fin)).al(0).sep();
   e.neg(1).tam(0x01).fila('Cobrado',money(r.cobrado)).tam(0).neg(0).fila('Efectivo',money(r.efectivo)).fila('Transferencia',money(r.transferencia));
   if(r.envios)e.fila(r.rep?'Envíos (repartidor)':'Envíos (incluidos)',money(r.envios));
+  if(r.despues)e.fila('De pedidos que se cerraron después',money(r.despues));
   e.fila('Pedidos cerrados',String(r.pedidos)).fila('Cancelados',String(r.canc.length));
   {const c={mesa:0,rec:0,dom:0};r.cerr.forEach(p=>c[tipoPed(p)]++);e.ln('Pedidos por tipo:').fila('  En mesa',String(c.mesa)).fila('  Para recoger',String(c.rec)).fila('  A domicilio',String(c.dom)).sep()}
   if(prodsL.length){e.neg(1).ln('Piezas vendidas').neg(0);prodsL.forEach(([k,v])=>{e.fila(v.n+' '+k,money(v.imp));if(desgVar(v))e.ln('  '+desgVar(v))});e.sep()}
