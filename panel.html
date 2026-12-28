@@ -1357,14 +1357,7 @@ $('curso').addEventListener('click',async e=>{
       await poll();return}
     await setEstado(id,{estado:'cancelado',motivo:firma,cambios:[...(p.cambios||[]),{hora:now,por:quien(),motivo:'Canceló: '+mot,antes:+p.total,despues:0}]});await poll();return}
   // solo el dueño: cancelar un pedido que ya salió de cocina (no lo recogieron, se fueron sin pagar...). Con motivo y devolución si ya pagó
-  if(a==='cancelarTodo'){
-    if(!esDueno())return;const pag=+p.pagado||0;
-    const mot=await pedirMotivo('¿Cancelar todo el pedido?',`${(p.platos||[]).every(x=>x.hecho)?'Ya está hecho en cocina.':'Se cancela todo, también lo que ya salió de cocina.'} Se va al historial como cancelado y no suma a la venta.${pag>0?` Ya está pagado: queda registrada la devolución de ${money(pag)} en el corte.`:''}`,'Sí, cancelar pedido');
-    if(!mot)return;
-    const now=new Date().toISOString(),d={estado:'cancelado',motivo:`${mot} · canceló ${quien()}`,cambios:[...(p.cambios||[]),{hora:now,por:quien(),motivo:'Canceló todo el pedido: '+mot,antes:+p.total,despues:0}]};
-    if(pag>0){d.pagos=[...(p.pagos||[]),{monto:-pag,pago:'devolución',via:viaDev({ped:p}),recibio:null,hora:now,por:quien()}];d.pagado=0}
-    if(await setEstado(id,d)&&pag>0)avisar('Devuelve '+money(pag)+' al cliente','Ya lo había pagado. Quedó registrada la devolución en el corte.');
-    await poll();return}
+  if(a==='cancelarTodo'){await cancelarTodo(p);return}
   if(a==='cerrarCobro'){cobrando=null;drawCurso();return}
   if(a==='confirmar'){const c=card.querySelector('.cobro');const pago=c.querySelector('.seg .on').dataset.p;const con=recibi(c.querySelector('input'));
     const falta=Math.max(0,+p.total-(+p.pagado||0));
@@ -1379,6 +1372,23 @@ $('curso').addEventListener('click',async e=>{
     await setEstado(id,{estado:'plancha',platos:pls.map(pl=>last&&pl.hecho_en===last?{...pl,hecho:false,hecho_en:null}:pl)});await poll();return}
   await setEstado(id,{estado:a});await poll();
 });
+// Cancela el pedido completo (solo el dueño): pide motivo, registra la devolución de lo pagado y avisa cuánto regresar.
+// La usan la tarjeta de un pedido en curso y el Historial, para un pedido ya cerrado del turno actual (cerrado=true).
+async function cancelarTodo(p,cerrado){
+  if(!esDueno())return;const pag=+p.pagado||0;
+  const mot=await pedirMotivo('¿Cancelar todo el pedido?',`${cerrado?'':(p.platos||[]).every(x=>x.hecho)?'Ya está hecho en cocina. ':'Se cancela todo, también lo que ya salió de cocina. '}Se va al historial como cancelado y no suma a la venta.${pag>0?` Ya está pagado: queda registrada la devolución de ${money(pag)} en el corte.`:''}`,'Sí, cancelar pedido');
+  if(!mot)return;
+  if(cerrado){   // se lee otra vez: si lo cambiaron en otro equipo o ya se hizo el corte, no se toca
+    try{const [f]=await rest('pedidos?select=estado,actualizado&id=eq.'+p.id),[k]=await rest(`cortes?select=hasta&taqueria_id=eq.${taq.id}&order=hasta.desc&limit=1`);
+      const ini=Math.max(+limiteActual(),k?+new Date(k.hasta):0);
+      if(!f||f.estado!=='entregado'||f.actualizado!==p.actualizado||+new Date(f.actualizado)<ini){avisar('No se canceló','El pedido cambió en otro equipo o ya entró en un corte. Revísalo otra vez en el Historial.');loadHist();return}
+    }catch(err){avisar('No se canceló',err.message);return}
+  }
+  const now=new Date().toISOString(),d={estado:'cancelado',motivo:`${mot} · canceló ${quien()}`,cambios:[...(p.cambios||[]),{hora:now,por:quien(),motivo:'Canceló todo el pedido: '+mot,antes:+p.total,despues:0}]};
+  if(pag>0){d.pagos=[...(p.pagos||[]),{monto:-pag,pago:'devolución',via:viaDev({ped:p}),recibio:null,hora:now,por:quien()}];d.pagado=0}
+  if(await setEstado(p.id,d)&&pag>0)avisar('Devuelve '+money(pag)+' al cliente','Ya lo había pagado. Quedó registrada la devolución en el corte.');
+  await poll();if(cerrado)loadHist();
+}
 async function setEstado(id,d){try{await rest('pedidos?id=eq.'+id,{method:'PATCH',body:JSON.stringify({...d,actualizado:new Date().toISOString()})});return true}catch(err){$('mCurso').textContent=err.message;avisar('No se pudo guardar',err.message);return false}}
 // "Recibí": vacío = pagó exacto (null); lo que no sea número cuenta como 0
 const recibi=i=>{const v=i.value.trim();return v?(+v.replace(/[^\d.]/g,'')||0):null};
@@ -1563,7 +1573,7 @@ $('edAdd').addEventListener('click',()=>{
 $('edNo').addEventListener('click',()=>$('edDlg').close());
 $('edSi').addEventListener('click',async()=>{
   const platos=ed.platos.map(({_imp,...pl})=>({...pl,items:(pl.items||[]).filter(x=>x.n>0)})).filter(pl=>pl.items.length);
-  if(!platos.length){$('edMsg').className='msg err';$('edMsg').textContent='El pedido quedaría vacío. Si ya no quiere nada, mejor cancélalo.';return}
+  if(!platos.length){$('edMsg').className='msg err';$('edMsg').textContent='El pedido quedaría vacío. Si ya no quiere nada, '+(ed.modo==='cerrado'?"cierra esta ventana y usa 'Cancelar pedido'.":puedeCancelar?'cierra esta ventana y cancélalo desde su tarjeta.':'pídele al dueño que lo cancele.');return}
   const p=ed.p,total=platos.reduce((t,pl)=>t+sum(pl.items),0)+(+p.envio||0),now=new Date().toISOString();
   let d={platos,total};
   if(ed.pagado){   // pedido en curso que ya tiene pago: motivo obligatorio y, si baja, devolución
@@ -1829,9 +1839,9 @@ function detalle(r,soloVer){
     ${pg?`<div>Pagos:<ul>${pg}</ul></div>`:''}
     ${cambios?`<div>Cambios:<ul>${cambios}</ul></div>`:''}
     <div class="msg" style="margin:0">Llegó ${hora(r.creado)}${r.estado==='entregado'||r.estado==='cancelado'?' · cerrado '+hora(r.actualizado):''}</div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <div style="display:flex;gap:8px;flex-wrap:wrap;max-width:calc(100vw - 64px)">
       <button type="button" class="ver" data-tk="${r.id}">🖨 Imprimir ticket</button>
-      ${puedeEditar?`<button type="button" class="ver" data-ed="${r.id}">✎ Editar pedido</button>`:''}
+      ${puedeEditar?`<button type="button" class="ver" data-ed="${r.id}">✎ Editar pedido</button><button type="button" class="ver" style="color:#b3261e" data-can="${r.id}">✕ Cancelar pedido</button>`:''}
     </div>
   </div>`;
 }
@@ -1840,6 +1850,7 @@ $('hist').addEventListener('click',async e=>{
   if(v){const d=$('det-'+v.dataset.v);d.hidden=!d.hidden;v.textContent=d.hidden?'Ver pedido':'Ocultar';return}
   const tk=e.target.closest('button[data-tk]');if(tk){const r=histRows.find(x=>x.id==tk.dataset.tk);if(r)imprimir(r,'ticket');return}
   const edb=e.target.closest('button[data-ed]');if(edb){const r=histRows.find(x=>x.id==edb.dataset.ed);if(r)abrirEditor(r,'cerrado');return}
+  const cn=e.target.closest('button[data-can]');if(cn){const r=histRows.find(x=>x.id==cn.dataset.can);if(r){cn.disabled=true;await cancelarTodo(r,true);cn.disabled=false}return}
   // ya no hay "Reabrir mesa": un pedido cerrado solo lo corrige el dueño con Editar (se queda cerrado y se ajusta el dinero)
 });
 const limiteActual=()=>inicioTurno(turnoHoy());
