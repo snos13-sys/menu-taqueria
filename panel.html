@@ -963,7 +963,8 @@ $('fLogin').addEventListener('submit',async e=>{
 });
 $('salir').addEventListener('click',()=>logout(''));
 $('salirM').addEventListener('click',async()=>{if(await confirmar('¿Cerrar sesión?','Para volver a entrar vas a necesitar tus datos de acceso.','Sí, cerrar sesión'))logout('')});
-function logout(m){ses=null;keep();if(typeof colorPanel==='function')colorPanel(null);$('cuentaBar').hidden=true;clearInterval(timer);['tabs','salir','bAbierto','bHoyNo','estado','t-curso','t-orden','t-hist','t-menu','t-cuenta'].forEach(id=>$(id).hidden=true);$('login').hidden=false;$('titulo').textContent='Panel de tu negocio';$('mLogin').className='msg err';$('mLogin').textContent=m}
+// Al salir se olvida el negocio: si no, el letrero de abierto/cerrado volvía a salir en la pantalla de entrada
+function logout(m){ses=null;taq=null;activos=[];lastNew=-1;keep();$('navLogo').hidden=true;if($('dlg').open)$('dlgNo').click();if(typeof colorPanel==='function')colorPanel(null);$('cuentaBar').hidden=true;clearInterval(timer);['tabs','salir','bAbierto','bHoyNo','estado','t-curso','t-orden','t-hist','t-menu','t-cuenta'].forEach(id=>$(id).hidden=true);$('login').hidden=false;$('titulo').textContent='Panel de tu negocio';$('mLogin').className='msg err';$('mLogin').textContent=m}
 
 const MSG_BAJA='Tu acceso fue dado de baja. Habla con el encargado del negocio.';
 let revisandoBaja=false;
@@ -997,7 +998,7 @@ async function start(){
     if(t.logo)new Image().src=t.logo;
     $('pOpt').innerHTML=$('pOpt2').innerHTML=OPTS.map(x=>`<option>${x}</option>`).join('');
     drawMenu();drawCarta();show(tab);
-    await poll();clearInterval(timer);timer=setInterval(poll,POLL);
+    await poll();clearInterval(timer);if(ses)timer=setInterval(poll,POLL);
   }catch(err){if(err.message!=='401'){$('login').hidden=false;$('mLogin').textContent=err.message}}
 }
 // Aviso de la cuenta (prueba, pago vencido, suspendida). Si el SQL del portal no se ha corrido, no hace nada.
@@ -1059,6 +1060,7 @@ function estaAbierto(t){
 function fasesHorario(t){const hc=+t.hora_corte||0,rel=d=>((d.getHours()*60+d.getMinutes())-hc*60+1440)%1440,mm=x=>{const[h,m]=String(x).split(':').map(Number);return((h*60+m)-hc*60+1440)%1440};
   if(!t.abre||!t.cierra)return '';const a=rel(new Date());return a<mm(t.abre)?'antes':a>=mm(t.cierra)?'despues':'dentro'}
 function drawAbierto(){
+  if(!ses||!taq)return;
   const h=turnoHoy(),b=$('bAbierto'),n=$('bHoyNo');
   const desc=(taq.dias_descanso||[]).includes(diaTurno()),e=$('estado');e.hidden=false;const nm=`<span class="estN">${taq.logo?`<img class="estLogo" src="${esc(taq.logo)}" alt="">`:''}${esc($('titulo').textContent)}</span>`;
   const nl=$('navLogo');if(taq.logo){if(nl.getAttribute('src')!==taq.logo)nl.src=taq.logo;nl.hidden=false}else nl.hidden=true;
@@ -1075,7 +1077,7 @@ function drawAbierto(){
   if(abierto){b.className='abre';b.textContent='● Abierto · recibiendo pedidos';n.hidden=true;return}
   b.className='abre go';b.innerHTML=desc?'<span class="tl">Hoy descansas · abrir de todos modos</span><span class="ts">Abrir de todos modos</span>':'<span class="tl">Abrir y recibir pedidos</span><span class="ts">Abrir</span>';n.hidden=desc;n.innerHTML='<span class="tl">Hoy no trabajamos</span><span class="ts">Hoy no abro</span>';
 }
-async function setTaq(d){try{[taq]=await rest('taquerias?id=eq.'+taq.id,{method:'PATCH',headers:REP,body:JSON.stringify(d)});drawAbierto()}catch(err){$('bAbierto').textContent=err.message}}
+async function setTaq(d){if(!ses||!taq)return;const id=taq.id;try{const [t]=await rest('taquerias?id=eq.'+id,{method:'PATCH',headers:REP,body:JSON.stringify(d)});if(taq?.id!==id)return;if(!t)throw new Error('No se pudo guardar');taq=t;drawAbierto()}catch(err){$('bAbierto').textContent=err.message}}
 const confirmar=(t,sub,ok,peligro)=>new Promise(res=>{
   const d=$('dlg');$('dlgTxt').textContent=t;$('dlgSub').textContent=sub||'';$('dlgSi').textContent=ok;$('dlgSi').style.background=peligro?'var(--red)':'';
   const fin=v=>{d.close();$('dlgSi').onclick=$('dlgNo').onclick=null;d.oncancel=null;res(v)};
@@ -1091,16 +1093,16 @@ const pedirMotivo=(t,sub,ok)=>new Promise(res=>{
 const avisar=(t,sub)=>new Promise(res=>{const d=$('dlg');$('dlgTxt').textContent=t;$('dlgSub').textContent=sub||'';$('dlgSi').textContent='Entendido';$('dlgSi').style.background='';$('dlgNo').hidden=true;
   const fin=()=>{d.close();$('dlgNo').hidden=false;$('dlgSi').onclick=null;d.oncancel=null;res()};$('dlgSi').onclick=fin;d.oncancel=e=>{e.preventDefault();fin()};d.showModal()});
 $('bAbierto').addEventListener('click',async()=>{
-  if(!esDueno())return;const h=turnoHoy();
+  if(!taq||!esDueno())return;const h=turnoHoy();
   if(taq.no_abre_turno===h)return;
   if(estaAbierto(taq)){if(await confirmar('¿Dejar de recibir pedidos?','Los clientes verán que no estás recibiendo pedidos. Los que ya tienes siguen en "En curso".'+(taq.abre_auto?' No se vuelve a abrir solo en este turno.':''),'Sí, dejar de recibir',true))setTaq({abierto_turno:null,abierto_desde:null,cerrado_turno:h});return}
   const desc=(taq.dias_descanso||[]).includes(diaTurno());
   if(await confirmar(desc?'Hoy es tu día de descanso. ¿Abrir de todos modos?':'¿Abrir y empezar a recibir pedidos?','Los clientes ya podrán mandar pedidos por el menú.','Sí, abrir'))setTaq({abierto_turno:h,abierto_desde:new Date().toISOString(),no_abre_turno:null,cerrado_turno:null});
 });
-$('estado').addEventListener('click',()=>{if(esDueno()&&estaAbierto(taq))$('bAbierto').click()});
+$('estado').addEventListener('click',()=>{if(taq&&esDueno()&&estaAbierto(taq))$('bAbierto').click()});
 $('pNomB').addEventListener('click',()=>{const b=$('pNomBox'),abrir=b.hidden;b.hidden=!abrir;$('pNomB').textContent=abrir?'− Quitar nombre':'+ Para quién';if(abrir)$('pNom').focus();else $('pNom').value=''});
 $('bHoyNo').addEventListener('click',async()=>{
-  if(!esDueno())return;const h=turnoHoy();
+  if(!taq||!esDueno())return;const h=turnoHoy();
   if(taq.no_abre_turno===h){if(await confirmar('¿Quitar "Hoy no trabajamos"?','Podrás abrir y recibir pedidos hoy.','Sí, quitar'))setTaq({no_abre_turno:null});return}
   if(await confirmar('¿Hoy no trabajas?','Los clientes verán "Hoy no abrimos" y no podrán mandar pedidos en todo el turno.','Sí, hoy no abro',true))setTaq({no_abre_turno:h,abierto_turno:null,abierto_desde:null});
 });
@@ -1121,11 +1123,12 @@ let cobrando=null,grupos={cocina:[],cobrar:[],anterior:[]};
 const quien=()=>miNombre;
 let nPoll=0;
 async function poll(){
+  if(!ses||!taq)return;const tid=taq.id,sigue=()=>ses&&taq?.id===tid;   // si cierran sesión a medias, no se dibuja nada
   try{
-    if(rol==='empleado'&&nPoll%2===0&&await revisarBaja())return;
-    if(++nPoll%6===0){const [t2]=await rest('taquerias?select=*&id=eq.'+taq.id);if(t2){taq=t2;if(t2.qr_ticket)qrLibLoad().catch(()=>{})}}
+    if(rol==='empleado'&&nPoll%2===0&&await revisarBaja())return;if(!sigue())return;
+    if(++nPoll%6===0){const [t2]=await rest('taquerias?select=*&id=eq.'+tid);if(!sigue())return;if(t2){taq=t2;if(t2.qr_ticket)qrLibLoad().catch(()=>{})}}
     drawAbierto();
-    activos=await rest(`pedidos?select=*&taqueria_id=eq.${taq.id}&estado=in.(confirmar,pago,nuevo,plancha,listo)&order=creado`);
+    const ps=await rest(`pedidos?select=*&taqueria_id=eq.${tid}&estado=in.(confirmar,pago,nuevo,plancha,listo)&order=creado`);if(!sigue())return;activos=ps;
     const hoy=turnoHoy();
     // Al cambiar de turno: lo que nunca se empezó ni se pagó se cancela solo
     const vencer=activos.filter(p=>pTurno(p)<hoy&&['confirmar','pago','nuevo'].includes(p.estado)&&!(+p.pagado>0)&&!(p.platos||[]).some(x=>x.hecho));
