@@ -250,6 +250,8 @@ img.thumb{border-style:solid}
 #netBar{position:fixed;left:0;right:0;top:0;z-index:60;background:var(--red);color:#fff;padding:calc(8px + env(safe-area-inset-top,0px)) 14px 8px;font:600 14px Inter,sans-serif;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.3);animation:netP 2s ease-in-out infinite}
 #netBar b{font-weight:800;margin-right:6px}
 #netBar[hidden]{display:none}
+.liga{display:block;min-height:44px;padding:0;border:0;background:none;color:inherit;font:600 15px Inter,sans-serif;text-decoration:underline;cursor:pointer}
+.liga[hidden]{display:none}
 #cuentaBar{margin:0 auto;max-width:1180px;padding:10px 16px;border-radius:0 0 14px 14px;font:600 14.5px Inter,sans-serif;text-align:center}
 #cuentaBar.info{background:#fff6d6;color:#5c4400}
 #cuentaBar.mal{background:var(--red);color:#fff}
@@ -552,6 +554,24 @@ try{const c=localStorage.getItem('panelColor');if(localStorage.getItem('panelSes
       <input id="pass" type="password" autocomplete="current-password" required>
       <p><button class="btn" id="bLogin">Entrar</button></p>
       <p class="msg" id="mLogin"></p>
+      <button type="button" class="liga" id="bOlvide">Olvidé mi contraseña</button>
+    </form>
+    <form id="fRec" hidden>
+      <p class="msg" style="margin:0" id="recTxt"></p>
+      <label for="recMail">Correo</label>
+      <input id="recMail" type="email" autocomplete="username" required>
+      <div id="recPaso2" hidden>
+        <label for="recCod">Código del correo</label>
+        <input id="recCod" inputmode="numeric" autocomplete="one-time-code" maxlength="12">
+        <label for="recP1">Contraseña nueva (mínimo 8 caracteres)</label>
+        <input id="recP1" type="password" autocomplete="new-password">
+        <label for="recP2">Repite la contraseña nueva</label>
+        <input id="recP2" type="password" autocomplete="new-password">
+      </div>
+      <p><button class="btn" id="bRec">Mandar código</button></p>
+      <p class="msg" id="mRec" role="status"></p>
+      <button type="button" class="liga" id="bRecCod">Ya tengo un código</button>
+      <button type="button" class="liga" id="bRecNo">Volver a entrar</button>
     </form>
   </section>
 
@@ -961,10 +981,53 @@ $('fLogin').addEventListener('submit',async e=>{
   catch(err){ses=null;$('mLogin').className='msg err';$('mLogin').textContent='No se pudo entrar: revisa tu correo y contraseña.'}
   $('bLogin').disabled=false;
 });
+// Olvidé mi contraseña: llega un código por correo (no una liga, para que sirva en la app instalada) y con él se pone la nueva.
+let recSes=null;   // sesión que da el código; no se guarda hasta que la contraseña cambió
+function verRec(paso){   // 0 = entrar, 1 = pedir código, 2 = código y contraseña nueva
+  $('fLogin').hidden=paso>0;$('fRec').hidden=!paso;$('login').querySelector('h2').textContent=paso?'Cambia tu contraseña':'Entrar';
+  $('recPaso2').hidden=paso!==2;$('bRecCod').textContent=paso===2?'Mandar otro código':'Ya tengo un código';$('bRec').textContent=paso===2?'Cambiar contraseña':'Mandar código';
+  $('recTxt').textContent=paso===2?'Escribe el código que te llegó por correo y tu contraseña nueva.':'Te mandamos un código a tu correo. Si eres empleado, también te la puede cambiar el encargado del negocio.';
+  if(paso!==2||!recSes){recSes=null;$('recCod').disabled=false;$('recMail').readOnly=false}
+  $('recCod').value=$('recP1').value=$('recP2').value='';$('mRec').className='msg';$('mRec').textContent='';
+}
+const recError=e=>{const t=e.message||'';
+  return /only request this after|rate limit/i.test(t)?'Ya pediste un código hace poco. Espera un minuto y vuelve a intentar.'
+    :/expired|invalid.*token|token.*invalid|otp/i.test(t)?'El código no es correcto o ya venció. Revísalo o pide otro.'
+    :/different from the old/i.test(t)?'La nueva tiene que ser distinta a la anterior.'
+    :/password should|weak/i.test(t)?'Esa contraseña es muy fácil. Prueba con una más larga.'
+    :/aal2/i.test(t)?'Esta cuenta usa verificación en dos pasos y no se puede cambiar desde aquí.'
+    :/sending|not authorized|invalid format|validate email/i.test(t)?'No se pudo mandar el correo. Revisa que esté bien escrito o escríbenos.':t};
+$('bOlvide').addEventListener('click',()=>{$('recMail').value=$('email').value.trim();recSes=null;verRec(1);$('recMail').focus()});
+$('bRecNo').addEventListener('click',()=>{recSes=null;verRec(0);$('mLogin').textContent=''});
+$('bRecCod').addEventListener('click',()=>{const a=$('recPaso2').hidden;recSes=null;verRec(a?2:1)});
+$('fRec').addEventListener('submit',async e=>{
+  e.preventDefault();const m=$('mRec'),b=$('bRec'),email=$('recMail').value.trim(),mal=t=>{m.className='msg err';m.textContent=t};
+  if(b.disabled)return;
+  if($('recPaso2').hidden){
+    b.disabled=true;m.className='msg';m.textContent='Mandando…';
+    try{await api('/auth/v1/recover',{method:'POST',body:JSON.stringify({email})});verRec(2);
+      m.textContent='Si ese correo tiene cuenta, el código llega en unos minutos. Revisa también en spam.';$('recCod').focus()}
+    catch(err){mal(recError(err))}
+    b.disabled=false;return}
+  const cod=$('recCod').value.replace(/\D/g,''),n=$('recP1').value;
+  if(!recSes&&cod.length<6)return mal('Escribe el código completo que te llegó por correo.');
+  if(n.length<8)return mal('La nueva debe tener al menos 8 caracteres.');
+  if(n!==$('recP2').value)return mal('Las dos contraseñas nuevas no coinciden.');
+  b.disabled=true;m.className='msg';m.textContent='Cambiando…';
+  try{
+    // el código sirve una sola vez: si la contraseña no pasa, se guarda la sesión para no pedir otro
+    if(!recSes){recSes=await api('/auth/v1/verify',{method:'POST',body:JSON.stringify({type:'recovery',email,token:cod})});$('recCod').disabled=true;$('recMail').readOnly=true}
+    const h={Authorization:'Bearer '+recSes.access_token};
+    await api('/auth/v1/user',{method:'PUT',headers:h,body:JSON.stringify({password:n})});
+    try{await api('/auth/v1/logout?scope=others',{method:'POST',headers:h})}catch(err){}   // cierra lo que haya quedado abierto en otros equipos
+    ses=recSes;keep();recSes=null;verRec(0);$('mLogin').className='msg';$('mLogin').textContent='';toast('Contraseña cambiada ✓');await start();
+  }catch(err){mal(recError(err))}
+  b.disabled=false;
+});
 $('salir').addEventListener('click',()=>logout(''));
 $('salirM').addEventListener('click',async()=>{if(await confirmar('¿Cerrar sesión?','Para volver a entrar vas a necesitar tus datos de acceso.','Sí, cerrar sesión'))logout('')});
 // Al salir se olvida el negocio: si no, el letrero de abierto/cerrado volvía a salir en la pantalla de entrada
-function logout(m){ses=null;taq=null;activos=[];lastNew=-1;keep();$('navLogo').hidden=true;if($('dlg').open)$('dlgNo').click();if(typeof colorPanel==='function')colorPanel(null);$('cuentaBar').hidden=true;clearInterval(timer);['tabs','salir','bAbierto','bHoyNo','estado','t-curso','t-orden','t-hist','t-menu','t-cuenta'].forEach(id=>$(id).hidden=true);$('login').hidden=false;$('titulo').textContent='Panel de tu negocio';$('mLogin').className='msg err';$('mLogin').textContent=m}
+function logout(m){recSes=null;verRec(0);ses=null;taq=null;activos=[];lastNew=-1;keep();$('navLogo').hidden=true;if($('dlg').open)$('dlgNo').click();if(typeof colorPanel==='function')colorPanel(null);$('cuentaBar').hidden=true;clearInterval(timer);['tabs','salir','bAbierto','bHoyNo','estado','t-curso','t-orden','t-hist','t-menu','t-cuenta'].forEach(id=>$(id).hidden=true);$('login').hidden=false;$('titulo').textContent='Panel de tu negocio';$('mLogin').className='msg err';$('mLogin').textContent=m}
 
 const MSG_BAJA='Tu acceso fue dado de baja. Habla con el encargado del negocio.';
 let revisandoBaja=false;
