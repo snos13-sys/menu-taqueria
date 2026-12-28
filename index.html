@@ -191,18 +191,18 @@ footer{border-top:1px solid var(--line);padding:24px 0 40px;color:var(--mut);fon
     <p>Te dejamos tu cuenta lista y te ayudamos por WhatsApp a subir tu menú.</p>
     <a class="btn wa js-wa" href="#">Escríbenos por WhatsApp</a>
   </div>
-  <footer><span>© tucomida.com.mx</span><a href="/panel.html">Entrar al panel</a></footer>
+  <footer><span>© tucomida.com.mx</span><span id="legal" hidden><a href="/terminos">Términos del servicio</a> · <a href="/privacidad">Aviso de privacidad</a></span><a href="/panel.html">Entrar al panel</a></footer>
 </div>
 
 <script>
 // El WhatsApp de contacto se cambia en el admin ("WhatsApp de contacto"), no aquí. Si no se puede leer, los botones abren el correo.
-const AJUSTES='https://uubxakmpmiekwwfzmvga.supabase.co/rest/v1/ajustes?select=whatsapp';
+const AJUSTES='https://uubxakmpmiekwwfzmvga.supabase.co/rest/v1/ajustes?select=whatsapp,terminos';
 const LLAVE='sb_publishable_NNha64bwrEUW943iRsXlSg_gFYRNA6f';   // llave pública (publishable), la misma de las otras páginas
 const MSG='Hola, quiero información de tucomida para mi negocio.';
 const botones=document.querySelectorAll('.js-wa');
 let buscando=true;
 const numero=Promise.race([
-  fetch(AJUSTES,{headers:{apikey:LLAVE}}).then(r=>r.ok?r.json():[]).then(x=>/^52\d{10}$/.test(x[0]?.whatsapp)?x[0].whatsapp:''),
+  fetch(AJUSTES,{headers:{apikey:LLAVE}}).then(r=>r.ok?r.json():[]).then(x=>{if(x[0]?.terminos)document.getElementById('legal').hidden=false;return /^52\d{10}$/.test(x[0]?.whatsapp)?x[0].whatsapp:''}),
   new Promise(r=>setTimeout(()=>r(''),5000))
 ]).catch(()=>'').then(n=>{
   buscando=false;

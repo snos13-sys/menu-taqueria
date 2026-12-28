@@ -265,6 +265,7 @@ try{const q=new URLSearchParams(location.search),sg=location.pathname.split('/')
     <label for="nota">Algo más (opcional)</label>
     <textarea id="nota" placeholder="Ej. salsas aparte, sin servilletas"></textarea>
 
+    <p class="hint" id="avisoPriv" hidden><span id="avisoPrivNom">El negocio</span> usa tus datos solo para atender tu pedido, y tucomida los guarda por su cuenta. Para limitar su uso, escríbele al negocio. <a href="/privacidad" target="_blank" rel="noopener" style="color:inherit">Aviso de privacidad</a></p>
     <a class="send off" id="send" href="#" target="_blank" rel="noopener">Enviar pedido</a>
     <p class="hint" id="hint">Arma un plato y agrégalo al pedido.</p>
 
@@ -382,6 +383,7 @@ async function load(){
     const [t]=await sb('taquerias?select=*&slug=eq.'+encodeURIComponent(SLUG));
     if(!t&&SLUG==='el-guero'){const v=QS.get('ver');location.replace('/demo/'+(v?'?ver='+encodeURIComponent(v):''));return}   // el demo se cambió a /demo; así siguen sirviendo los QR y ligas viejas
     if(!t)throw new Error('No existe la taquería '+SLUG);
+    sb('ajustes?select=terminos').then(([a])=>{if(a?.terminos){$('avisoPrivNom').textContent=t.nombre||'El negocio';$('avisoPriv').hidden=false}}).catch(()=>{});   // apagado mientras ajustes.terminos esté vacío
     TAQ=t;{const ok=/^#[0-9a-f]{6}$/i.test(t.color||'');document.documentElement.style.setProperty('--pink',ok?t.color:'#e5197a');try{ok?localStorage.setItem('tcColor:'+SLUG,t.color):localStorage.removeItem('tcColor:'+SLUG)}catch(e){}}loadEspera();setInterval(loadEspera,60000);setInterval(render,60000);
     if(t.abre&&t.cierra)document.querySelector('header p').textContent='Horario: '+h12(t.abre)+' a '+h12(t.cierra)+((t.dias_descanso||[]).length?' · descansamos '+t.dias_descanso.map(x=>DIAS[x]).join(' y '):'')+(SOLO?'':' · Arma tu pedido y mándalo por WhatsApp');
     else if(SOLO)document.querySelector('header p').textContent='';

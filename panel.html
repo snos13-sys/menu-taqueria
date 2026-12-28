@@ -875,6 +875,15 @@ try{const c=localStorage.getItem('panelColor');if(localStorage.getItem('panelSes
   <div class="dlgb"><button type="button" class="btn gh" id="dlgNo">Cancelar</button><button type="button" class="btn" id="dlgSi">Sí</button></div>
 </dialog>
 
+<dialog id="terDlg" aria-labelledby="terH">
+  <p id="terH">Términos del servicio</p>
+  <p class="msg">Para usar tucomida en tu negocio, lee y acepta los términos. Solo te lo pedimos una vez, y de nuevo si cambian.</p>
+  <label style="display:flex;gap:10px;align-items:flex-start;margin:14px 0"><input type="checkbox" id="terOk" style="width:24px;height:24px;flex:none;margin:0"><span>Acepto los <a href="/terminos" target="_blank" rel="noopener">términos del servicio</a></span></label>
+  <p class="msg"><a href="/privacidad" target="_blank" rel="noopener">Aviso de privacidad</a></p>
+  <p class="msg err" id="terErr" role="alert" style="margin:4px 0 0"></p>
+  <div class="dlgb"><button type="button" class="btn gh" id="terNo">Salir</button><button type="button" class="btn" id="terSi">Continuar</button></div>
+</dialog>
+
 <dialog id="pwDlg">
   <p id="pwTxt" style="font-weight:800"></p>
   <p class="msg">Escribe la contraseña nueva y pásasela al empleado. Si tenía el panel abierto en algún celular, tendrá que volver a entrar.</p>
@@ -1027,7 +1036,7 @@ $('fRec').addEventListener('submit',async e=>{
 $('salir').addEventListener('click',()=>logout(''));
 $('salirM').addEventListener('click',async()=>{if(await confirmar('¿Cerrar sesión?','Para volver a entrar vas a necesitar tus datos de acceso.','Sí, cerrar sesión'))logout('')});
 // Al salir se olvida el negocio: si no, el letrero de abierto/cerrado volvía a salir en la pantalla de entrada
-function logout(m){recSes=null;verRec(0);ses=null;taq=null;activos=[];lastNew=-1;keep();$('navLogo').hidden=true;if($('dlg').open)$('dlgNo').click();if(typeof colorPanel==='function')colorPanel(null);$('cuentaBar').hidden=true;clearInterval(timer);['tabs','salir','bAbierto','bHoyNo','estado','t-curso','t-orden','t-hist','t-menu','t-cuenta'].forEach(id=>$(id).hidden=true);$('login').hidden=false;$('titulo').textContent='Panel de tu negocio';$('mLogin').className='msg err';$('mLogin').textContent=m}
+function logout(m){recSes=null;verRec(0);ses=null;taq=null;activos=[];lastNew=-1;keep();$('navLogo').hidden=true;if($('dlg').open)$('dlgNo').click();if($('terDlg').open)$('terDlg').close();if(typeof colorPanel==='function')colorPanel(null);$('cuentaBar').hidden=true;clearInterval(timer);['tabs','salir','bAbierto','bHoyNo','estado','t-curso','t-orden','t-hist','t-menu','t-cuenta'].forEach(id=>$(id).hidden=true);$('login').hidden=false;$('titulo').textContent='Panel de tu negocio';$('mLogin').className='msg err';$('mLogin').textContent=m}
 
 const MSG_BAJA='Tu acceso fue dado de baja. Habla con el encargado del negocio.';
 let revisandoBaja=false;
@@ -1070,10 +1079,26 @@ const CORREO='contacto@tucomida.com.mx';   // respaldo: el WhatsApp se lee de la
 let esperaAbierta=false;try{esperaAbierta=localStorage.getItem('esperaAbierta')==='1'}catch(e){}
 $('espera').addEventListener('click',e=>{if(!e.target.closest('.espT'))return;esperaAbierta=!esperaAbierta;try{localStorage.setItem('esperaAbierta',esperaAbierta?'1':'0')}catch(err){}
   $('espera').classList.toggle('cerrado',!esperaAbierta);const b=$('espera').querySelector('.espT');b.textContent=esperaAbierta?'▲':'▼';b.setAttribute('aria-expanded',esperaAbierta);b.setAttribute('aria-label',esperaAbierta?'Ocultar detalle':'Ver detalle')});
+// Términos: solo al dueño, y solo si están prendidos (ajustes.terminos) y le falta aceptar esa versión (SQL 42)
+function pedirTerminos(version,tid){
+  const d=$('terDlg');if(d.open)return;let sigue=false;
+  $('terOk').checked=false;$('terErr').textContent='';$('terNo').textContent='Salir';$('terSi').disabled=false;
+  d.oncancel=e=>e.preventDefault();
+  $('terNo').onclick=()=>{d.close();if(!sigue)logout('')};
+  $('terSi').onclick=async()=>{
+    if(!$('terOk').checked){$('terErr').textContent='Marca la casilla para continuar.';$('terOk').focus();return}
+    $('terSi').disabled=true;$('terErr').textContent='';
+    try{await rest('rpc/aceptar_terminos',{method:'POST',body:JSON.stringify({tid,p_version:version})});d.close()}
+    catch(e){if(!ses)return;$('terSi').disabled=false;sigue=true;$('terNo').textContent='Seguir por ahora';   // una falla no debe parar los pedidos
+      $('terErr').textContent='No se pudo guardar: '+e.message+' Puedes seguir trabajando; te lo pediremos la próxima vez que entres.'}
+  };
+  d.showModal();
+}
 async function avisoCuenta(){
   const b=$('cuentaBar');
   try{
     const c=await rest('rpc/mi_cuenta',{method:'POST',body:JSON.stringify({tid:taq.id})});if(!c){b.hidden=true;return}
+    if(c.terminos&&ses&&taq)pedirTerminos(c.terminos,taq.id);
     const hoy=new Date();hoy.setHours(0,0,0,0);
     const dias=c.vence?Math.round((new Date(c.vence+'T00:00:00')-hoy)/86400000):null;
     const fecha=c.vence?new Date(c.vence+'T00:00:00').toLocaleDateString('es-MX',{day:'numeric',month:'long'}):'';
