@@ -1824,7 +1824,7 @@ const pedidosEntre=(desde,hasta)=>rest(`pedidos?select=*&taqueria_id=eq.${taq.id
 /* ---------- Historial ---------- */
 let histRows=[],turnoIni=null,turnoRes=null;
 function detalle(r,soloVer){
-  const pg=(r.pagos||[]).map(x=>`<li>${hora(x.hora)} · ${money(x.monto)} en ${esc(x.pago)}${x.recibio?` (recibió ${money(x.recibio)}, cambio ${money(x.recibio-x.monto)})`:''}${x.por?' · cobró '+esc(x.por):''}</li>`).join('');
+  const pg=(r.pagos||[]).map(x=>`<li>${hora(x.hora)} · ${money(x.monto)} en ${esc(x.pago)}${x.recibio?` (recibió ${money(x.recibio)}, cambio ${money(x.recibio-x.monto)})`:''}${x.por?(+x.monto<0?' · devolvió ':' · cobró ')+esc(x.por):''}</li>`).join('');
   const falta=+r.pagado<+r.total&&r.estado!=='cancelado'?` · <b class="err">falta ${money(r.total-r.pagado)}</b>`:'';
   const cambios=(r.cambios||[]).map(c=>`<li>${hora(c.hora)} · ${esc(c.por||'')}: ${money(c.antes)} → ${money(c.despues)} · "${esc(c.motivo)}"</li>`).join('');
   const puedeEditar=!soloVer&&esDueno()&&r.estado==='entregado'&&turnoIni&&new Date(r.actualizado)>=turnoIni;
