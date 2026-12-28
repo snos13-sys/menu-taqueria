@@ -2381,10 +2381,10 @@ function pagoRep(p){
   else ab.push('Paga exacto');
   return {arriba:'Efectivo',abajo:ab};
 }
-// Renglones del pago cuando hubo devolución: cada movimiento en su orden y al final lo que quedó pagado.
-// Sin devoluciones regresa null y el ticket sale como siempre. Solo lee lo que ya está en el pedido, no calcula nada.
+// Renglones del pago cuando hubo devolución o el pedido está cancelado: cada movimiento en su orden y al final lo que quedó pagado.
+// En los demás regresa null y el ticket sale como siempre. Solo lee lo que ya está en el pedido, no calcula nada.
 function movsTk(p,max){
-  const l=p.pagos||[];if(!l.some(x=>+x.monto<0))return null;
+  const l=p.pagos||[];if(p.estado!=='cancelado'&&!l.some(x=>+x.monto<0))return null;
   const r=[];
   l.forEach(x=>{const m=money(x.monto);
     if(+x.monto<0){let t='Devolución'+(x.via?' ('+x.via+')':'');if(t.length+m.length>max)t=t.replace('Devolución','Devol.');if(t.length+m.length>max)t=t.replace('transferencia','transf.');r.push([t,m])}
