@@ -316,7 +316,13 @@ const rpc=(f,b={})=>api('/rest/v1/rpc/'+f,{method:'POST',body:JSON.stringify(b)}
 
 function ver(id){['fLogin','fAlta','fCode','app'].forEach(x=>$(x).hidden=x!==id);$('salir').hidden=id==='fLogin';
   const f=$(id).querySelector('input');if(f&&id!=='app')setTimeout(()=>f.focus(),0)}
-function salir(m){ses=null;keep();$('quien').textContent='';ver('fLogin');$('mLogin').className='msg'+(m?' err':'');$('mLogin').textContent=m||''}
+// Al salir no queda nada de los negocios en la página (ni ventanas abiertas con datos del dueño)
+function olvidar(){
+  negs=[];borrables=null;web=null;elim=null;datosDueno='';for(const k in msgWeb)delete msgWeb[k];
+  ['lista','avisos','res','matPrev'].forEach(x=>$(x).innerHTML='');$('nListo').textContent='';$('buscar').value='';filtro='todos';
+  ['fNuevo','fElim'].forEach(x=>$(x).reset());document.querySelectorAll('dialog[open]').forEach(d=>d.close());
+}
+function salir(m){ses=null;keep();olvidar();$('quien').textContent='';ver('fLogin');$('mLogin').className='msg'+(m?' err':'');$('mLogin').textContent=m||''}
 $('salir').addEventListener('click',async()=>{try{await api('/auth/v1/logout',{method:'POST'},false)}catch(e){}salir('')});
 
 /* ---------- Flujo de entrada ---------- */
@@ -378,8 +384,8 @@ const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
 const alerta=n=>{const d=diasA(n.vence);if(n.estado==='suspendida')return 'mal';if(d==null)return '';if(d<0)return 'mal';if(d<=5)return 'ojo';return ''};
 
 async function portal(){
-  ver('app');$('mApp').className='msg';$('mApp').textContent='Cargando…';
-  try{negs=await rpc('admin_negocios');$('mApp').textContent='';dibujar();revisar()}
+  olvidar();ver('app');$('mApp').className='msg';$('mApp').textContent='Cargando…';
+  try{const l=await rpc('admin_negocios');if(!ses)return;negs=l;$('mApp').textContent='';dibujar();revisar()}
   catch(err){$('mApp').className='msg err';$('mApp').textContent=/autorizado/i.test(err.message)?'Esta cuenta no es de administrador.':err.message}
 }
 /* ---------- Página de cada negocio en GitHub (Edge Function publicar-negocio) ---------- */
@@ -391,6 +397,7 @@ async function revisar(){
   if(ses&&!$('lista').querySelector('.ed:not([hidden])'))dibujar();   // no cierra una tarjeta que estés editando
 }
 function avisos(error){
+  if(!ses)return;
   const a=[];
   if(error)a.push(`<div class="aviso"><span>${esc(error)}</span><button class="btn gh sm" type="button" data-v="revisar">Reintentar</button></div>`);
   if(web){
@@ -429,6 +436,7 @@ async function publicar(n){
 }
 
 function dibujar(){
+  if(!ses)return;
   const cnt={todos:negs.length,activa:negs.filter(n=>n.estado==='activa').length,prueba:negs.filter(n=>n.estado==='prueba').length,suspendida:negs.filter(n=>n.estado==='suspendida').length,atender:negs.filter(n=>alerta(n)).length};
   const nom={todos:'Negocios',activa:'Pagando',prueba:'En prueba',suspendida:'Suspendidos',atender:'Por atender'};
   $('res').innerHTML=Object.keys(nom).map(k=>`<button type="button" data-f="${k}" aria-pressed="${filtro===k}"><b>${cnt[k]}</b><span>${nom[k]}</span></button>`).join('');
