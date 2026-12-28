@@ -714,7 +714,7 @@ try{const c=localStorage.getItem('panelColor');if(localStorage.getItem('panelSes
       <h3>Tu negocio</h3>
       <div class="grid2">
         <div><label for="tNom">Nombre del negocio</label><input id="tNom"></div>
-        <div><label for="tWa">WhatsApp para pedidos (52 + 10 dígitos)</label><input id="tWa" inputmode="numeric"></div>
+        <div><label for="tWa">WhatsApp para pedidos (10 dígitos)</label><input id="tWa" inputmode="numeric"></div>
       </div>
       <p class="msg">Link de tu menú para compartir: <a id="link" href="#" target="_blank" rel="noopener"></a></p>
       <label>Logo (opcional)</label>
@@ -1999,7 +1999,7 @@ $('bTaq').addEventListener('click',async()=>{
   // si corriste un SQL nuevo con el panel abierto, trae las columnas nuevas para que también se guarden
   try{const [t2]=await rest('taquerias?select=*&id=eq.'+taq.id);if(t2)taq={...t2,...Object.fromEntries(Object.entries(taq).filter(([k])=>!(k in t2)))}}catch(e){}
   const env=$('tEnvio').value.replace(/[^\d.]/g,'');
-  try{[taq]=await rest('taquerias?id=eq.'+taq.id,{method:'PATCH',headers:REP,body:JSON.stringify({nombre:$('tNom').value.trim(),whatsapp:$('tWa').value.replace(/\D/g,'')||null,tacos_por_min:+$('tTpm').value.replace(/[^\d.]/g,'')||3,espera_base:parseInt($('tBase').value)||0,hora_corte:+$('tCorte').value,acepta_domicilio:$('tDom').checked,costo_envio:env?+env:null,acepta_efectivo:$('tEf').checked,acepta_transferencia:$('tTr').checked,datos_transferencia:$('tDatos').value.trim()||null,dias_descanso:[...document.querySelectorAll('#tDias button.on')].map(b=>+b.dataset.d),abre_auto:$('tAuto').checked,abre:$('tAbre').value||null,cierra:$('tCierra').value||null,ticket_mm:+$('tTicket').value,ticket_encabezado:$('tEnc').value.trim()||null,ticket_pie:$('tPie').value.trim()||null,...('logo_ticket' in taq?{logo_ticket:$('tLogoTk').checked}:{}),...('qr_ticket' in taq?{qr_ticket:$('tQrTk').checked}:{}),...('envio_repartidor' in taq?{envio_repartidor:$('tRepart').checked}:{}),...('imp_modo' in taq?{imp_modo:$('tImp').value}:{}),...('redes' in taq?{redes:leerRedes()}:{}),...('color' in taq?{color:$('tColor').querySelector('[aria-checked=true]')?.dataset.color||null}:{})})});await guardarTiempos();drawPago();colorPanel(taq.color);$('titulo').textContent=taq.nombre;$('sTaq').textContent='Guardado ✓'}
+  try{[taq]=await rest('taquerias?id=eq.'+taq.id,{method:'PATCH',headers:REP,body:JSON.stringify({nombre:$('tNom').value.trim(),whatsapp:waMx($('tWa').value)||null,tacos_por_min:+$('tTpm').value.replace(/[^\d.]/g,'')||3,espera_base:parseInt($('tBase').value)||0,hora_corte:+$('tCorte').value,acepta_domicilio:$('tDom').checked,costo_envio:env?+env:null,acepta_efectivo:$('tEf').checked,acepta_transferencia:$('tTr').checked,datos_transferencia:$('tDatos').value.trim()||null,dias_descanso:[...document.querySelectorAll('#tDias button.on')].map(b=>+b.dataset.d),abre_auto:$('tAuto').checked,abre:$('tAbre').value||null,cierra:$('tCierra').value||null,ticket_mm:+$('tTicket').value,ticket_encabezado:$('tEnc').value.trim()||null,ticket_pie:$('tPie').value.trim()||null,...('logo_ticket' in taq?{logo_ticket:$('tLogoTk').checked}:{}),...('qr_ticket' in taq?{qr_ticket:$('tQrTk').checked}:{}),...('envio_repartidor' in taq?{envio_repartidor:$('tRepart').checked}:{}),...('imp_modo' in taq?{imp_modo:$('tImp').value}:{}),...('redes' in taq?{redes:leerRedes()}:{}),...('color' in taq?{color:$('tColor').querySelector('[aria-checked=true]')?.dataset.color||null}:{})})});await guardarTiempos();drawPago();colorPanel(taq.color);$('titulo').textContent=taq.nombre;$('tWa').value=taq.whatsapp||'';$('sTaq').textContent='Guardado ✓'}
   catch(err){$('sTaq').className='saved err';$('sTaq').textContent=err.message}
 });
 
@@ -2546,6 +2546,8 @@ function drawColores(sel){
   if(!('color' in taq))$('tColorMsg').innerHTML='<span style="color:var(--red)">Para guardar el color, corre primero el SQL de color en Supabase.</span>';
 }
 $('tColor').addEventListener('click',e=>{const b=e.target.closest('button[data-color]');if(!b)return;$('tColor').querySelectorAll('button').forEach(x=>x.setAttribute('aria-checked',x===b));$('sTaq').className='saved';$('sTaq').textContent='Dale "Guardar cambios" para aplicar'});
+// 10 dígitos = número de México sin lada de país: se le pone el 52 para que wa.me funcione
+const waMx=v=>{const d=String(v||'').replace(/\D/g,'');return d.length===10?'52'+d:d};
 const ligaNeg=(slug,ver)=>location.protocol==='file:'?new URL('./menu.html?t='+encodeURIComponent(slug)+(ver?'&ver='+ver:''),location.href).href:new URL('./'+encodeURIComponent(slug)+'/'+(ver?'?ver='+ver:''),location.href).href;
 const redesUrl=()=>ligaNeg(taq.slug,'redes');
 const hayRedes=()=>!!(taq&&taq.redes&&Object.values(taq.redes).some(Boolean));
