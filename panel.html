@@ -1260,6 +1260,8 @@ const NEXT={confirmar:['confirmado','Confirmar pedido'],pago:['pagado','Pago rec
 const PREV={plancha:'nuevo',listo:'plancha'};
 const ETQ={confirmar:'Por confirmar',pago:'Esperando pago',nuevo:'Nuevo',plancha:'En la plancha',listo:'Por cobrar',entregado:'Cerrado',cancelado:'Cancelado'};
 const nombreMesa=m=>isNaN(+m)?m:'Mesa '+m;
+// En las listas del reporte y del Historial: siempre con su tipo
+const tituloTipo=p=>titulo(p)+(p.origen==='mesa'?'':p.tipo==='domicilio'?' · domicilio':' · recoger');
 function titulo(p){return p.origen==='mesa'?esc(nombreMesa(p.mesa)):esc(p.cliente||'WhatsApp')}
 const numTxt=p=>p.numero?`<span class="num">#${p.numero}</span>`:'';
 function subt(p){if(p.origen==='mesa')return 'Mesa';const s=[p.origen==='telefono'?'Por teléfono':'WhatsApp',p.tipo==='domicilio'?'A domicilio':'Para recoger'];if(p.pago)s.push(p.pago+(p.paga_con?' con '+money(p.paga_con):''));return esc(s.join(' · '))}
@@ -1873,7 +1875,7 @@ async function loadHist(){
     const top=Object.entries(tacos).sort((a,b)=>b[1]-a[1])[0];
     $('stats').innerHTML=[['Cobrado en el turno',money(r.cobrado)],['Pedidos cerrados',r.pedidos],['En efectivo',money(r.efectivo)],['Transferencia',money(r.transferencia)],...(r.envios?[[envLbl(r),money(r.envios)]]:[]),['Lo que más salió',top?`${esc(top[0])} (${top[1]})`:'—']].map(([a,b])=>`<div class="stat">${a}<b>${b}</b></div>`).join('')+statTipos(r);
     histRows=rows;
-    $('hist').innerHTML=rows.length?rows.map(p=>`<tr><td>${hora(p.creado)}</td><td>${p.numero?'#'+p.numero+' · ':''}${titulo(p)}${p.origen==='whatsapp'?' · WhatsApp':p.origen==='telefono'?' · Teléfono':''}</td><td>${esc(p.pago||'—')}</td><td>${money(p.total)}</td><td>${ETQ[p.estado]||p.estado}</td><td><button type="button" class="ver" data-v="${p.id}">Ver pedido</button></td></tr>
+    $('hist').innerHTML=rows.length?rows.map(p=>`<tr><td>${hora(p.creado)}</td><td>${p.numero?'#'+p.numero+' · ':''}${tituloTipo(p)}${p.origen==='whatsapp'?' · WhatsApp':p.origen==='telefono'?' · Teléfono':''}</td><td>${esc(p.pago||'—')}</td><td>${money(p.total)}</td><td>${ETQ[p.estado]||p.estado}</td><td><button type="button" class="ver" data-v="${p.id}">Ver pedido</button></td></tr>
       <tr class="det" id="det-${p.id}" hidden><td colspan="6">${detalle(p)}</td></tr>`).join(''):'<tr><td colspan="6" class="msg">Todavía no hay pedidos en este turno.</td></tr>';
     // Cortes agrupados por día de trabajo
     const grp={};cortes.forEach(k=>{const t=k.turno||turnoDe(k.desde);(grp[t]=grp[t]||[]).push(k)});
@@ -1935,7 +1937,7 @@ async function reporte(desde,hasta,tit,autoTk){
       <div class="card tbl"><h3 style="margin:0 0 8px">Por producto</h3><table><thead><tr><th>Producto</th><th>Categoría</th><th>Piezas</th><th>Importe</th></tr></thead><tbody>
         ${prodsL.map(([k,v])=>`<tr><td>${esc(k)}${desgVar(v)?`<small class="subpq">${esc(desgVar(v))}</small>`:''}</td><td>${esc(v.c)}</td><td><b>${v.n}</b></td><td>${money(v.imp)}</td></tr>`).join('')||'<tr><td colspan="4" class="msg">—</td></tr>'}</tbody></table></div>
       <div class="card tbl"><h3 style="margin:0 0 8px">Pedidos</h3><table><thead><tr><th>#</th><th>${varDias?"Fecha":"Hora"}</th><th>Pedido</th><th>Pago</th><th>Total</th><th>Tomó</th><th>Cobró</th><th>Estado</th><th class="noprint"></th></tr></thead><tbody>
-        ${[...r.cerr,...r.canc].sort((a,b)=>new Date(a.creado)-new Date(b.creado)).map(p=>`<tr><td>${p.numero||''}</td><td>${varDias?new Date(p.creado).toLocaleDateString('es-MX',{day:'numeric',month:'short'})+' · ':''}${hora(p.creado)}</td><td>${titulo(p)}</td><td>${esc(p.pago||'—')}</td><td>${money(p.total)}</td><td>${esc([...new Set((p.platos||[]).map(x=>x.por).filter(Boolean))].join(', ')||'—')}</td><td>${esc([...new Set((p.pagos||[]).map(x=>x.por).filter(Boolean))].join(', ')||'—')}</td><td>${ETQ[p.estado]}</td><td class="noprint"><button type="button" class="ver" data-rv="${p.id}">Ver pedido</button></td></tr><tr class="det noprint" id="rdet-${p.id}" hidden><td colspan="9">${detalle(p,true)}</td></tr>`).join('')||'<tr><td colspan="9" class="msg">—</td></tr>'}</tbody></table></div>
+        ${[...r.cerr,...r.canc].sort((a,b)=>new Date(a.creado)-new Date(b.creado)).map(p=>`<tr><td>${p.numero||''}</td><td>${varDias?new Date(p.creado).toLocaleDateString('es-MX',{day:'numeric',month:'short'})+' · ':''}${hora(p.creado)}</td><td>${tituloTipo(p)}</td><td>${esc(p.pago||'—')}</td><td>${money(p.total)}</td><td>${esc([...new Set((p.platos||[]).map(x=>x.por).filter(Boolean))].join(', ')||'—')}</td><td>${esc([...new Set((p.pagos||[]).map(x=>x.por).filter(Boolean))].join(', ')||'—')}</td><td>${ETQ[p.estado]}</td><td class="noprint"><button type="button" class="ver" data-rv="${p.id}">Ver pedido</button></td></tr><tr class="det noprint" id="rdet-${p.id}" hidden><td colspan="9">${detalle(p,true)}</td></tr>`).join('')||'<tr><td colspan="9" class="msg">—</td></tr>'}</tbody></table></div>
     </div>`;
     // después del corte los pedidos ya no salen en el turno: desde aquí se ve su detalle y se reimprime el ticket
     box.onclick=e=>{const v=e.target.closest('button[data-rv]');if(v){const d=$('rdet-'+v.dataset.rv);d.hidden=!d.hidden;v.textContent=d.hidden?'Ver pedido':'Ocultar';return}
