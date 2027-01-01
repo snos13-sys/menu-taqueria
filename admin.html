@@ -206,7 +206,7 @@ dialog::backdrop{background:rgba(20,10,20,.55)}
     <p class="msg" id="nLiga" style="margin-top:4px"></p>
     <label for="nMail">Correo del dueño</label><input id="nMail" type="email" required autocomplete="off">
     <label for="nPass">Contraseña para el dueño</label><input id="nPass" required minlength="8" autocomplete="off">
-    <p class="msg" style="margin-top:4px">Se la das al dueño para que entre al panel. Si el correo ya tiene cuenta, se queda su contraseña de siempre.</p>
+    <p class="msg" style="margin-top:4px">Se la das al dueño para que entre al panel. Si el correo ya tenía cuenta, te aviso antes de seguir.</p>
     <label for="nDias">Días de prueba gratis</label><input id="nDias" type="number" min="0" max="120" value="30" required>
     <div class="listo" id="nListo" hidden></div>
     <p class="msg" id="mNuevo" role="status"></p>
@@ -333,7 +333,7 @@ function ver(id){['fLogin','fAlta','fCode','app'].forEach(x=>$(x).hidden=x!==id)
   const f=$(id).querySelector('input');if(f&&id!=='app')setTimeout(()=>f.focus(),0)}
 // Al salir no queda nada de los negocios en la página (ni ventanas abiertas con datos del dueño)
 function olvidar(){
-  negs=[];borrables=null;web=null;elim=null;datosDueno='';for(const k in msgWeb)delete msgWeb[k];
+  cuentaHecha='';negs=[];borrables=null;web=null;elim=null;datosDueno='';for(const k in msgWeb)delete msgWeb[k];
   ['lista','avisos','res','matPrev'].forEach(x=>$(x).innerHTML='');$('nListo').textContent='';$('buscar').value='';filtro='todos';
   ['fNuevo','fElim','fWa'].forEach(x=>$(x).reset());document.querySelectorAll('dialog[open]').forEach(d=>d.close());
 }
@@ -357,7 +357,7 @@ async function siguiente(){
   ver('fAlta');
 }
 // El QR se arma aquí mismo con la liga otpauth:// (la imagen que manda Supabase no se ve en Safari)
-const qrLib=()=>window.qrcode?Promise.resolve():new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js';sc.onload=res;sc.onerror=rej;document.head.append(sc)});
+const qrLib=()=>window.qrcode?Promise.resolve():new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='/qrcode.min.js';sc.onload=res;sc.onerror=rej;document.head.append(sc)});
 async function pintarQr(t){
   const box=$('altaQr');box.innerHTML='';
   try{if(!t.uri)throw 0;await qrLib();const q=qrcode(0,'M');q.addData(t.uri);q.make();box.innerHTML=q.createSvgTag({cellSize:4,margin:2,scalable:true});return}catch(e){}
@@ -669,6 +669,7 @@ $('fWa').addEventListener('submit',async e=>{
 const slugDe=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
 const slugCorto=s=>slugDe(s).slice(0,40).replace(/-+$/,'');   // máximo 40, igual que la función que publica
 const passNueva=()=>{const c='abcdefghjkmnpqrstuvwxyz23456789';let p='';const r=crypto.getRandomValues(new Uint32Array(10));r.forEach(x=>p+=c[x%c.length]);return p};
+let cuentaHecha='';   // correo y contraseña de la cuenta que se acaba de crear en esta ventana
 let slugTocado=false,datosDueno='';
 function ligaNueva(){$('nLiga').textContent=$('nSlug').value?`Quedará en: tucomida.com.mx/${$('nSlug').value}/`:''}
 $('bNuevo').addEventListener('click',()=>{$('fNuevo').reset();$('nDias').value=30;$('nPass').value=passNueva();slugTocado=false;ligaNueva();
@@ -681,18 +682,24 @@ $('fNuevo').addEventListener('submit',async e=>{
   const nombre=$('nNom').value.trim(),slug=slugCorto($('nSlug').value),email=$('nMail').value.trim().toLowerCase(),pass=$('nPass').value;
   try{
     // 1) cuenta del dueño (si ya existe, se usa la que tiene)
-    let nueva=true;
+    let nueva=true,reiniciar=false;
     const r=await fetch(SB_URL+'/auth/v1/signup',{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({email,password:pass,data:{nombre}})});
     const j=await r.json().catch(()=>({}));
     if(!r.ok){if(/registered|exists/i.test(j.msg||j.message||''))nueva=false;else throw new Error(j.msg||j.message||j.error_description||'No se pudo crear la cuenta del dueño')}
     else{const u=j.user||j;if(Array.isArray(u.identities)&&!u.identities.length)nueva=false}
+    if(nueva)cuentaHecha=email+'\n'+pass;
+    else if(cuentaHecha===email+'\n'+pass)nueva=true;   // la acabas de crear aquí mismo, en un intento que falló después
+    else{   // nadie sabe quién puso esa contraseña: se le quita el acceso a quien la tuviera y el dueño pone la suya por correo
+      if(!confirm(`El correo ${email} ya tenía cuenta.\n\nRevisa con el dueño que el correo sea suyo. Si sigues, la contraseña anterior deja de servir, se cierran sus sesiones y el dueño pone una nueva con "Olvidé mi contraseña".\n\n¿Crear el negocio con ese correo?`)){m.textContent='No se creó. Revisa el correo con el dueño o usa otro.';$('nCrear').disabled=false;return}
+      reiniciar=true}
     // 2) el negocio con su prueba
-    await rpc('admin_crear_negocio',{p_nombre:nombre,p_slug:slug,p_email:email,p_dias:+$('nDias').value||0});
-    datosDueno=`¡Listo! Tu menú de ${nombre} ya está dado de alta en tucomida.\n\nTu menú: ${SITIO}/${slug}/\nTu panel: ${SITIO}/panel.html\nCorreo: ${email}\n${nueva?'Contraseña: '+pass:'Contraseña: la misma que ya usas'}\n\nPrueba gratis por ${+$('nDias').value||0} días.`;
+    await rpc('admin_crear_negocio',{p_nombre:nombre,p_slug:slug,p_email:email,p_dias:+$('nDias').value||0,...(reiniciar?{p_reiniciar:true}:{})});
+    datosDueno=`¡Listo! Tu menú de ${nombre} ya está dado de alta en tucomida.\n\nTu menú: ${SITIO}/${slug}/\nTu panel: ${SITIO}/panel.html\nCorreo: ${email}\n${nueva?'Contraseña: '+pass:'Contraseña: entra al panel, toca "Olvidé mi contraseña" y pon la tuya con el código que te llega por correo'}\n\nPrueba gratis por ${+$('nDias').value||0} días.`;
     $('nListo').textContent=datosDueno;
     $('nListo').hidden=false;$('nCopiar').hidden=false;$('nCrear').hidden=true;
     const hecho=nueva?'Negocio y cuenta creados ✓':'Negocio creado ✓ (el correo ya tenía cuenta)';
     m.textContent=hecho+' Publicando su página…';
+    cuentaHecha='';
     // 3) su página en GitHub; si falla, el negocio se queda y se reintenta desde su tarjeta
     let error='';
     try{await pub({accion:'publicar',slug})}catch(err){error=err.message}
@@ -700,7 +707,7 @@ $('fNuevo').addEventListener('submit',async e=>{
     m.className='msg '+(error?'err':'ok');
     m.textContent=error?`${hecho} Pero no se pudo publicar su página: ${error} Usa el botón "${web?'Reintentar publicar página':'Actualizar página'}" en su tarjeta.`:hecho+' Listo. Su liga queda activa en 1 o 2 minutos.';
     try{negs=await rpc('admin_negocios');dibujar();revisar()}catch(err){}
-  }catch(err){m.className='msg err';m.textContent=err.message}
+  }catch(err){m.className='msg err';m.textContent=err.message==='CUENTA_YA_EXISTE'?'Esa cuenta ya existía. Dale otra vez a "Crear negocio".':err.message}
   $('nCrear').disabled=false;
 });
 $('nCopiar').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(datosDueno);$('mNuevo').className='msg ok';$('mNuevo').textContent='Copiado ✓ Pégalo en WhatsApp al dueño.'}catch(e){$('mNuevo').textContent='No se pudo copiar; cópialo del cuadro verde.'}});

@@ -397,7 +397,7 @@ async function load(){
     try{EXT=await sb('extras?select=*&disponible=eq.true&order=orden,id&taqueria_id=eq.'+t.id)}catch(e){EXT=[]}
     const cats=orden.map(c=>({cat:c.nombre,foto:c.foto||'',items:[]}));
     rows.forEach(r=>{let c=cats.find(x=>x.cat==r.categoria);if(!c){c={cat:r.categoria,items:[]};cats.push(c)}
-      const pq=Array.isArray(r.partes)&&r.partes.length?r.partes:null;
+      const pq=Array.isArray(r.partes)&&r.partes.length?r.partes.map(q=>({...q,n:+q.n||0,...(q.pid?{pid:+q.pid||0}:{})})):null;   // cantidades siempre como números
       if(pq&&diasLim(r.dias)&&!r.dias.includes(diaTurno()))return;   // paquete que no se vende hoy
       c.items.push({id:'p'+r.id,pid:r.id,cat:r.categoria,n:r.nombre,d:r.descripcion||'',p:+r.precio||0,opt:!!r.opciones,pl:r.plancha!==false,foto:r.foto||'',pq,dias:r.dias||[],conEx:r.con_extras!==false,vs:!pq&&Array.isArray(r.variantes)?r.variantes:[],vt:r.variante_titulo||'Sabor'})});
     // un paquete solo se muestra si todo lo que lleva está disponible

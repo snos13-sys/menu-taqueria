@@ -1,0 +1,8 @@
+# Seguridad de todo el sitio (lo lee Cloudflare Pages). Si la página necesita cargar algo de otro dominio, agrégalo aquí o el navegador lo bloquea.
+/*
+  Strict-Transport-Security: max-age=31536000
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), bluetooth=(self), screen-wake-lock=(self)
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' https: data: blob:; connect-src 'self' https://uubxakmpmiekwwfzmvga.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'

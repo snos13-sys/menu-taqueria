@@ -979,7 +979,17 @@ async function api(path,opt={},retry=true){
     throw new Error(/row-level security/i.test(msg)?'No tienes permiso para hacer esto.':msg)}
   return j;
 }
-const rest=(p,o)=>api('/rest/v1/'+p,o);
+// Cantidades y montos siempre como números: aunque alguien guarde otra cosa por fuera del panel, no se dibuja como código
+const numero=(o,ks)=>{if(o&&typeof o==='object')ks.forEach(k=>{if(o[k]!=null&&typeof o[k]!=='number')o[k]=+o[k]||0});return o};
+const lista=x=>Array.isArray(x)?x.filter(y=>y&&typeof y==='object'):[];
+function limpiar(r){
+  if(!r||typeof r!=='object')return r;
+  if('platos' in r){r.platos=lista(r.platos);r.platos.forEach(pl=>{pl.items=lista(pl.items);pl.items.forEach(x=>{numero(x,['n','precio','pid','carne']);if(x.extras)x.extras=Array.isArray(x.extras)?x.extras.map(e=>+e||0):[];if(x.paq){x.paq=lista(x.paq);x.paq.forEach(c=>numero(c,['n','pid','carne']))}})})}
+  if('pagos' in r){r.pagos=lista(r.pagos);r.pagos.forEach(x=>numero(x,['monto','recibio']))}
+  if('cambios' in r){r.cambios=lista(r.cambios);r.cambios.forEach(x=>numero(x,['antes','despues']))}
+  if(Array.isArray(r.partes))r.partes=lista(r.partes).map(x=>numero(x,['n','pid']));
+  return r}
+const rest=async(p,o)=>{const j=await api('/rest/v1/'+p,o);if(Array.isArray(j)&&/^(pedidos|productos)\b/.test(p))j.forEach(limpiar);return j};
 /* ---------- Sin conexión ---------- */
 let sinRed=false;
 function redCaida(v){
@@ -2795,7 +2805,7 @@ $('bQrRedes').addEventListener('click',()=>imprimirQr(redesUrl(),'Síguenos y d�
 
 /* ---------- QR del menú para mesas ---------- */
 let qrLib=null;
-const qrLibLoad=()=>qrLib||(qrLib=new Promise((res,rej)=>{if(window.qrcode)return res();const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js';sc.onload=res;sc.onerror=()=>{qrLib=null;rej(new Error('No se pudo cargar el generador de QR. Revisa tu internet.'))};document.head.append(sc)}));
+const qrLibLoad=()=>qrLib||(qrLib=new Promise((res,rej)=>{if(window.qrcode)return res();const sc=document.createElement('script');sc.src='/qrcode.min.js';sc.onload=res;sc.onerror=()=>{qrLib=null;rej(new Error('No se pudo cargar el generador de QR. Revisa tu internet.'))};document.head.append(sc)}));
 const qrUrl=()=>ligaNeg(taq.slug,'menu');
 async function qrSvg(u){await qrLibLoad();const q=qrcode(0,'M');q.addData(u||qrUrl());q.make();return q.createSvgTag({cellSize:4,margin:2,scalable:true,alt:'Código QR del menú'})}
 async function drawQr(){cartaEstCargar();$('qrLink').href=$('qrVer').href=qrUrl();$('qrLink').textContent=qrUrl();try{$('qrMini').innerHTML=await qrSvg()}catch(e){$('qrMini').textContent=e.message}}
