@@ -205,7 +205,7 @@ dialog::backdrop{background:rgba(20,10,20,.55)}
     <label for="nSlug">Dirección del menú</label><input id="nSlug" required placeholder="tacos-dona-mary" autocapitalize="off" spellcheck="false">
     <p class="msg" id="nLiga" style="margin-top:4px"></p>
     <label for="nMail">Correo del dueño</label><input id="nMail" type="email" required autocomplete="off">
-    <label for="nPass">Contraseña para el dueño</label><input id="nPass" required minlength="8" autocomplete="off">
+    <label for="nPass">Contraseña para el dueño (mínimo 8, con letras y números)</label><input id="nPass" required minlength="8" autocomplete="off">
     <p class="msg" style="margin-top:4px">Se la das al dueño para que entre al panel. Si el correo ya tenía cuenta, te aviso antes de seguir.</p>
     <label for="nDias">Días de prueba gratis</label><input id="nDias" type="number" min="0" max="120" value="30" required>
     <div class="listo" id="nListo" hidden></div>
@@ -668,7 +668,7 @@ $('fWa').addEventListener('submit',async e=>{
 /* ---------- Nuevo negocio ---------- */
 const slugDe=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
 const slugCorto=s=>slugDe(s).slice(0,40).replace(/-+$/,'');   // máximo 40, igual que la función que publica
-const passNueva=()=>{const c='abcdefghjkmnpqrstuvwxyz23456789';let p='';const r=crypto.getRandomValues(new Uint32Array(10));r.forEach(x=>p+=c[x%c.length]);return p};
+const passNueva=()=>{const c='abcdefghjkmnpqrstuvwxyz23456789';let p='';const r=crypto.getRandomValues(new Uint32Array(10));r.forEach(x=>p+=c[x%c.length]);return /[a-z]/.test(p)&&/\d/.test(p)?p:passNueva()};   // Supabase pide letras y números
 let cuentaHecha='';   // correo y contraseña de la cuenta que se acaba de crear en esta ventana
 let slugTocado=false,datosDueno='';
 function ligaNueva(){$('nLiga').textContent=$('nSlug').value?`Quedará en: tucomida.com.mx/${$('nSlug').value}/`:''}
@@ -685,7 +685,7 @@ $('fNuevo').addEventListener('submit',async e=>{
     let nueva=true,reiniciar=false;
     const r=await fetch(SB_URL+'/auth/v1/signup',{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({email,password:pass,data:{nombre}})});
     const j=await r.json().catch(()=>({}));
-    if(!r.ok){if(/registered|exists/i.test(j.msg||j.message||''))nueva=false;else throw new Error(j.msg||j.message||j.error_description||'No se pudo crear la cuenta del dueño')}
+    if(!r.ok){if(/registered|exists/i.test(j.msg||j.message||''))nueva=false;else throw new Error(j.error_code==='weak_password'?'La contraseña debe tener mínimo 8 caracteres, con letras y números.':j.msg||j.message||j.error_description||'No se pudo crear la cuenta del dueño')}
     else{const u=j.user||j;if(Array.isArray(u.identities)&&!u.identities.length)nueva=false}
     if(nueva)cuentaHecha=email+'\n'+pass;
     else if(cuentaHecha===email+'\n'+pass)nueva=true;   // la acabas de crear aquí mismo, en un intento que falló después

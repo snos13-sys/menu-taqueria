@@ -571,7 +571,7 @@ try{const c=localStorage.getItem('panelColor');if(localStorage.getItem('panelSes
       <div id="recPaso2" hidden>
         <label for="recCod">Código del correo</label>
         <input id="recCod" inputmode="numeric" autocomplete="one-time-code" maxlength="12">
-        <label for="recP1">Contraseña nueva (mínimo 8 caracteres)</label>
+        <label for="recP1">Contraseña nueva (mínimo 8, con letras y números)</label>
         <input id="recP1" type="password" autocomplete="new-password">
         <label for="recP2">Repite la contraseña nueva</label>
         <input id="recP2" type="password" autocomplete="new-password">
@@ -855,7 +855,7 @@ try{const c=localStorage.getItem('panelColor');if(localStorage.getItem('panelSes
         <div class="grid2">
           <div><label for="eNom">Nombre</label><input id="eNom" required></div>
           <div><label for="eMail">Correo</label><input id="eMail" type="email" required autocomplete="off"></div>
-          <div><label for="ePass">Contraseña para el empleado (mínimo 8)</label><input id="ePass" type="password" minlength="8" required autocomplete="new-password"></div>
+          <div><label for="ePass">Contraseña para el empleado (mínimo 8, con letras y números)</label><input id="ePass" type="password" minlength="8" required autocomplete="new-password"></div>
           <div style="grid-column:1/-1;display:flex;gap:18px;flex-wrap:wrap"><label class="chk"><input type="checkbox" id="eCobra">Puede cobrar</label><label class="chk"><input type="checkbox" id="eEdita">Puede editar pedidos</label><label class="chk"><input type="checkbox" id="eCancela">Puede cancelar pedidos</label></div>
         </div>
         <p><button class="btn alt" id="bEmp">Agregar empleado</button></p>
@@ -867,7 +867,7 @@ try{const c=localStorage.getItem('panelColor');if(localStorage.getItem('panelSes
       <h3>Contraseña</h3>
       <p class="msg" style="margin:0">Entras como <b id="cEmail"></b></p>
       <label for="pAct">Contraseña actual</label><input id="pAct" type="password" autocomplete="current-password" required>
-      <label for="pNew">Contraseña nueva (mínimo 8 caracteres)</label><input id="pNew" type="password" autocomplete="new-password" minlength="8" required>
+      <label for="pNew">Contraseña nueva (mínimo 8, con letras y números)</label><input id="pNew" type="password" autocomplete="new-password" minlength="8" required>
       <label for="pNew2">Repite la contraseña nueva</label><input id="pNew2" type="password" autocomplete="new-password" minlength="8" required>
       <p><button class="btn alt" id="bPass">Cambiar contraseña</button></p>
       <p class="msg" id="mPass"></p>
@@ -895,7 +895,7 @@ try{const c=localStorage.getItem('panelColor');if(localStorage.getItem('panelSes
 <dialog id="pwDlg">
   <p id="pwTxt" style="font-weight:800"></p>
   <p class="msg">Escribe la contraseña nueva y pásasela al empleado. Si tenía el panel abierto en algún celular, tendrá que volver a entrar.</p>
-  <label for="pwNew">Contraseña nueva (mínimo 8)</label><input id="pwNew" type="text" minlength="8" autocomplete="off" autocapitalize="off" spellcheck="false">
+  <label for="pwNew">Contraseña nueva (mínimo 8, con letras y números)</label><input id="pwNew" type="text" minlength="8" autocomplete="off" autocapitalize="off" spellcheck="false">
   <p class="msg err" id="pwErr" style="margin:4px 0 0"></p>
   <div class="dlgb"><button type="button" class="btn gh" id="pwNo">Cancelar</button><button type="button" class="btn" id="pwSi">Cambiar contraseña</button></div>
 </dialog>
@@ -1017,11 +1017,14 @@ function verRec(paso){   // 0 = entrar, 1 = pedir código, 2 = código y contras
   if(paso!==2||!recSes){recSes=null;$('recCod').disabled=false;$('recMail').readOnly=false}
   $('recCod').value=$('recP1').value=$('recP2').value='';$('mRec').className='msg';$('mRec').textContent='';
 }
+// Regla de contraseñas nuevas, igual que en Supabase (Authentication > Email): mínimo 8, con letras y números
+const passMala=v=>v.length<8?'Debe tener al menos 8 caracteres.':!/[a-z]/i.test(v)||!/\d/.test(v)?'Debe llevar letras y números.':'';
+const PASS_DEBIL='La contraseña debe tener mínimo 8 caracteres, con letras y números.';
 const recError=e=>{const t=e.message||'';
   return /only request this after|rate limit/i.test(t)?'Ya pediste un código hace poco. Espera un minuto y vuelve a intentar.'
     :/expired|invalid.*token|token.*invalid|otp/i.test(t)?'El código no es correcto o ya venció. Revísalo o pide otro.'
     :/different from the old/i.test(t)?'La nueva tiene que ser distinta a la anterior.'
-    :/password should|weak/i.test(t)?'Esa contraseña es muy fácil. Prueba con una más larga.'
+    :/password should|weak/i.test(t)?PASS_DEBIL
     :/aal2/i.test(t)?'Esta cuenta usa verificación en dos pasos y no se puede cambiar desde aquí.'
     :/sending|not authorized|invalid format|validate email/i.test(t)?'No se pudo mandar el correo. Revisa que esté bien escrito o escríbenos.':t};
 $('bOlvide').addEventListener('click',()=>{$('recMail').value=$('email').value.trim();recSes=null;verRec(1);$('recMail').focus()});
@@ -1038,7 +1041,7 @@ $('fRec').addEventListener('submit',async e=>{
     b.disabled=false;return}
   const cod=$('recCod').value.replace(/\D/g,''),n=$('recP1').value;
   if(!recSes&&cod.length<6)return mal('Escribe el código completo que te llegó por correo.');
-  if(n.length<8)return mal('La nueva debe tener al menos 8 caracteres.');
+  if(passMala(n))return mal(passMala(n));
   if(n!==$('recP2').value)return mal('Las dos contraseñas nuevas no coinciden.');
   b.disabled=true;m.className='msg';m.textContent='Cambiando…';
   try{
@@ -2000,7 +2003,7 @@ let empRows=[];
 function cambiarPassEmp(m){
   const d=$('pwDlg');$('pwTxt').textContent='Contraseña nueva para '+(m.nombre||m.email||'el empleado');$('pwNew').value='';$('pwErr').textContent='';$('pwSi').disabled=false;
   $('pwNo').onclick=()=>d.close();
-  $('pwSi').onclick=async()=>{const v=$('pwNew').value.trim();if(v.length<8){$('pwErr').textContent='Debe tener al menos 8 caracteres.';return}
+  $('pwSi').onclick=async()=>{const v=$('pwNew').value.trim();if(passMala(v)){$('pwErr').textContent=passMala(v);return}
     $('pwSi').disabled=true;$('pwErr').textContent='';
     try{await rest('rpc/dueno_cambiar_pass',{method:'POST',body:JSON.stringify({tid:taq.id,uid:m.user_id,nueva:v})});d.close();
       avisar('Contraseña cambiada','Ya puede entrar con la contraseña nueva'+(m.email?' usando su correo '+m.email:'')+'.')}
@@ -2034,11 +2037,12 @@ $('fEmp').addEventListener('submit',async e=>{
   e.preventDefault();const m=$('mEmp'),email=$('eMail').value.trim().toLowerCase(),nombre=$('eNom').value.trim();
   const ya=empRows.find(x=>(x.email||'').toLowerCase()===email);
   if(ya){m.className='msg err';m.textContent=ya.activo===false?'Ese correo es de '+(ya.nombre||'un empleado')+', que está dado de baja. Reactívalo abajo en "Dados de baja".':'Ese correo ya es de '+(ya.nombre||'un empleado')+' de tu negocio.';return}
+  const pm=passMala($('ePass').value);if(pm){m.className='msg err';m.textContent=pm;return}
   m.className='msg';m.textContent='Creando…';$('bEmp').disabled=true;
   try{
     const r=await fetch(SB_URL+'/auth/v1/signup',{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({email,password:$('ePass').value,data:{nombre}})});
     const j=await r.json().catch(()=>({}));
-    if(!r.ok)throw new Error(/registered|exists/i.test(j.msg||j.message||'')?'Ese correo ya tiene cuenta. Usa otro correo.':(j.msg||j.message||j.error_description||'No se pudo crear la cuenta'));
+    if(!r.ok)throw new Error(/registered|exists/i.test(j.msg||j.message||'')?'Ese correo ya tiene cuenta. Usa otro correo.':j.error_code==='weak_password'?PASS_DEBIL:(j.msg||j.message||j.error_description||'No se pudo crear la cuenta'));
     const u=j.user||j;if(!u?.id)throw new Error('No se pudo crear la cuenta');
     if(Array.isArray(u.identities)&&!u.identities.length)throw new Error('Ese correo ya tiene cuenta. Usa otro correo.');
     await rest('miembros',{method:'POST',body:JSON.stringify({taqueria_id:taq.id,user_id:u.id,nombre,email,puede_cobrar:$('eCobra').checked,puede_editar:$('eEdita').checked,puede_cancelar:$('eCancela').checked})});
@@ -2052,7 +2056,7 @@ $('fEmp').addEventListener('submit',async e=>{
 /* ---------- Cuenta ---------- */
 $('fPass').addEventListener('submit',async e=>{
   e.preventDefault();const m=$('mPass'),a=$('pAct').value,n=$('pNew').value;m.className='msg';
-  if(n.length<8){m.className='msg err';m.textContent='La nueva debe tener al menos 8 caracteres.';return}
+  if(passMala(n)){m.className='msg err';m.textContent=passMala(n);return}
   if(n!==$('pNew2').value){m.className='msg err';m.textContent='Las dos contraseñas nuevas no coinciden.';return}
   if(n===a){m.className='msg err';m.textContent='La nueva tiene que ser distinta a la actual.';return}
   $('bPass').disabled=true;m.textContent='Cambiando…';
